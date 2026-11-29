@@ -1,0 +1,72 @@
+import { useState } from 'react';
+import { Check, Copy, Trash2 } from 'lucide-react';
+import { useActive, useStore, type CampaignTab } from '../store/store';
+import { ConfirmButton } from '../ui/common';
+import CampaignGeneral, { campaignMissing } from './CampaignGeneral';
+import Insertions from './Insertions';
+import CampaignNamings from './CampaignNamings';
+import Reports from './Reports';
+import { useCampaignTree } from './NamingBrowser';
+import TeamAvatars from './TeamAvatars';
+
+
+export default function CampaignWorkspace() {
+  const { campaign, lines } = useActive();
+  const tab = useStore((s) => s.campaignTab);
+  const setTab = useStore((s) => s.setCampaignTab);
+  const openCampaign = useStore((s) => s.openCampaign);
+  const duplicate = useStore((s) => s.duplicateCampaign);
+  const del = useStore((s) => s.deleteCampaign);
+  const go = useStore((s) => s.go);
+  const tree = useCampaignTree(campaign);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [insView, setInsView] = useState<'form' | 'grid'>('form');
+
+  if (!campaign) {
+    return <div className="empty"><h4>Escolha uma campanha</h4><p>Selecione uma campanha na barra lateral ou crie uma nova.</p><button className="btn" onClick={() => go('client-campaigns')}>Ver campanhas do cliente</button></div>;
+  }
+  const missing = campaignMissing(campaign);
+  const nErr = tree ? new Set(tree.issues.filter((i) => i.severity === 'error').map((i) => i.nodeId)).size : 0;
+  const steps: { id: CampaignTab; label: string; done: boolean; meta: string; locked?: boolean }[] = [
+    { id: 'general', label: 'Dados gerais', done: missing.length === 0, meta: missing.length ? `falta ${missing.length}` : 'completo' },
+    { id: 'insertions', label: 'Inserções / formatos', done: lines.length > 0, meta: `${lines.length}`, locked: missing.length > 0 && lines.length === 0 },
+    { id: 'namings', label: 'Namings', done: lines.length > 0 && nErr === 0, meta: tree ? `${tree.nodes.length}${nErr ? ` · ${nErr} erro(s)` : ''}` : '0' },
+    { id: 'summary', label: 'Resumo & exportação', done: false, meta: '' },
+  ];
+
+  return (
+    <div className="workspace">
+      <div className="ws-head">
+        <div style={{ minWidth: 0 }}>
+          <div className="crumbs small muted">
+            <button className="link" onClick={() => go('client-campaigns')}>{campaign.client}</button> › {campaign.brand} · <b className="num" style={{ color: 'var(--ink-2)' }}>Nº {campaign.number}</b> · <span className="mono">{campaign.code || 'sem código'}</span>
+          </div>
+          <h2>{campaign.name || 'Nova campanha'}</h2>
+        </div>
+        <div className="row" style={{ marginLeft: 'auto' }}>
+          <TeamAvatars campaign={campaign} />
+          <button className="btn sm" onClick={() => openCampaign(duplicate(campaign.id), 'general')}><Copy size={13} />Duplicar</button>
+          <ConfirmButton label="Eliminar campanha?" onConfirm={() => del(campaign.id)}><Trash2 size={13} />Eliminar</ConfirmButton>
+        </div>
+      </div>
+
+      <nav className="stepper" aria-label="Passos da campanha">
+        {steps.map((s, i) => (
+          <button key={s.id} className={'step' + (tab === s.id ? ' on' : '') + (s.done ? ' done' : '')} disabled={s.locked}
+            title={s.locked ? 'Complete os dados gerais primeiro' : undefined} onClick={() => setTab(s.id)} aria-current={tab === s.id ? 'step' : undefined}>
+            <span className="step-n">{s.done ? <Check size={12} /> : i + 1}</span>
+            <span className="step-l">{s.label}</span>
+            {s.meta && <span className="step-m">{s.meta}</span>}
+          </button>
+        ))}
+      </nav>
+
+      <div className="ws-body">
+        {tab === 'general' && <CampaignGeneral campaign={campaign} lines={lines} tree={tree} />}
+        {tab === 'insertions' && <Insertions campaign={campaign} lines={lines} tree={tree} selectedId={selected} onSelect={setSelected} view={insView} setView={setInsView} />}
+        {tab === 'namings' && tree && <CampaignNamings campaign={campaign} lines={lines} tree={tree} />}
+        {tab === 'summary' && <Reports />}
+      </div>
+    </div>
+  );
+}

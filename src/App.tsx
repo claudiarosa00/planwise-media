@@ -1,0 +1,230 @@
+import { useEffect, useMemo, useState } from 'react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, FolderKanban, Moon, Plus, Search, Settings as Cog } from 'lucide-react';
+import { hashToPage, useClient, useStore } from './store/store';
+import { Toast, useOutside } from './ui/common';
+import ClientDashboard from './pages/ClientDashboard';
+import ClientCampaigns from './pages/ClientCampaigns';
+import CampaignWorkspace from './pages/CampaignWorkspace';
+import Settings from './pages/Settings';
+import Negotiations from './pages/Negotiations';
+import type { Campaign } from './domain/types';
+
+function toggleTheme() {
+  const root = document.documentElement;
+  const cur = root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('planwise-theme', root.dataset.theme); } catch { /* ignore */ }
+}
+
+function ClientSwitcher() {
+  const clients = useStore((s) => s.clients);
+  const activeId = useStore((s) => s.activeClientId);
+  const setActive = useStore((s) => s.setActiveClient);
+  const go = useStore((s) => s.go);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState('');
+  const ref = useOutside<HTMLDivElement>(() => setOpen(false));
+  const client = clients.find((c) => c.id === activeId) ?? clients[0];
+  const list = [...clients].sort((a, b) => a.number - b.number)
+    .filter((c) => !q || `${c.number} ${c.name} ${c.code}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="client-switch" ref={ref}>
+      <div className="nav-label" style={{ paddingTop: 0 }}>Cliente</div>
+      <button className="cs-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Escolher cliente">
+        <span className="cs-num num">{client?.number}</span>
+        <span className="cs-name" style={{ flex: 1, minWidth: 0 }}>{client?.name}</span>
+        <ChevronsUpDown size={14} />
+      </button>
+      {open && (
+        <div className="cs-menu">
+          <input autoFocus className="input" placeholder="Nome ou nº do cliente…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Procurar cliente" />
+          <div className="cs-list" role="listbox">
+            {list.map((c) => (
+              <button key={c.id} role="option" aria-selected={c.id === client?.id} className={'cs-item' + (c.id === client?.id ? ' on' : '')} onClick={() => { setActive(c.id); setOpen(false); setQ(''); }}>
+                <span className="cs-num num">{c.number}</span>
+                <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                {c.id === client?.id && <Check size={13} />}
+              </button>
+            ))}
+            {list.length === 0 && <div className="small muted" style={{ padding: 8 }}>Nenhum cliente encontrado.</div>}
+          </div>
+          <button className="cs-item cs-manage" onClick={() => { setOpen(false); go('settings'); }}><Plus size={13} />Gerir / criar clientes</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addMonths = (d: Date, n: number) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
+
+function CampaignList() {
+  const { campaigns } = useClient();
+  const activeId = useStore((s) => s.activeCampaignId);
+  const page = useStore((s) => s.page);
+  const open = useStore((s) => s.openCampaign);
+  const create = useStore((s) => s.createCampaign);
+  const [q, setQ] = useState('');
+  const [period, setPeriod] = useState('all');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [limit, setLimit] = useState(60);
+  const years = useMemo(() => [...new Set(campaigns.map((c) => c.year))].sort((a, b) => b - a), [campaigns]);
+
+  const range = useMemo((): [string, string] | null => {
+    const today = new Date();
+    if (period === 'all') return null;
+    if (period === 'now') return [iso(today), iso(today)];
+    if (period === 'next3') return [iso(today), iso(addMonths(today, 3))];
+    if (period === 'last3') return [iso(addMonths(today, -3)), iso(today)];
+    if (period === 'custom') return from || to ? [from || '0000-01-01', to || '9999-12-31'] : null;
+    return [`${period}-01-01`, `${period}-12-31`];
+  }, [period, from, to]);
+
+  const list = useMemo(() => {
+    const ql = q.trim().toLowerCase().replace(/^#/, '');
+    return campaigns
+      .filter((c) => (!range || (c.start <= range[1] && c.end >= range[0])) && (!ql || `${c.number} ${c.name} ${c.code}`.toLowerCase().includes(ql)))
+      .sort((a, b) => b.start.localeCompare(a.start) || b.number - a.number);
+  }, [campaigns, range, q]);
+
+  return (
+    <div className="camp-list">
+      <div className="nav-label" style={{ display: 'flex', alignItems: 'center' }}>Campanhas<button className="side-add" onClick={create} title="Nova campanha" aria-label="Nova campanha"><Plus size={14} /></button></div>
+      <div className="side-search"><Search size={13} /><input placeholder="Nome ou nº da campanha…" value={q} onChange={(e) => { setQ(e.target.value); setLimit(60); }} aria-label="Procurar campanha por nome ou número" /></div>
+      <div className="side-search side-select">
+        <CalendarDays size={13} />
+        <select value={period} onChange={(e) => { setPeriod(e.target.value); setLimit(60); }} aria-label="Filtrar por data">
+          <option value="all">Todas as datas</option>
+          <option value="now">A decorrer hoje</option>
+          <option value="next3">Próximos 3 meses</option>
+          <option value="last3">Últimos 3 meses</option>
+          {years.map((y) => <option key={y} value={String(y)}>{y}</option>)}
+          <option value="custom">Escolher datas…</option>
+        </select>
+      </div>
+      {period === 'custom' && (
+        <div className="side-dates">
+          <label><span>De</span><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label><span>Até</span><input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        </div>
+      )}
+      <div className="side-count">{list.length} {list.length === 1 ? 'campanha' : 'campanhas'}</div>
+      <div className="camp-items">
+        {list.slice(0, limit).map((c) => <CampaignItem key={c.id} c={c} on={page === 'campaign' && c.id === activeId} onClick={() => open(c.id)} />)}
+        {list.length > limit && <button className="side-more" onClick={() => setLimit(limit + 100)}>Mostrar mais ({list.length - limit})</button>}
+        {list.length === 0 && <div className="side-empty">Nenhuma campanha para esta pesquisa ou período.</div>}
+      </div>
+    </div>
+  );
+}
+
+function CampaignItem({ c, on, onClick }: { c: Campaign; on: boolean; onClick: () => void }) {
+  return (
+    <button className={'camp-item' + (on ? ' active' : '')} onClick={onClick} title={`Nº ${c.number} · ${c.name} · ${c.brand} · ${c.status}`}>
+      <span className="ci-name">{c.name || 'Nova campanha'}</span>
+    </button>
+  );
+}
+
+const SIDE_MIN = 180, SIDE_MAX = 440, SIDE_DEFAULT = 224;
+const readSideW = () => { try { const v = Number(localStorage.getItem('planwise-side-w')); return v >= SIDE_MIN && v <= SIDE_MAX ? v : SIDE_DEFAULT; } catch { return SIDE_DEFAULT; } };
+
+/** Drag the sidebar edge to resize; double-click resets. Arrow keys work when the handle has focus. */
+function useSidebarWidth() {
+  const [w, setW] = useState(readSideW);
+  useEffect(() => { try { localStorage.setItem('planwise-side-w', String(w)); } catch { /* ignore */ } }, [w]);
+  const clamp = (n: number) => Math.min(SIDE_MAX, Math.max(SIDE_MIN, n));
+  const onPointerDown = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const startX = e.clientX, startW = w;
+    const move = (ev: PointerEvent) => setW(clamp(startW + ev.clientX - startX));
+    const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); document.body.classList.remove('resizing'); };
+    document.body.classList.add('resizing');
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'ArrowLeft') setW((x) => clamp(x - 16));
+    if (e.key === 'ArrowRight') setW((x) => clamp(x + 16));
+  };
+  return { w, onPointerDown, onKeyDown, reset: () => setW(SIDE_DEFAULT) };
+}
+
+function UserSwitcher() {
+  const users = useStore((s) => s.users);
+  const current = useStore((s) => s.currentUserId);
+  const setCurrent = useStore((s) => s.setCurrentUser);
+  const me = users.find((u) => u.id === current);
+  return (
+    <label className="user-switch" title="Utilizador ativo: muda para ver o plano como outra pessoa da equipa">
+      <span className="avatar me">{me?.initials}</span>
+      <select value={current} onChange={(e) => setCurrent(e.target.value)} aria-label="Utilizador ativo">
+        {users.map((u) => <option key={u.id} value={u.id}>{u.name}{u.role ? ` · ${u.role}` : ''}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export default function App() {
+  const page = useStore((s) => s.page);
+  const go = useStore((s) => s.go);
+  const activeCampaignId = useStore((s) => s.activeCampaignId);
+  const { campaigns } = useClient();
+  const [hydrated, setHydrated] = useState(() => useStore.persist.hasHydrated());
+  const side = useSidebarWidth();
+
+  useEffect(() => {
+    const unsub = useStore.persist.onFinishHydration(() => setHydrated(true));
+    const t = setTimeout(() => setHydrated(true), 4000); // never block the UI on storage
+    try { const th = localStorage.getItem('planwise-theme'); if (th) document.documentElement.dataset.theme = th; } catch { /* ignore */ }
+    const fromHash = () => { const p = hashToPage(location.hash.slice(1)); if (p) useStore.setState({ page: p }); };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => { unsub(); clearTimeout(t); window.removeEventListener('hashchange', fromHash); };
+  }, []);
+
+  if (!hydrated) return <div className="empty" style={{ paddingTop: 120 }}><h4>A carregar o portefólio…</h4></div>;
+
+  return (
+    <div className="app" style={{ ['--side-w' as string]: `${side.w}px` }}>
+      <nav className="side" aria-label="Navegação principal">
+        <div className="side-resize" role="separator" aria-orientation="vertical" aria-label="Redimensionar menu lateral" aria-valuenow={side.w} aria-valuemin={SIDE_MIN} aria-valuemax={SIDE_MAX} tabIndex={0}
+          onPointerDown={side.onPointerDown} onKeyDown={side.onKeyDown} onDoubleClick={side.reset} title="Arraste para ajustar a largura · duplo clique repõe" />
+        <div className="side-brand">
+          <div className="brand-mark">P</div>
+          <div className="brand-name">Planwise Media</div>
+        </div>
+        <ClientSwitcher />
+        <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Dashboard do cliente</button>
+        <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
+        <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
+        <CampaignList />
+        <div className="side-foot">
+          <UserSwitcher />
+          <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
+            <button className={'nav-item' + (page === 'settings' ? ' active' : '')} style={{ border: 0 }} onClick={() => go('settings')}><Cog size={14} />Settings</button>
+            <button className="icon-foot" onClick={toggleTheme} aria-label="Alternar tema claro/escuro" title="Tema claro/escuro"><Moon size={13} /></button>
+          </div>
+        </div>
+      </nav>
+      <div className="main">
+        <div className="mobile-nav">
+          <button className={page === 'client-dashboard' ? 'active' : ''} onClick={() => go('client-dashboard')}>Dashboard</button>
+          <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
+          <button className={page === 'negotiations' ? 'active' : ''} onClick={() => go('negotiations')}>Negociações</button>
+          {activeCampaignId && <button className={page === 'campaign' ? 'active' : ''} onClick={() => go('campaign')}>Campanha aberta</button>}
+          <button className={page === 'settings' ? 'active' : ''} onClick={() => go('settings')}>Settings</button>
+        </div>
+        <main className="content">
+          {page === 'client-dashboard' && <ClientDashboard />}
+          {page === 'client-campaigns' && <ClientCampaigns />}
+          {page === 'campaign' && <CampaignWorkspace key={activeCampaignId} />}
+          {page === 'negotiations' && <Negotiations />}
+          {page === 'settings' && <Settings />}
+        </main>
+      </div>
+      <Toast />
+    </div>
+  );
+}

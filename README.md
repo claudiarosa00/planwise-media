@@ -1,0 +1,159 @@
+# Planwise Media — Media Planning & Campaign Management (protótipo v0.1)
+
+Protótipo funcional de uma plataforma que junta num só sítio o planeamento de meios digital,
+o cálculo de métricas, a geração de namings e a exportação para Excel.
+
+## Correr localmente
+
+```bash
+npm install
+npm run dev            # http://localhost:5173
+npm run build          # build de produção em dist/
+npm run build:single   # um único ficheiro HTML em dist-single/ (demo partilhável)
+npm run check          # testes do motor de cálculo, namings e exportação Excel
+```
+
+## Estrutura da aplicação
+
+**Barra lateral**
+- Seletor de cliente com pesquisa.
+- Campanhas do cliente escolhido, com pesquisa e separadores Em curso / Planeadas / Terminadas / Todas. A lista carrega mais à medida que é pedida.
+- Botão "+" para criar uma nova campanha para o cliente ativo.
+
+**Nível cliente**
+- *Dashboard do cliente*: KPIs e gráficos agregados sobre todas as campanhas do cliente, com filtros por ano, estado, tipo, meio, canal e plataforma.
+- *Todas as campanhas*: tabela com pesquisa, ordenação, paginação, duplicar e eliminar.
+
+**Construtor da campanha** (4 passos)
+1. *Dados gerais*: cliente, marca, nome, código, datas, budget, objetivo, funil, temas, racional, URL de destino e notas (segmentações, audiências e canais escolhem-se dentro de cada meio). Ao lado fica o resumo do plano (investimento face ao budget, impressões, cliques, views, leads/conversões, mix Branding/Performance). Mostra o padrão do naming da campanha: os campos já definidos aparecem a negrito e os que cada inserção preenche aparecem como marcadores.
+2. *Inserções / formatos*: tabela das inserções já adicionadas no topo, flowchart sob pedido e, por baixo, o formulário completo da inserção selecionada (estratégia, segmentação, criatividades, custos, métricas com Manual/Auto) e os namings gerados para essa inserção. Há também uma vista em grelha para edição rápida.
+3. *Namings*: toda a estrutura Campaign › Ad Group › Ad em árvore ou tabela, com validação, edição individual e exportação.
+4. *Resumo & exportação*: vista executiva, flowchart e exportação Excel / JSON / ficheiros de troca.
+
+Branding ou Performance escolhe-se em cada inserção; a campanha mostra o mix que resulta das suas inserções.
+
+**Settings**: clientes (nome, código, setor, marcas), listas de referência, abreviaturas, regras de naming, fórmulas e benchmarks.
+
+## Todos os meios
+
+Cada inserção escolhe o meio (Digital, TV, Rádio, Imprensa, Exterior, Cinema). Ao mudar de meio, o formulário adapta-se:
+- **TV**: compra por CPP. GRP = Investimento ÷ CPP; Frequência = GRP ÷ Reach %. Inclui programa/daypart e duração do spot.
+- **Rádio, Imprensa, Exterior, Cinema**: compra por inserção. Investimento = Inserções × Preço unitário. As unidades são spots, inserções, faces ou semanas, conforme o meio.
+- **Digital**: mantém as métricas online e é o único meio que gera namings de plataforma.
+
+## TV e Rádio por breaks (estilo Yumi)
+
+Cada inserção de TV ou Rádio pode ser planeada num planeador de breaks: uma grelha com os breaks (hora, programa, daypart, rating % e milhares do target, preço de tabela ajustado à duração) nas linhas e os dias da inserção nas colunas. Clique numa célula para adicionar um spot e use o botão direito para o retirar.
+- Atualiza em tempo real: spots, GRP, cobertura, OTS, contactos, % prime-time, bruto de tabela, líquido e CPP.
+- "Sugerir plano" distribui os spots até ao budget, começando pelo prime-time.
+- Os ratings e os preços são ilustrativos e gerados por canal, daypart e target (`src/domain/audiences.ts`). Em produção são substituídos por uma importação da Yumi/MediaMonitor e pelas tabelas de preços dos canais.
+
+## Planeamento de TV e Rádio (sempre por break)
+
+As inserções de TV e Rádio criam-se num planeador em 4 passos (botão "Planear TV por break" nos separadores TV e Rádio):
+1. **Configuração:** nome do plano, target, período, budget, canais/rádios, a negociação associada a cada fornecedor (qualquer acordo desse cliente) e os spots da campanha (nome e duração).
+2. **Ranking:** todos os breaks dos canais escolhidos, com índice de eficiência (GRP por 1.000 € face ao melhor), Rat%, Rat% I4+, Shr%, 000, afinidade, preço para a duração do spot, desconto negociado, líquido, CPR e CPM.
+   - Há filtros por dias da semana (Todos, WD, WE ou cada dia), canal, faixa horária e afinidade mínima, e cores, mapa Rat% × CPR e Top 5 para avaliar onde inserir.
+   - Os breaks escolhidos formam a lista do calendário.
+3. **Calendário:** os breaks escolhidos por canal (hora, código, programa e métricas) × dias, agrupados por semana. Escreve-se o nº de spots em cada célula para o spot em edição.
+4. **Sumário:** custos e métricas por canal (com o cumprimento da negociação), por faixa horária, por semana (com cobertura acumulada) e por spot, mais a distribuição de frequência e a lista completa de spots.
+
+## Negociações TV & Rádio
+
+O menu lateral tem a página "Negociações TV & Rádio". Para cada cliente, ano e fornecedor (Impresa, Media Capital, RTP, Grupo Renascença…) regista-se um acordo com:
+- desconto base, descontos por canal/rádio × faixa horária (matriz) e escalões de desconto por volume bruto anual;
+- bónus em GRP;
+- CPP garantido por target;
+- sobretaxa de posição preferencial;
+- compromisso anual e quota mínima no meio;
+- estado (Em negociação / Proposta enviada / Fechado), notas e histórico de passos com autor e data.
+
+A página mostra, a partir das inserções planeadas, o investido face ao compromisso, o desconto efetivo (com o escalão atingido), a quota do fornecedor e o CPP real face ao garantido.
+
+No planeador de breaks, o acordo do fornecedor aparece no topo e aplica-se com um clique: desconto efetivo, bónus (GRP pagos + bónus) e posições preferenciais com sobretaxa. O CPP fica a vermelho quando passa o garantido.
+
+No separador TV ou Rádio das inserções há um "Plano consolidado":
+- GRP, cobertura combinada entre canais, OTS, cobertura 3+, % prime e CPP;
+- distribuição de frequência (1+ a 6+);
+- GRP por canal e estado das negociações de cada fornecedor.
+
+A cobertura combinada e a distribuição de frequência são estimativas por modelo. Uma ferramenta como a Yumi calcula-as a partir dos dados individuais do painel de audiências.
+
+## Segmentação e audiências do cliente
+
+Cada inserção de Digital tem segmentação estruturada: idade, género, classe social, geografia e tipo de audiência (Broad, Interesses, Contextual, Remarketing, Lookalike, CRM / 1st party, 3rd party data). As audiências guardadas pertencem a cada cliente e criam-se sempre com o mesmo construtor: os campos obrigatórios mudam com o tipo e o nome é gerado por uma regra fixa (`TIPO_FONTE_REGRA_JANELA`, ex.: `RMK_SITE_VISITANTES_30D`). Nomes repetidos são bloqueados. Cada audiência escolhida gera um ad group.
+
+## Namings offline
+
+As inserções de TV, Rádio, Imprensa, Exterior e Cinema têm namings próprios, com regras separadas das do Digital (Settings › Regras de naming):
+- **Inserção offline:** um nome por ordem (ex.: `VELA_LANC5G_2027_TV_SIC_SPT30_2703`).
+- **Peça / spot:** um nome por peça × versão (ex.: `VELA_LANC5G_SPT30_HERO30S_V1`).
+
+Têm campos próprios disponíveis: duração, programa/posição/local e mês de fim. Aparecem na inserção, no passo Namings (árvore e tabela), na coluna "Naming" de cada folha de meio offline do Excel e na folha de namings.
+
+## UTMs
+
+Cada anúncio (criatividade × versão × tema) gera os parâmetros utm_source, utm_medium, utm_campaign, utm_content, utm_term e utm_id, mais o URL final, a partir do URL de destino da inserção ou da campanha.
+- As regras configuram-se em Settings › Regras de UTM, com o mesmo editor de campos dos namings e mapas de source por plataforma e de medium por canal.
+- Um formato com vários temas gera um anúncio e um utm_content distintos para cada tema.
+- Há validação de URL em falta, URL inválido e URLs repetidos.
+
+## Exportação
+
+Pode exportar o plano total ou só os meios que escolher. O livro inclui o resumo executivo, o plano consolidado, uma folha detalhada por meio com as métricas desse meio (TV e Rádio com o detalhe spot a spot), o flowchart e, quando há Digital, a folha "Namings & UTMs".
+
+## Trabalho em equipa
+
+Qualquer pessoa pode editar qualquer meio. O utilizador ativo escolhe-se no fundo do menu lateral, e cada alteração regista quem a fez e quando. Neste protótipo os dados ficam no browser; para várias pessoas verem as alterações umas das outras em tempo real é preciso um servidor com contas de utilizador e sincronização.
+
+## Dados de exemplo
+
+Os dados de exemplo são 3 clientes fictícios (Grupo Vela, Nortiva Seguros, Fresko Alimentar) com 7 campanhas, todas com Digital, TV, Rádio, Imprensa, Exterior e, em várias, Cinema. O estado fica guardado no IndexedDB do browser, com gravação diferida. Em produção, isto passa para uma API com paginação e filtros do lado do servidor; a UI já trabalha por cliente e por campanha.
+
+## Arquitetura
+
+```
+src/
+  domain/        modelo de dados canónico (types.ts), dados de exemplo e gerador do portefólio
+  engine/
+    calc.ts      motor de cálculo (solver de fórmulas), relevância de métricas, agregação
+    naming.ts    gerador de namings (hierarquia 1:N, templates, validação)
+  export/        Excel (ExcelJS) e helper de download
+  integrations/  adaptadores (Digital2020, 360, Yumi, JSON) sobre o modelo canónico
+  store/         estado da aplicação (Zustand + IndexedDB)
+  pages/, ui/    interface React
+```
+
+**Motor de cálculo.** Cada fórmula (CPM, CPC, CTR, CPV, VTR, CPL, CPA, taxa de conversão,
+reach/frequência, bruto/desconto/líquido/total) está escrita em todas as direções resolúveis.
+Os campos marcados como *Manual* ficam fixos e o solver propaga até não haver mais nada para
+calcular. Assim o planeador escolhe livremente o que introduz (ex.: investimento + CPM, ou
+impressões + CPM, ou cliques + CPC). Há validação de divisões por zero, valores negativos,
+taxas acima de 100%, reach > impressões e valores introduzidos incompatíveis entre si.
+As métricas mostradas dependem do tipo de compra, do formato (vídeo) e do tipo de campanha.
+
+**Namings.** Uma Campaign agrupa as linhas cujos campos de nível campanha dão o mesmo
+resultado; cada segmento de uma linha gera um Ad Group; cada criatividade × versão gera um Ad.
+As edições manuais ficam guardadas pelo ID estável do nó, por isso sobrevivem a alterações do plano.
+
+**Integrações.** A UI só conhece o modelo canónico. Cada sistema externo tem um adaptador
+(`integrations/adapters.ts`) que converte de/para o seu formato. Nesta fase existem ficheiros de
+troca de exemplo para Digital2020 (estrutura de namings em JSON) e 360 (linhas de faturação em
+CSV); Yumi (TV/Rádio) fica previsto como importação. Passar de ficheiros a APIs é trocar o adaptador.
+
+## Exportação Excel
+
+- Todas as folhas abrem com um cabeçalho em faixa (nome da campanha, nº, cliente, marca, período, versão), e o livro usa a fonte Arial Nova.
+- **Resumo Executivo**: racional do plano, dados da campanha, KPIs e quebras por meio, canal, plataforma, funil e
+  tipo de campanha, calculados com `SUMIFS` sobre o plano detalhado.
+- **Plano Detalhado**: todas as linhas, cabeçalhos agrupados, fórmulas para líquido, total, CTR,
+  VTR, CVR, CPM, CPC, CPV, CPL e CPA, subtotais por meio com `SUBTOTAL(9,…)`, total geral, filtros
+  automáticos e painéis fixos.
+- **Flowchart**: calendário semanal de ativação.
+- **Namings**: Campaign / Ad Group / Ad com origem (gerado/editado) e validação.
+
+## Limitações desta versão
+
+- Sem backend nem autenticação: os dados ficam no browser (usar o JSON para mover planos).
+- Sem integrações reais com Digital2020, 360 ou Yumi.
+- Os dados de exemplo usam um cliente fictício.

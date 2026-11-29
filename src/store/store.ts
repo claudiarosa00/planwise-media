@@ -1,0 +1,336 @@
+import { useMemo } from 'react';
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { Audience, BreakPlan, BroadcastPlanMeta, BuyType, Campaign, Negotiation, Client, Filters, MetricKey, PlanLine, Settings, User } from '../domain/types';
+import { defaultSettings, newLine, sampleUsers, uid } from '../domain/sampleData';
+import { generatePortfolio } from '../domain/generate';
+import { changeBuyType, editValue, recalc, toggleManual } from '../engine/calc';
+import { idbStorage } from './idbStorage';
+import { withBreakPlan } from '../domain/breakPlan';
+import { starterAudiences } from '../domain/segmentation';
+import { seedNegotiations } from '../domain/negotiations';
+import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
+
+export type Page = 'client-dashboard' | 'client-campaigns' | 'negotiations' | 'campaign' | 'settings';
+export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary';
+
+// Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
+
+interface State {
+  negotiations: Negotiation[];
+  audiences: Audience[];
+  users: User[];
+  currentUserId: string;
+  clients: Client[];
+  campaigns: Campaign[];
+  lines: PlanLine[];
+  settings: Settings;
+  overrides: Record<string, string>; // naming node id -> manual name
+  activeClientId: string;
+  activeCampaignId: string;
+  filters: Filters;
+  page: Page;
+  campaignTab: CampaignTab;
+  toast?: { id: number; text: string };
+
+  upsertNegotiation: (n: Negotiation, logText?: string) => void;
+  deleteNegotiation: (id: string) => void;
+  upsertAudience: (a: Audience) => void;
+  deleteAudience: (id: string) => void;
+  setCurrentUser: (id: string) => void;
+  upsertUser: (u: User) => void;
+  go: (p: Page) => void;
+  setActiveClient: (id: string) => void;
+  openCampaign: (id: string, tab?: CampaignTab) => void;
+  setCampaignTab: (t: CampaignTab) => void;
+  setFilters: (f: Partial<Filters>) => void;
+  clearFilters: () => void;
+  notify: (text: string) => void;
+
+  upsertClient: (c: Client) => void;
+  createCampaign: () => string;
+  updateCampaign: (id: string, patch: Partial<Campaign>) => void;
+  deleteCampaign: (id: string) => void;
+  duplicateCampaign: (id: string) => string;
+
+  addLine: (campaignId: string, media?: string) => string;
+  updateLine: (id: string, patch: Partial<PlanLine>) => void;
+  setMetric: (id: string, field: MetricKey, value: number | undefined) => void;
+  toggleMetricMode: (id: string, field: MetricKey) => void;
+  setBuyType: (id: string, b: BuyType) => void;
+  applyBreakPlan: (id: string, plan: BreakPlan | undefined, duration?: number, discountPct?: number) => void;
+  applyBroadcastPlan: (campaignId: string, media: 'TV' | 'Rádio', plans: { station: string; supplier: string; discount: number; plan: BreakPlan }[], opts: { duration: number; start: string; end: string; meta?: BroadcastPlanMeta }) => { created: number; updated: number };
+  duplicateLine: (id: string) => string;
+  deleteLines: (ids: string[]) => void;
+
+  setOverride: (nodeId: string, name: string | undefined) => void;
+  clearOverrides: (campaignId?: string) => void;
+  setSettings: (s: Settings) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings' | 'overrides'> & { clients?: Client[] }) => void;
+  resetDemo: () => void;
+}
+
+export const emptyFilters: Filters = { year: [], status: [], media: [], channel: [], platform: [], campaignType: [] };
+
+const EXTRA_ABBR: Record<string, string> = {
+  'Vela Fibra': 'VFIB', 'Vela Empresas': 'VEMP', 'Brisamar Resorts': 'BRMR', 'Brisamar City': 'BRMC', 'Lince Reserva': 'LRES', 'Lince Rosé': 'LROSE',
+  'Lince Verde': 'LVERDE', 'Nortiva Auto': 'NAUTO', 'Nortiva Saúde': 'NSAUDE', 'Nortiva Casa': 'NCASA', Pixa: 'PIXA', 'Pixa Online': 'PIXAON',
+  'Sólis Casa': 'SCASA', 'Sólis Solar': 'SSOLAR', Bancoro: 'BCR', 'Bancoro Jovem': 'BCRJ', Fresko: 'FRESKO', 'Fresko Bio': 'FRBIO',
+  'Performance Max': 'PMAX', 'Responsive Display': 'RDA',
+  'Rádio Comercial': 'COM', Renascença: 'RR', 'Mega Hits': 'MEGA', TSF: 'TSF', 'CNN Portugal': 'CNN', DN: 'DN', 'SIC Notícias': 'SICN', 'Antena 1': 'A1',
+  'Rede Mupis Porto': 'MUPPRT', 'Abrigos Nacional': 'ABRIGOS', 'Outdoors Nacional': 'OUTNAC',
+};
+
+function initialData() {
+  const p = generatePortfolio();
+  const abbreviations = { ...defaultSettings.abbreviations, ...EXTRA_ABBR };
+  p.clients.forEach((c) => { abbreviations[c.name] = c.code; });
+  return {
+    users: sampleUsers, currentUserId: sampleUsers[0].id,
+    audiences: p.clients.flatMap((c) => starterAudiences(c.id)),
+    negotiations: seedNegotiations(p.clients.map((c) => c.id)),
+    clients: p.clients, campaigns: p.campaigns, lines: p.lines,
+    settings: { ...structuredClone(defaultSettings), abbreviations },
+    overrides: {} as Record<string, string>,
+    activeClientId: p.clients[0].id, activeCampaignId: 'cmp_vela5g',
+  };
+}
+
+const setHash = (p: Page) => { try { history.replaceState(null, '', '#' + HASH[p]); } catch { /* sandboxed */ } };
+// Merge reference lists added in newer versions into settings saved earlier.
+function mergeSettings(saved: Settings | undefined): Settings {
+  if (!saved) return structuredClone(defaultSettings);
+  const d = defaultSettings;
+  const u = <T,>(a: T[] = [], b: T[] = []) => [...new Set([...a, ...b])];
+  const rec = (a: Record<string, string[]> = {}, b: Record<string, string[]> = {}) => {
+    const out: Record<string, string[]> = { ...a };
+    for (const [k, v] of Object.entries(b)) out[k] = u(a[k], v);
+    return out;
+  };
+  return {
+    ...saved,
+    utm: saved.utm ?? structuredClone(d.utm),
+    templates: { ...d.templates, ...saved.templates, ad: saved.templates.ad.tokens.some((t) => t.field === 'theme') ? saved.templates.ad : { ...saved.templates.ad, tokens: [...saved.templates.ad.tokens, { id: 'tok_theme', field: 'theme', abbreviate: true }] } },
+    abbreviations: { ...d.abbreviations, ...saved.abbreviations },
+    taxonomy: {
+      ...saved.taxonomy,
+      media: u(saved.taxonomy.media, d.taxonomy.media), suppliers: u(saved.taxonomy.suppliers, d.taxonomy.suppliers),
+      formats: u(saved.taxonomy.formats, d.taxonomy.formats), buyTypes: u(saved.taxonomy.buyTypes, d.taxonomy.buyTypes),
+      channels: rec(saved.taxonomy.channels, d.taxonomy.channels), platforms: rec(saved.taxonomy.platforms, d.taxonomy.platforms),
+    },
+  };
+}
+
+const stamp = (l: PlanLine, by: string): PlanLine => ({ ...l, updatedBy: by, updatedAt: new Date().toISOString() });
+const mapLines = (lines: PlanLine[], id: string, f: (l: PlanLine) => PlanLine) => lines.map((l) => (l.id === id ? f(l) : l));
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
+      ...initialData(),
+      filters: emptyFilters,
+      page: 'campaign',
+      campaignTab: 'insertions',
+
+      upsertNegotiation: (n, logText) => set((s) => {
+        const entry = logText ? [{ at: new Date().toISOString(), by: s.currentUserId, text: logText }] : [];
+        const next = { ...n, log: [...n.log, ...entry] };
+        return { negotiations: s.negotiations.some((x) => x.id === n.id) ? s.negotiations.map((x) => (x.id === n.id ? next : x)) : [...s.negotiations, next] };
+      }),
+      deleteNegotiation: (id) => set((s) => ({ negotiations: s.negotiations.filter((n) => n.id !== id) })),
+      upsertAudience: (a) => set((s) => ({
+        audiences: s.audiences.some((x) => x.id === a.id) ? s.audiences.map((x) => (x.id === a.id ? a : x)) : [...s.audiences, { ...a, createdBy: a.createdBy ?? s.currentUserId, createdAt: a.createdAt ?? new Date().toISOString() }],
+      })),
+      deleteAudience: (id) => set((s) => ({
+        audiences: s.audiences.filter((a) => a.id !== id),
+        lines: s.lines.map((l) => (l.targeting?.audienceIds.includes(id) ? { ...l, targeting: { ...l.targeting, audienceIds: l.targeting.audienceIds.filter((x) => x !== id) } } : l)),
+      })),
+      setCurrentUser: (currentUserId) => set({ currentUserId }),
+      upsertUser: (u) => set((s) => ({ users: s.users.some((x) => x.id === u.id) ? s.users.map((x) => (x.id === u.id ? u : x)) : [...s.users, u] })),
+      go: (page) => { set({ page }); setHash(page); },
+      setActiveClient: (activeClientId) => { set({ activeClientId, activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters }); setHash('client-dashboard'); },
+      openCampaign: (id, tab) => {
+        const c = get().campaigns.find((x) => x.id === id);
+        if (!c) return;
+        set({ activeCampaignId: id, activeClientId: c.clientId, page: 'campaign', campaignTab: tab ?? get().campaignTab, filters: emptyFilters });
+        setHash('campaign');
+      },
+      setCampaignTab: (campaignTab) => set({ campaignTab }),
+      setFilters: (f) => set({ filters: { ...get().filters, ...f } }),
+      clearFilters: () => set({ filters: emptyFilters }),
+      notify: (text) => set({ toast: { id: Date.now(), text } }),
+
+      upsertClient: (c0) => set((s) => {
+        const isNew = !s.clients.some((x) => x.id === c0.id);
+        const exists = s.clients.some((x) => x.id === c0.id);
+        const c = c0.number ? c0 : { ...c0, number: nextNumber(s.clients, CLIENT_NUMBER_START) };
+        return {
+          clients: exists ? s.clients.map((x) => (x.id === c.id ? c : x)) : [...s.clients, c],
+          campaigns: s.campaigns.map((x) => (x.clientId === c.id ? { ...x, client: c.name } : x)),
+          settings: { ...s.settings, abbreviations: { ...s.settings.abbreviations, [c.name]: c.code } },
+          audiences: isNew ? [...s.audiences, ...starterAudiences(c.id)] : s.audiences,
+        };
+      }),
+      createCampaign: () => {
+        const s = get();
+        const client = s.clients.find((c) => c.id === s.activeClientId) ?? s.clients[0];
+        const y = 2027;
+        const c: Campaign = {
+          id: uid('cmp'), number: nextNumber(s.campaigns, CAMPAIGN_NUMBER_START), clientId: client.id, client: client.name, brand: client.brands[0] ?? '', name: '', code: '', year: y,
+          objective: 'Notoriedade', funnel: ['Awareness'], themes: [],
+          segmentation: { geo: ['Portugal Continental'], demo: [], behavioral: [], interests: [] }, audiences: { firstParty: [], thirdParty: [] },
+          channels: [], platforms: [], budget: 0, start: `${y}-01-04`, end: `${y}-02-28`, status: 'Rascunho',
+        };
+        set({ campaigns: [...s.campaigns, c], activeCampaignId: c.id, page: 'campaign', campaignTab: 'general', filters: emptyFilters });
+        setHash('campaign');
+        return c.id;
+      },
+      updateCampaign: (id, patch) => set((s) => ({ campaigns: s.campaigns.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
+      deleteCampaign: (id) => set((s) => ({
+        campaigns: s.campaigns.filter((c) => c.id !== id),
+        lines: s.lines.filter((l) => l.campaignId !== id),
+        activeCampaignId: s.activeCampaignId === id ? '' : s.activeCampaignId,
+        page: s.activeCampaignId === id ? 'client-campaigns' : s.page,
+      })),
+      duplicateCampaign: (id) => {
+        const s = get();
+        const src = s.campaigns.find((c) => c.id === id);
+        if (!src) return '';
+        const nid = uid('cmp');
+        const copy: Campaign = { ...structuredClone(src), id: nid, number: nextNumber(s.campaigns, CAMPAIGN_NUMBER_START), name: src.name + ' (cópia)', code: src.code + '-C', status: 'Rascunho' };
+        const lines = s.lines.filter((l) => l.campaignId === id).map((l) => ({ ...structuredClone(l), id: uid('ln'), campaignId: nid }));
+        set({ campaigns: [...s.campaigns, copy], lines: [...s.lines, ...lines] });
+        return nid;
+      },
+
+      addLine: (campaignId, media = 'Digital') => {
+        const c = get().campaigns.find((x) => x.id === campaignId);
+        if (!c) return '';
+        const s0 = get();
+        const existing = s0.lines.filter((x) => x.campaignId === campaignId);
+        // rotate through the campaign's planned platforms so each new insertion starts on the next one
+        const nextPlatform = c.platforms.find((p) => !existing.some((x) => x.platform === p)) ?? c.platforms[existing.length % Math.max(1, c.platforms.length)];
+        const l = stamp(newLine({ ...c, platforms: nextPlatform ? [nextPlatform] : c.platforms }, s0.settings, media), s0.currentUserId);
+        set((s) => ({ lines: [...s.lines, l] }));
+        return l.id;
+      },
+      // every edit is stamped with the user who made it
+      updateLine: (id, patch) => set((s) => ({ lines: mapLines(s.lines, id, (l) => stamp(recalc({ ...l, ...patch }), s.currentUserId)) })),
+      setMetric: (id, field, value) => set((s) => ({ lines: mapLines(s.lines, id, (l) => stamp(editValue(l, field, value), s.currentUserId)) })),
+      toggleMetricMode: (id, field) => set((s) => ({ lines: mapLines(s.lines, id, (l) => stamp(toggleManual(l, field), s.currentUserId)) })),
+      setBuyType: (id, b) => set((s) => ({ lines: mapLines(s.lines, id, (l) => stamp(changeBuyType(l, b), s.currentUserId)) })),
+      applyBreakPlan: (id, plan, duration, discountPct) => set((s) => ({ lines: mapLines(s.lines, id, (l) => stamp(withBreakPlan({ ...l, duration: duration ?? l.duration }, plan, discountPct ?? l.values.discountPct ?? 0), s.currentUserId)) })),
+      applyBroadcastPlan: (campaignId, media, plans, opts) => {
+        const s = get();
+        const c = s.campaigns.find((x) => x.id === campaignId);
+        if (!c) return { created: 0, updated: 0 };
+        let lines = [...s.lines];
+        let created = 0, updated = 0;
+        for (const p of plans) {
+          const count = Object.values(p.plan.spots).reduce((a, n) => a + n, 0);
+          const idx = lines.findIndex((l) => l.campaignId === campaignId && l.media === media && l.platform === p.station);
+          if (idx < 0 && !count) continue;
+          let base: PlanLine;
+          if (idx >= 0) base = lines[idx];
+          else {
+            // a channel planned for the first time becomes a new insertion of the campaign
+            const fresh = newLine(c, s.settings, media);
+            const fmt = s.settings.taxonomy.formats.find((f) => f === `Spot ${opts.duration}s`) ?? fresh.format;
+            const channel = media === 'TV' ? (/Notícias|CNN/.test(p.station) ? 'Cabo' : 'Generalista') : 'Nacional';
+            base = { ...fresh, platform: p.station, supplier: p.supplier, channel, format: fmt, creatives: p.plan.copies?.map((c) => c.name) ?? [`Spot${opts.duration}s`] };
+          }
+          const next = stamp(withBreakPlan({ ...base, duration: opts.duration, start: opts.start, end: opts.end, creatives: p.plan.copies?.map((c) => c.name) ?? base.creatives }, count ? p.plan : { ...p.plan, spots: {} }, p.discount), s.currentUserId);
+          if (idx >= 0) { lines[idx] = next; updated++; } else { lines = [...lines, next]; created++; }
+        }
+        const campaigns = opts.meta ? s.campaigns.map((x) => (x.id === campaignId ? { ...x, broadcast: { ...(x.broadcast ?? {}), [media]: opts.meta } } : x)) : s.campaigns;
+        set({ lines, campaigns });
+        return { created, updated };
+      },
+      duplicateLine: (id) => {
+        const s = get();
+        const i = s.lines.findIndex((l) => l.id === id);
+        if (i < 0) return '';
+        const copy = stamp({ ...structuredClone(s.lines[i]), id: uid('ln') }, s.currentUserId);
+        const lines = [...s.lines];
+        lines.splice(i + 1, 0, copy);
+        set({ lines });
+        return copy.id;
+      },
+      deleteLines: (ids) => set((s) => ({ lines: s.lines.filter((l) => !ids.includes(l.id)) })),
+
+      setOverride: (nodeId, name) => set((s) => {
+        const overrides = { ...s.overrides };
+        if (name === undefined || name === '') delete overrides[nodeId];
+        else overrides[nodeId] = name;
+        return { overrides };
+      }),
+      clearOverrides: (campaignId) => set((s) => {
+        if (!campaignId) return { overrides: {} };
+        const lineIds = new Set(s.lines.filter((l) => l.campaignId === campaignId).map((l) => l.id));
+        const keep = Object.fromEntries(Object.entries(s.overrides).filter(([k]) => !(k.startsWith(`c:${campaignId}:`) || [...lineIds].some((id) => k.includes(`:${id}:`)))));
+        return { overrides: keep };
+      }),
+      setSettings: (settings) => set({ settings }),
+      importState: (d) => set((s) => {
+        const n = ensureNumbers({ clients: d.clients ?? s.clients, campaigns: d.campaigns });
+        const clients = n.clients;
+        return {
+          clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: d.settings, overrides: d.overrides ?? {},
+          activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
+        };
+      }),
+      resetDemo: () => set({ ...initialData(), filters: emptyFilters, page: 'client-dashboard' }),
+    }),
+    {
+      // v3: smaller demo portfolio (3 clients, all-media campaigns)
+      name: 'planwise-media-v3',
+      storage: idbStorage(),
+      // data saved before numbering existed gets numbers on load
+      merge: (persisted, current) => {
+        const p = (persisted ?? {}) as Partial<State>;
+        const merged = ensureNumbers({ ...current, ...p } as State);
+        return { ...merged, negotiations: p.negotiations?.length ? p.negotiations : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: p.users?.length ? p.users : current.users, currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
+      },
+      partialize: (s) => ({
+        negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,
+        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, overrides: s.overrides,
+        activeClientId: s.activeClientId, activeCampaignId: s.activeCampaignId,
+      }) as unknown as State,
+    },
+  ),
+);
+
+export const applyFilters = (lines: PlanLine[], f: Filters) => lines.filter((l) =>
+  (!f.media.length || f.media.includes(l.media)) &&
+  (!f.channel.length || f.channel.includes(l.channel)) &&
+  (!f.platform.length || f.platform.includes(l.platform)) &&
+  (!f.campaignType.length || f.campaignType.includes(l.campaignType)));
+
+/** Active campaign and its insertions. */
+export function useActive() {
+  const campaigns = useStore((s) => s.campaigns);
+  const id = useStore((s) => s.activeCampaignId);
+  const allLines = useStore((s) => s.lines);
+  const filters = useStore((s) => s.filters);
+  const campaign = campaigns.find((c) => c.id === id);
+  const lines = useMemo(() => allLines.filter((l) => l.campaignId === id), [allLines, id]);
+  const filtered = useMemo(() => applyFilters(lines, filters), [lines, filters]);
+  return { campaign, lines, filtered, filters };
+}
+
+/** Active client, its campaigns and every insertion in them. */
+export function useClient() {
+  const clients = useStore((s) => s.clients);
+  const id = useStore((s) => s.activeClientId);
+  const allCampaigns = useStore((s) => s.campaigns);
+  const allLines = useStore((s) => s.lines);
+  const client = clients.find((c) => c.id === id) ?? clients[0];
+  const campaigns = useMemo(() => allCampaigns.filter((c) => c.clientId === client?.id), [allCampaigns, client]);
+  const lines = useMemo(() => {
+    const ids = new Set(campaigns.map((c) => c.id));
+    return allLines.filter((l) => ids.has(l.campaignId));
+  }, [campaigns, allLines]);
+  return { client, campaigns, lines };
+}
