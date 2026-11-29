@@ -58,6 +58,17 @@ As inserções de TV e Rádio criam-se num planeador em 4 passos (botão "Planea
 3. **Calendário:** os breaks escolhidos por canal (hora, código, programa e métricas) × dias, agrupados por semana. Escreve-se o nº de spots em cada célula para o spot em edição.
 4. **Sumário:** custos e métricas por canal (com o cumprimento da negociação), por faixa horária, por semana (com cobertura acumulada) e por spot, mais a distribuição de frequência e a lista completa de spots.
 
+## Audiências das últimas 3 semanas (simuladas)
+
+O planeamento de TV e Rádio usa as audiências das últimas 3 semanas até à data de referência (o dia em que se faz o plano). Para cada canal, break e dia desses 21 dias existe:
+- a hora real de emissão do break (normalmente alguns minutos depois da hora prevista);
+- o Rat% do target e de I4+, o Shr% e a audiência média (000);
+- eventos pontuais assinalados (futebol em direto, edições especiais, programação alterada).
+
+O Rat% usado para planear um break numa data é a média do mesmo dia da semana nessas 3 semanas. No ranking, a vista "Audiências das últimas 3 semanas" mostra a grelha dia a dia, as médias (3 semanas, WD, WE e dias filtrados) e a tendência. Também permite escolher breaks para o calendário.
+
+Os dados são uma ficção determinística (`src/domain/audiences.ts`, secção "Simulated audience history"). Em produção são substituídos pela exportação MediaMonitor/Yumi desses 21 dias.
+
 ## Negociações TV & Rádio
 
 O menu lateral tem a página "Negociações TV & Rádio". Para cada cliente, ano e fornecedor (Impresa, Media Capital, RTP, Grupo Renascença…) regista-se um acordo com:

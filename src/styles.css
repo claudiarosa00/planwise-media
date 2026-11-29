@@ -709,3 +709,21 @@ th.sortable:hover { color: var(--accent); }
 .bp-cell.on .cal-in:focus { color: var(--ink); }
 .bcp-planview { display: block; }
 .bcp-planview > .bcp-rank-bar { position: sticky; left: 0; top: 0; max-width: calc(100vw - 0px); box-sizing: border-box; }
+
+/* ---------- Audience history (last 3 weeks) ---------- */
+.bcp-base { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 8px 16px 0; }
+.bcp-hist { max-height: calc(100vh - 290px); }
+.bcp-hist .hs { position: sticky; z-index: 2; background: var(--surface); }
+.bcp-hist thead .hs { z-index: 4; background: var(--surface-2); }
+.bcp-hist .h1 { left: 0; min-width: 28px; }
+.bcp-hist .h2 { left: 28px; min-width: 110px; }
+.bcp-hist .h3 { left: 138px; min-width: 48px; }
+.bcp-hist .h4 { left: 186px; min-width: 230px; max-width: 230px; overflow: hidden; text-overflow: ellipsis; box-shadow: 2px 0 0 var(--line-strong); }
+.bcp-hist .hday { min-width: 34px; line-height: 1.05; text-align: center; }
+.bcp-hist .hday span { display: block; font-size: 9.5px; color: var(--ink-3); font-weight: 500; }
+.bcp-hist .hday.we { background: var(--surface-3); }
+.bcp-hist .hcell { text-align: center; min-width: 34px; padding: 3px 2px !important; }
+.bcp-hist .hcell.ev { font-weight: 700; outline: 1px dashed var(--warn); outline-offset: -2px; }
+.bcp-hist tr.bcp-weeks th { position: sticky; top: 0; }
+.bcp-hist thead tr.bcp-weeks th { height: 22px; }
+.bcp-hist thead tr:nth-child(2) th { top: 22px; }

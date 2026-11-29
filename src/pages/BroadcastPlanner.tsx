@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Eraser, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { useStore } from '../store/store';
 import {
-  breakMetrics, breaksFor, combinedReach, durationIndex, frequencyDistribution, RADIO_STATIONS, reachFromGrp, suggestBreakPlan, TARGETS, TV_STATIONS,
+  audienceHistory, breakMetrics, breaksFor, combinedReach, durationIndex, frequencyDistribution, historyWindow, RADIO_STATIONS, reachFromGrp, referenceDate, suggestBreakPlan, TARGETS, TV_STATIONS,
   type Break,
 } from '../domain/audiences';
 import { negotiationUsage, spotDiscount } from '../domain/negotiations';
@@ -100,6 +100,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
   const [rankChannel, setRankChannel] = useState('Todos');
   const [rankDaypart, setRankDaypart] = useState('Todos');
   const [minAff, setMinAff] = useState(0);
+  const [rankView, setRankView] = useState<'ranking' | 'history'>('ranking');
   // shortlist of breaks chosen in the ranking; the calendar shows these rows
   const [selected, setSelected] = useState<string[]>(() => saved?.shortlist ?? [...new Set(existing.flatMap((l) => Object.keys(l.breakPlan?.spots ?? {}).map((k) => k.split('|')[0])))]);
   const [perDay, setPerDay] = useState(1);
@@ -277,6 +278,65 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
     return { W, H, L, B, T, R, sx, sy, x0, x1, y1, mx: med(xs), my: med(ys), pts };
   })();
 
+  // ---------- audiences of the last 3 weeks ----------
+  const hWindow = historyWindow();
+  const fmtD = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+  const HistoryView = () => {
+    const list = stations.flatMap((st) => catalogue[st]).filter((b) => (rankChannel === 'Todos' || b.station === rankChannel) && (rankDaypart === 'Todos' || b.daypart === rankDaypart));
+    const dowOf = (d: string) => new Date(d + 'T00:00:00').getDay();
+    const avg = (xs: number[]) => (xs.length ? xs.reduce((a, x) => a + x, 0) / xs.length : 0);
+    const hWeeks: { label: string; n: number }[] = [];
+    hWindow.forEach((d, i) => { if (i % 7 === 0) hWeeks.push({ label: `${fmtD(d)}–${fmtD(hWindow[Math.min(i + 6, hWindow.length - 1)])}`, n: Math.min(7, hWindow.length - i) }); });
+    return (
+      <div className="tbl-wrap bcp-hist" style={{ margin: '12px 16px' }}>
+        <table className="tbl bcp-compact">
+          <thead>
+            <tr className="bcp-weeks">
+              <th className="hs h1" /><th className="hs h2" /><th className="hs h3" /><th className="hs h4" />
+              {hWeeks.map((w, i) => <th key={i} colSpan={w.n} className="bcp-week">Semana -{3 - i} · {w.label}</th>)}
+              <th colSpan={5} className="bcp-week">Médias (Rat% {TARGETS.find((t) => t.id === target)?.label})</th>
+            </tr>
+            <tr>
+              <th className="hs h1" style={{ width: 24 }} /><th className="hs h2">{media === 'TV' ? 'Canal' : 'Rádio'}</th><th className="hs h3">Hora</th><th className="hs h4">Break · programa</th>
+              {hWindow.map((d) => { const w = dowOf(d); return <th key={d} className={'r hday' + (w === 0 || w === 6 ? ' we' : '')}><span>{WD[w]}</span>{d.slice(8, 10)}</th>; })}
+              <th className="r">3 sem.</th><th className="r">WD</th><th className="r">WE</th><th className="r" title="Média dos dias escolhidos no filtro de dias">Dias filtro</th><th className="r" title="Variação entre a semana mais recente e a primeira">Tend.</th>
+            </tr>
+          </thead>
+          <tbody>{list.map((b) => {
+            const obs = audienceHistory(b, target);
+            const vals = obs.map((o) => o.rat);
+            const lo = Math.min(...vals), hi = Math.max(...vals);
+            const wd = avg(obs.filter((o) => { const w = dowOf(o.date); return w >= 1 && w <= 5; }).map((o) => o.rat));
+            const we = avg(obs.filter((o) => { const w = dowOf(o.date); return w === 0 || w === 6; }).map((o) => o.rat));
+            const sel = avg(obs.filter((o) => wdays.includes(dowOf(o.date))).map((o) => o.rat));
+            const trend = avg(obs.slice(14).map((o) => o.rat)) / Math.max(0.01, avg(obs.slice(0, 7).map((o) => o.rat))) - 1;
+            return (
+              <tr key={b.id} className={selected.includes(b.id) ? 'row-on' : ''}>
+                <td className="hs h1"><input type="checkbox" aria-label={`Escolher ${b.code}`} checked={selected.includes(b.id)} onChange={() => setSelected((s) => (s.includes(b.id) ? s.filter((x) => x !== b.id) : [...s, b.id]))} /></td>
+                <td className="hs h2"><i className="dot" style={{ background: CH_COLORS[stations.indexOf(b.station)] }} /> {b.station}</td>
+                <td className="hs h3 num">{b.time}</td>
+                <td className="hs h4"><span className="mono muted">{b.code}</span> {b.programme}</td>
+                {obs.map((o) => {
+                  const t = hi > lo ? (o.rat - lo) / (hi - lo) : 0.5;
+                  const w = dowOf(o.date);
+                  return (
+                    <td key={o.date} className={'r num hcell' + (w === 0 || w === 6 ? ' we' : '') + (o.event ? ' ev' : '')} style={{ background: `color-mix(in srgb, var(--s1) ${Math.round(8 + t * 45)}%, transparent)` }}
+                      title={`${WD_LONG[w]} ${fmtD(o.date)} · emitido às ${o.airTime}\nRat% ${n1(o.rat, 2)} (I4+ ${n1(o.ratUniverse, 2)}) · Shr% ${n1(o.share)} · ${Math.round(o.aud000)} mil${o.event ? '\n' + o.event : ''}`}>
+                      {n1(o.rat, 1)}{o.event ? '★' : ''}
+                    </td>
+                  );
+                })}
+                <td className="r num"><b>{n1(avg(vals), 2)}</b></td><td className="r num">{n1(wd, 2)}</td><td className="r num">{n1(we, 2)}</td><td className="r num"><b>{n1(sel, 2)}</b></td>
+                <td className="r num" style={{ color: trend > 0.05 ? 'var(--good)' : trend < -0.05 ? 'var(--bad)' : undefined }}>{trend > 0 ? '+' : ''}{Math.round(trend * 100)}%</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+        <p className="small muted" style={{ margin: '6px 8px' }}>Cada célula é o Rat% medido nesse dia (passe o rato para ver a hora real de emissão do break, Shr% e 000). ★ = evento (futebol, edição especial, programação alterada). As cores comparam os dias de cada break. Marque breaks para os levar para o calendário.</p>
+      </div>
+    );
+  };
+
   return (
     <div className="bp-overlay bcp" role="dialog" aria-label={`Planeador de ${media}`}>
       <header className="bcp-head">
@@ -316,6 +376,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
           <div className="bcp-setup">
             <section className="fsec sec-id">
               <div className="section-t">Plano</div>
+              <p className="small muted" style={{ margin: '0 0 8px' }}>Audiências: últimas 3 semanas até {fmtD(referenceDate())} ({fmtD(hWindow[0])}–{fmtD(hWindow[hWindow.length - 1])}), Rat% de cada break em cada dia. O plano usa a média do mesmo dia da semana. Dados simulados.</p>
               <div className="bcp-form">
                 <label className="field span2"><span>Nome do plano</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
                 <label className="field"><span>Target</span><select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>{TARGETS.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.universe.toLocaleString('pt-PT')} mil</option>)}</select></label>
@@ -385,6 +446,13 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
 
         {step === 'ranking' && (
           <div className="bcp-rank">
+            <div className="bcp-base">
+              <div className="seg">
+                <button className={rankView === 'ranking' ? 'on' : ''} onClick={() => setRankView('ranking')}>Ranking de breaks</button>
+                <button className={rankView === 'history' ? 'on' : ''} onClick={() => setRankView('history')}>Audiências das últimas 3 semanas</button>
+              </div>
+              <span className="small muted">Base de audiências: {fmtD(hWindow[0])} a {fmtD(hWindow[hWindow.length - 1])} (21 dias) · data de referência {fmtD(referenceDate())} · {TARGETS.find((t) => t.id === target)?.label}. Previsão = média do mesmo dia da semana nas 3 semanas. Dados simulados.</span>
+            </div>
             <div className="bcp-rank-bar">
               <label className="field"><span>Spot a inserir</span><select className="select" value={activeCopy} onChange={(e) => setActiveCopy(e.target.value)}>{copies.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.duration}"</option>)}</select></label>
               <div className="field"><span>Dias da semana</span>
@@ -407,6 +475,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                 <button className="btn primary" disabled={!selected.length} onClick={() => setStep('calendar')}>Abrir calendário<ArrowRight size={14} /></button>
               </div>
             </div>
+            {rankView === 'history' ? <HistoryView /> : (
             <div className="bcp-rank-grid">
               <div className="tbl-wrap bcp-rank-table">
                 <table className="tbl bcp-compact">
@@ -485,6 +554,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                 </div>
               </aside>
             </div>
+            )}
           </div>
         )}
 
