@@ -120,7 +120,11 @@ export interface Campaign {
   broadcast?: Partial<Record<'TV' | 'Rádio', BroadcastPlanMeta>>;
   /** Default landing page used to build UTMs. */
   landingUrl?: string;
+  /** Free-text insights on the campaign's performance (reporting), overall and per medium. */
+  insights?: ReportInsights;
 }
+
+export interface ReportInsights { general?: string; media?: Record<string, string>; updatedAt?: string; updatedBy?: string }
 
 export type AudienceType = 'Broad' | 'Interesses' | 'Contextual' | 'Remarketing' | 'Lookalike' | 'CRM / 1st party' | '3rd party data';
 

@@ -167,7 +167,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
   const byStation = stations.map((st) => { const rs = rows.filter((r) => r.b.station === st); const s = sumBy(rs, st); return { st, rs, s, reach: reachFromGrp(s.grp, media) }; });
   const tot = (() => {
     const t = byStation.reduce((a, x) => ({ spots: a.spots + x.s.spots, paid: a.paid + x.s.paid, bonus: a.bonus + x.s.bonus, grp: a.grp + x.s.grp, grp30: a.grp30 + x.s.grp30, gross: a.gross + x.s.gross, net: a.net + x.s.net, prime: a.prime + (x.s.prime / 100) * x.s.paid, contacts: a.contacts + x.s.contacts }), { spots: 0, paid: 0, bonus: 0, grp: 0, grp30: 0, gross: 0, net: 0, prime: 0, contacts: 0 });
-    const reach = combinedReach(byStation.map((x) => x.reach));
+    const reach = combinedReach(byStation.map((x) => x.reach), t.grp, media);
     const ratU = rows.reduce((a, r) => a + r.ratU * r.n, 0);
     return { ...t, reach, ots: reach ? t.grp / reach : 0, r3: frequencyDistribution(reach, t.grp)[2]?.reach ?? 0, avgRat: t.spots ? t.paid / t.spots : 0, aff: ratU ? (t.paid / ratU) * 100 : 0, primePct: t.paid ? (t.prime / t.paid) * 100 : 0, cpr: t.grp ? t.net / t.grp : 0, cpm: t.contacts ? t.net / t.contacts : 0 };
   })();
@@ -358,7 +358,8 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
           <div><span>Spots</span><b>{tot.spots}</b></div>
           <div><span>GRP</span><b>{n1(tot.grp)}</b><em className="bp-sub">{n1(tot.paid)} + {n1(tot.bonus)} bónus</em></div>
           <div><span>GRP 30"</span><b>{n1(tot.grp30)}</b></div>
-          <div><span>Cob. 1+</span><b>{n1(tot.reach)}%</b></div>
+          <div><span>Universo target</span><b>{int(universe * 1000)}</b><em className="bp-sub">indivíduos</em></div>
+          <div><span>Contactados 1+</span><b>{int((tot.reach / 100) * universe * 1000)}</b><em className="bp-sub">{n1(tot.reach)}% do target</em></div>
           <div><span>Cob. 3+</span><b>{n1(tot.r3)}%</b></div>
           <div><span>OTS</span><b>{n1(tot.ots, 2)}</b></div>
           <div><span>Contactos (000)</span><b>{Math.round(tot.contacts).toLocaleString('pt-PT', GROUP)}</b></div>

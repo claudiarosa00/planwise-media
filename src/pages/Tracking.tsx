@@ -162,10 +162,12 @@ export default function Tracking({ campaign, lines }: { campaign: Campaign; line
         </div>
       </div>
 
+      <Insights campaign={campaign} media={rep.byMedia.map((m) => m.media)} />
+
       <MediaDetail rep={rep} />
 
       <div className="card">
-        <div className="card-h"><h2>Valores reais por inserção</h2><span className="sub">relatórios das plataformas, Yumi e certificados dos fornecedores</span></div>
+        <div className="card-h"><h2>Valores reais por inserção</h2></div>
         <div className="card-b stack" style={{ gap: 10 }}>
           <div className="media-tabs" role="tablist" aria-label="Meio">
             {rep.byMedia.map((m) => <button key={m.media} role="tab" aria-selected={tab === m.media} className={tab === m.media ? 'on' : ''} onClick={() => setTab(m.media)}><i className="dot" style={{ background: mediaColor(m.media) }} />{m.media}</button>)}
@@ -207,6 +209,32 @@ function LineTable({ lines, kpis, onSet }: { lines: ReturnType<typeof campaignRe
           </tr>
         ))}</tbody>
       </table>
+    </div>
+  );
+}
+
+/** Free-text insights on the campaign's performance, overall and per medium; they go into the exports. */
+function Insights({ campaign, media }: { campaign: Campaign; media: string[] }) {
+  const update = useStore((s) => s.updateCampaign);
+  const me = useStore((s) => s.currentUserId);
+  const users = useStore((s) => s.users);
+  const ins = campaign.insights ?? {};
+  const [tab, setTab] = useState('general');
+  const save = (patch: Partial<NonNullable<Campaign['insights']>>) => update(campaign.id, { insights: { ...ins, ...patch, updatedAt: new Date().toISOString(), updatedBy: me } });
+  const value = tab === 'general' ? ins.general ?? '' : ins.media?.[tab] ?? '';
+  const filled = (k: string) => !!(k === 'general' ? ins.general : ins.media?.[k])?.trim();
+  return (
+    <div className="card">
+      <div className="card-h"><h2>Insights e comentários</h2><span className="sub">vão para as exportações de reporting (Excel e PowerPoint){ins.updatedAt ? ` · editado ${shortDate(ins.updatedAt.slice(0, 10))} por ${users.find((u) => u.id === ins.updatedBy)?.name ?? '—'}` : ''}</span></div>
+      <div className="card-b stack" style={{ gap: 10 }}>
+        <div className="media-tabs" role="tablist" aria-label="Insights">
+          <button role="tab" aria-selected={tab === 'general'} className={tab === 'general' ? 'on' : ''} onClick={() => setTab('general')}>Campanha{filled('general') ? ' ✓' : ''}</button>
+          {media.map((m) => <button key={m} role="tab" aria-selected={tab === m} className={tab === m ? 'on' : ''} onClick={() => setTab(m)}><i className="dot" style={{ background: mediaColor(m) }} />{m}{filled(m) ? ' ✓' : ''}</button>)}
+        </div>
+        <textarea className="input" rows={5} aria-label={tab === 'general' ? 'Insights da campanha' : `Insights de ${tab}`} value={value}
+          placeholder={tab === 'general' ? 'Ex.: a campanha está em linha com o planeado; o digital está a gerar leads abaixo do CPL objetivo; recomendamos reforçar a TV na última semana…' : `Desempenho de ${tab}: o que está a correr bem, o que está abaixo do esperado e o que recomendamos.`}
+          onChange={(e) => (tab === 'general' ? save({ general: e.target.value }) : save({ media: { ...(ins.media ?? {}), [tab]: e.target.value } }))} />
+      </div>
     </div>
   );
 }

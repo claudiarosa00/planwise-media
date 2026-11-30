@@ -188,12 +188,15 @@ export function suggestBreakPlan(line: Pick<PlanLine, 'platform' | 'media' | 'du
 }
 
 /**
- * Combined reach of several channels/stations, assuming independent audiences
- * (1 − Π(1 − reach_i)), and an approximate frequency distribution: among people reached,
- * contacts follow 1 + Poisson(OTS − 1).
+ * Combined reach of several channels/stations. Audiences overlap, so the independent estimate
+ * (1 − Π(1 − reach_i)) overstates it: when the total GRP is known, the result is capped by the
+ * reach curve of that total GRP (never below the best single channel). Also an approximate
+ * frequency distribution: among people reached, contacts follow 1 + Poisson(OTS − 1).
  */
-export function combinedReach(reaches: number[]) {
-  return 100 * (1 - reaches.reduce((a, r) => a * (1 - Math.min(99, r) / 100), 1));
+export function combinedReach(reaches: number[], totalGrp?: number, media = 'TV') {
+  const indep = 100 * (1 - reaches.reduce((a, r) => a * (1 - Math.min(99, r) / 100), 1));
+  if (!totalGrp) return indep;
+  return Math.max(0, ...reaches, Math.min(indep, reachFromGrp(totalGrp, media)));
 }
 
 export function frequencyDistribution(reach: number, grp: number, upTo = 6) {

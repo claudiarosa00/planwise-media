@@ -65,7 +65,6 @@ export default function Tasks() {
       <div className="page-head">
         <div>
           <h1>Gestão de campanhas · {client.number} {client.name}</h1>
-          <p>Tarefas de cada campanha, do briefing à faturação, com responsáveis, prazos e estado.</p>
         </div>
         <div className="actions">
           {campaignId && <button className="btn" onClick={() => { const n = createWorkflow(campaignId); notify(n ? `${n} tarefas do fluxo-tipo criadas` : 'O fluxo-tipo desta campanha já existe'); }}><Sparkles size={14} />Gerar fluxo-tipo</button>}

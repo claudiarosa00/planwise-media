@@ -5,6 +5,7 @@ import { ALL_MEDIA, MEDIA_COLOR, mediaFlow, profileOf } from '../domain/media';
 import { breakTotals, combinedReach } from '../domain/audiences';
 import { segmentDescription } from '../domain/segmentation';
 import { campaignMix } from '../domain/mix';
+import { broadcastEval } from '../domain/broadcastEval';
 import { breakdown, campaignReport, delivery, dimensionsFor, MEDIA_KPIS, ratios, RKEYS, type RKey } from '../domain/reporting';
 
 /**
@@ -176,7 +177,7 @@ export async function planDeckBytes(ctx: PptContext): Promise<Uint8Array> {
       ['Cliques', big(t.clicks), t.ctr ? `CTR ${pct(t.ctr, 2)}` : undefined],
     ], 1.6, C.accent, 1.7);
     tiles(s, [
-      ...(tv.length ? [['GRP de TV', dec(grp, 0), `cobertura estimada ${pct(combinedReach(tv.map((l) => l.values.reachPct ?? 0)), 0)}`] as [string, string, string?]] : []),
+      ...(tv.length ? [['GRP de TV', dec(grp, 0), `cobertura estimada ${pct(combinedReach(tv.map((l) => l.values.reachPct ?? 0), grp, 'TV'), 0)}`] as [string, string, string?]] : []),
       ['Views de vídeo', big(t.views), t.cpv ? `CPV ${eur2(t.cpv)}` : undefined],
       ['Leads e conversões', `${big(t.leads)} / ${big(t.conversions)}`, t.cpl ? `CPL ${eur2(t.cpl)}` : undefined],
     ], 3.5, C.accent, 1.7);
@@ -238,11 +239,10 @@ export async function planDeckBytes(ctx: PptContext): Promise<Uint8Array> {
     const unit = profileOf(m).unitLabel;
     const units = ls.reduce((a, l) => a + (l.values.insertions ?? 0), 0);
     const bc = m === 'TV' || m === 'Rádio';
-    const grp = ls.reduce((a, l) => a + (l.values.grp ?? 0), 0);
     const kpis: [string, string, string?][] = m === 'Digital'
       ? [['Investimento', eur(mt.total), `${pct(t.total ? (mt.total / t.total) * 100 : 0, 0)} do plano`], ['Impressões', big(mt.impressions), mt.cpm ? `CPM ${eur2(mt.cpm)}` : undefined], ['Cliques', big(mt.clicks), mt.ctr ? `CTR ${pct(mt.ctr, 2)}` : undefined], ['Views', big(mt.views), mt.cpv ? `CPV ${eur2(mt.cpv)}` : undefined], ['Leads / conv.', `${big(mt.leads)} / ${big(mt.conversions)}`, mt.cpl ? `CPL ${eur2(mt.cpl)}` : undefined]]
       : bc
-        ? [['Investimento', eur(mt.total), `${pct(t.total ? (mt.total / t.total) * 100 : 0, 0)} do plano`], ['GRP', dec(grp, 0), grp ? `CPP ${eur(net(ls) / grp)}` : undefined], ['Cobertura', pct(combinedReach(ls.map((l) => l.values.reachPct ?? 0)), 0), 'estimada, combinada'], ['OTS', (() => { const r = combinedReach(ls.map((l) => l.values.reachPct ?? 0)); return r ? dec(grp / r, 1) : '—'; })(), 'contactos médios'], ['Spots', int(units)]]
+        ? (() => { const ev = broadcastEval(ls); return [['Investimento', eur(mt.total), `${pct(t.total ? (mt.total / t.total) * 100 : 0, 0)} do plano`], ['GRP', dec(ev.grp, 0), ev.cpp ? `CPP ${eur(ev.cpp)}` : undefined], ['Contactados', big(ev.contacted), `de ${big(ev.universe)} do target ${ev.targetLabel}`], ['Cobertura 1+', pct(ev.reach, 0), `OTS ${dec(ev.ots, 1)} · 3+ ${pct(ev.reach3, 0)}`], ['Spots', int(ev.spots), `${pct(ev.primePct, 0)} em prime-time`]] as [string, string, string?][]; })()
         : [['Investimento', eur(mt.total), `${pct(t.total ? (mt.total / t.total) * 100 : 0, 0)} do plano`], [unit, int(units), units ? `${eur(net(ls) / units)} cada` : undefined], ['Suportes', String(new Set(ls.map((l) => l.platform)).size)], ...(mt.impressions ? [['Impressões', big(mt.impressions), mt.cpm ? `CPM ${eur2(mt.cpm)}` : undefined] as [string, string, string?]] : [])];
 
     // overview with charts
@@ -368,6 +368,27 @@ export async function reportDeckBytes(ctx: PptContext, day: string): Promise<Uin
     }
     panel(s, M + 7.65, y, W - 2 * M - 7.65, h, 'Custos unitários');
     s.addTable(rows, { x: M + 7.85, y: y + 0.5, w: W - 2 * M - 8.05, colW: [1.1, 1.25, 1.25, 0.833], fontFace: FONT, rowH: 0.42, border: { type: 'solid', color: C.line, pt: 0.5 }, valign: 'middle' });
+  }
+
+  // Insights written by the team (overall and per medium)
+  {
+    const ins = c.insights;
+    const blocks = [['Campanha', ins?.general ?? '', C.accent], ...rep.byMedia.map((m) => [m.media, ins?.media?.[m.media] ?? '', hex(m.media)])].filter(([, t]) => t.trim()) as [string, string, string][];
+    if (blocks.length) {
+      const per = 4;
+      for (let p0 = 0; p0 < blocks.length; p0 += per) {
+        const s = content('Principais insights', p0 ? 'continuação' : 'leitura do desempenho e recomendações');
+        const chunk = blocks.slice(p0, p0 + per);
+        const cols2 = chunk.length > 1 ? 2 : 1, gap = 0.3, w = (W - 2 * M - gap * (cols2 - 1)) / cols2, rowsN = Math.ceil(chunk.length / cols2), h = (5.3 - gap * (rowsN - 1)) / rowsN;
+        chunk.forEach(([k, t, colr], i) => {
+          const x = M + (i % cols2) * (w + gap), y = 1.45 + Math.floor(i / cols2) * (h + gap);
+          s.addShape(pptx.ShapeType.roundRect, { x, y, w, h, fill: { color: C.band }, line: { color: C.line, width: 0.75 }, rectRadius: 0.08 });
+          s.addShape(pptx.ShapeType.rect, { x, y, w: 0.07, h, fill: { color: colr }, line: { color: colr } });
+          s.addText(k.toUpperCase(), { x: x + 0.25, y: y + 0.12, w: w - 0.4, h: 0.3, fontFace: FONT, fontSize: 10, bold: true, color: colr, charSpacing: 1 });
+          s.addText(t.trim(), { x: x + 0.25, y: y + 0.45, w: w - 0.45, h: h - 0.6, fontFace: FONT, fontSize: 12, color: C.ink, valign: 'top', fit: 'shrink', paraSpaceAfter: 6 });
+        });
+      }
+    }
   }
 
   // Per medium

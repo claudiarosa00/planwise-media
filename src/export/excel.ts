@@ -6,7 +6,8 @@ import { breakdown, campaignReport, dimensionsFor, MEDIA_KPIS, ratios, RKEYS, ty
 import { aggregate } from '../engine/calc';
 import { campaignMix } from '../domain/mix';
 import { buildNamingTree, finalName, LEVEL_LABELS } from '../engine/naming';
-import { breaksFor, breakTotals, durationIndex, ratingOf, TARGETS } from '../domain/audiences';
+import { breakTotals, TARGETS } from '../domain/audiences';
+import { breakRows, broadcastEval } from '../domain/broadcastEval';
 import { MEDIA_COLOR, profileOf } from '../domain/media';
 import { buildUtms, UTM_PARAMS } from '../engine/utm';
 
@@ -60,12 +61,12 @@ export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], se
   const summary = wb.addWorksheet('Resumo Executivo', { views: [{ showGridLines: false }], properties: { tabColor: { argb: C.strat } } });
   buildSummary(summary, campaign, lines);
   // one detailed sheet per medium, each with that medium's own metrics
-  const tree = buildNamingTree(campaign, lines, settings);
-  const nodeById = new Map(tree.nodes.map((n) => [n.id, n]));
-  const offlineName = (l: PlanLine) => { const n = nodeById.get(`o:${l.id}`); return n ? finalName(n) : ''; };
+  // (namings are only in the last sheet: the client does not need them in the plan)
   for (const m of MEDIA_ORDER) {
     const ls = lines.filter((l) => l.media === m);
-    if (ls.length) buildMediaSheet(wb, campaign, m, ls, m === 'Digital' ? undefined : offlineName, opts.audiences ?? []);
+    if (!ls.length) continue;
+    if (m === 'TV' || m === 'Rádio') buildBroadcastSheet(wb, campaign, m, ls);
+    else buildMediaSheet(wb, campaign, m, ls, opts.audiences ?? []);
   }
   buildFlowchart(wb, campaign, lines);
   if (lines.length) buildNamings(wb, campaign, lines, settings);
@@ -155,9 +156,8 @@ function mediaColumns(media: string): MCol[] {
   ];
 }
 
-function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string, lines: PlanLine[], nameOf?: (l: PlanLine) => string, audiences: Audience[] = []) {
+function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string, lines: PlanLine[], audiences: Audience[] = []) {
   const cols = mediaColumns(media);
-  if (nameOf) cols.splice(1, 0, { h: 'Naming', w: 44, v: nameOf });
   const ws = wb.addWorksheet(`Plano ${media}`, { views: [{ state: 'frozen', xSplit: 4, ySplit: 5, showGridLines: false }], properties: { tabColor: { argb: MEDIA_TAB[media] ?? C.accent } } });
   ws.columns = cols.map((c) => ({ width: c.w }));
   title(ws, campaign, `Plano detalhado · ${media}`, Math.min(cols.length, 14));
@@ -253,59 +253,136 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
       }
     }
   }
+}
 
-  // TV / Radio: spot-by-spot detail from the break plans
-  if (media === 'TV' || media === 'Rádio') {
-    let r = tr + 3;
-    const heads = ['Data', 'Dia', media === 'TV' ? 'Canal' : 'Estação', 'Hora', 'Break · programa', 'Daypart', 'Spot', 'Duração (s)', 'Spots', 'Rating %', 'GRP', 'Preço tabela', 'Bruto', 'Desc.', 'Líquido'];
-    ws.mergeCells(r, 1, r, heads.length);
+/**
+ * TV / Radio sheet: evaluation of the plan at the top (target universe, people reached, GRP,
+ * OTS, costs), a summary per station, and the plan by break with a calendar of the number of
+ * spots per day at the end of each row.
+ */
+function buildBroadcastSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string, lines: PlanLine[]) {
+  const color = MEDIA_TAB[media] ?? C.accent;
+  const ev = broadcastEval(lines);
+  const { rows, days } = breakRows(lines);
+  const fixed = 14; // columns before the calendar
+  const ws = wb.addWorksheet(`Plano ${media}`, { views: [{ showGridLines: false }], properties: { tabColor: { argb: color } } });
+  ws.columns = [{ width: 14 }, { width: 11 }, { width: 7 }, { width: 26 }, { width: 11 }, { width: 24 }, { width: 7 }, { width: 8 }, { width: 11 }, { width: 8 }, { width: 8 }, { width: 9 }, { width: 12 }, { width: 12 }, ...days.map(() => ({ width: 4.4 }))];
+  title(ws, campaign, `Plano de ${media} por break`, fixed);
+  const band = (r: number, text: string, span = fixed) => {
+    ws.mergeCells(r, 1, r, span);
     const h = ws.getCell(r, 1);
-    h.value = 'DETALHE DE SPOTS POR BREAK';
-    h.font = { name: FONT, bold: true, size: 10, color: { argb: color } };
-    for (let i = 1; i <= heads.length; i++) { ws.getCell(r, i).fill = fill(tint(color)); ws.getCell(r, i).border = { bottom: { style: 'medium', color: { argb: color } } }; }
+    h.value = text; h.font = { name: FONT, bold: true, size: 10, color: { argb: color } };
+    for (let i = 1; i <= span; i++) { ws.getCell(r, i).fill = fill(tint(color)); ws.getCell(r, i).border = { bottom: { style: 'medium', color: { argb: color } } }; }
+  };
+  const headRow = (r: number, heads: string[], from = 1) => heads.forEach((h, i) => {
+    const c = ws.getCell(r, from + i);
+    c.value = h; c.font = { name: FONT, bold: true, size: 9.5, color: { argb: C.ink } }; c.fill = fill(C.band);
+    c.border = { bottom: { style: 'medium', color: { argb: C.ink } } }; c.alignment = { vertical: 'middle', wrapText: true, horizontal: i < 2 ? 'left' : 'right' };
+  });
+
+  // 1 · Evaluation (sumário)
+  let r = 5;
+  band(r, `AVALIAÇÃO DO PLANO · TARGET ${ev.targetLabel.toUpperCase()}`);
+  r++;
+  const kpis: [string, ExcelJS.CellValue, string][] = [
+    ['Universo do target (indivíduos)', ev.universe, INT],
+    ['Indivíduos do target contactados (1+)', ev.contacted, INT],
+    ['Cobertura 1+', ev.reach / 100, '0.0%'],
+    ['Indivíduos contactados 3+', ev.contacted3, INT],
+    ['Cobertura 3+', ev.reach3 / 100, '0.0%'],
+    ['OTS (frequência média)', ev.ots, '0.0'],
+    ['GRP (inclui bónus)', ev.grp, DEC],
+    ['GRP de bónus', ev.bonusGrp, DEC],
+    ['Spots', ev.spots, INT],
+    ['% em prime-time', ev.primePct / 100, '0%'],
+    ['Investimento bruto', ev.gross, EUR],
+    ['Desconto médio', ev.discountPct / 100, '0.0%'],
+    ['Investimento líquido', ev.net, EUR],
+    ['CPP líquido', ev.cpp ?? null, EUR2],
+    ['Custo por mil indivíduos contactados', ev.costPerThousandReached ?? null, EUR2],
+  ];
+  // three columns of label / value pairs
+  const per = Math.ceil(kpis.length / 3);
+  kpis.forEach(([k, v, f], i) => {
+    const col = 1 + Math.floor(i / per) * 5, row = r + (i % per);
+    ws.mergeCells(row, col, row, col + 2);
+    const lc = ws.getCell(row, col); lc.value = k; lc.font = { name: FONT, size: 10, color: { argb: C.inkSoft } };
+    ws.mergeCells(row, col + 3, row, col + 4);
+    const vc = ws.getCell(row, col + 3); vc.value = v; vc.numFmt = f; vc.alignment = { horizontal: 'right' };
+    vc.font = { name: FONT, size: 11, bold: true, color: { argb: i < 2 ? color : C.ink } };
+    for (let c = col; c <= col + 4; c++) ws.getCell(row, c).border = { bottom: thin };
+  });
+  r += per + 1;
+  ws.mergeCells(r, 1, r, fixed);
+  const note = ws.getCell(r, 1);
+  note.value = 'Cobertura e indivíduos contactados estimados a partir das audiências das últimas 3 semanas (cobertura combinada entre canais/estações).';
+  note.font = { name: FONT, size: 9, italic: true, color: { argb: C.inkSoft } };
+  r += 2;
+
+  // 2 · By station
+  band(r, `POR ${media === 'TV' ? 'CANAL' : 'ESTAÇÃO'}`);
+  r++;
+  headRow(r, [media === 'TV' ? 'Canal' : 'Estação', 'Grupo', 'Spots', 'GRP', 'Cobertura', 'Indivíduos contactados', 'OTS', '% Prime', 'Bruto', 'Líquido', 'CPP']);
+  ws.getRow(r).height = 28;
+  r++;
+  const st0 = r;
+  for (const s of ev.stations) {
+    const vals: [ExcelJS.CellValue, string][] = [[s.station, ''], [s.supplier, ''], [s.spots, INT], [s.grp, DEC], [s.reach / 100, '0.0%'], [s.contacted, INT], [s.ots, '0.0'], [s.primePct / 100, '0%'], [s.gross, EUR], [s.net, EUR], [s.cpp ?? null, EUR2]];
+    vals.forEach(([v, f], i) => { const c = ws.getCell(r, i + 1); c.value = v; if (f) c.numFmt = f; c.font = { name: FONT, size: 10, bold: i === 0 }; c.border = { bottom: thin }; if (i > 1) c.alignment = { horizontal: 'right' }; });
     r++;
-    heads.forEach((t, i) => {
-      const c = ws.getCell(r, i + 1);
-      c.value = t; c.font = { name: FONT, bold: true, size: 10 }; c.fill = fill(C.band);
-      c.border = { bottom: { style: 'medium', color: { argb: C.ink } } };
-    });
-    const hr = r;
-    r++;
-    const d0 = r;
-    const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
-    for (const l of lines) {
-      if (!l.breakPlan) continue;
-      const cat = new Map(breaksFor(l.platform, l.media).map((b) => [b.id, b]));
-      const di = durationIndex(l.duration ?? 30);
-      const tgt = TARGETS.find((x) => x.id === l.breakPlan!.target)?.label ?? '';
-      const entries = Object.entries(l.breakPlan.spots).filter(([, n]) => n > 0)
-        .map(([k, n]) => { const [id, date, copyId] = k.split('|'); return { b: cat.get(id), date, n, copy: l.breakPlan!.copies?.find((c) => c.id === copyId) }; })
-        .filter((e) => e.b).sort((a, b) => a.date.localeCompare(b.date) || a.b!.time.localeCompare(b.b!.time));
-      for (const e of entries) {
-        const rating = ratingOf(e.b!, l.breakPlan.target, e.date);
-        const vals: ExcelJS.CellValue[] = [toDate(e.date), dayNames[new Date(e.date + 'T00:00:00').getDay()], l.platform, e.b!.time, `${e.b!.code} ${e.b!.programme}`, e.b!.daypart, e.copy?.name ?? tgt, e.copy?.duration ?? l.duration ?? 30, e.n, rating / 100,
-          { formula: `I${r}*J${r}*100` } as ExcelJS.CellFormulaValue, Math.round(e.b!.price30 * (e.copy ? durationIndex(e.copy.duration) : di)), { formula: `I${r}*L${r}` } as ExcelJS.CellFormulaValue,
-          (l.values.discountPct ?? 0) / 100, { formula: `M${r}*(1-N${r})` } as ExcelJS.CellFormulaValue];
-        const fmts = ['dd/mm/yyyy', '', '', '', '', '', '', INT, INT, PCT, DEC, EUR, EUR, PCT, EUR];
-        vals.forEach((v, i) => { const c = ws.getCell(r, i + 1); c.value = v; if (fmts[i]) c.numFmt = fmts[i]; c.font = { name: FONT, size: 9, color: { argb: C.ink } }; c.border = { bottom: thin }; });
-        r++;
-      }
-    }
-    if (r > d0) {
-      const tot = ['TOTAL SPOTS', '', '', '', '', '', '', '', `SUBTOTAL(9,I${d0}:I${r - 1})`, '', `SUBTOTAL(9,K${d0}:K${r - 1})`, '', `SUBTOTAL(9,M${d0}:M${r - 1})`, '', `SUBTOTAL(9,O${d0}:O${r - 1})`];
-      const fmts = ['', '', '', '', '', '', '', '', INT, '', DEC, '', EUR, '', EUR];
-      tot.forEach((v, i) => {
-        const c = ws.getCell(r, i + 1);
-        c.value = v && v.startsWith('SUBTOTAL') ? ({ formula: v } as ExcelJS.CellFormulaValue) : v || null;
-        if (fmts[i]) c.numFmt = fmts[i];
-        c.font = { name: FONT, bold: true, size: 10, color: { argb: C.ink } }; c.fill = fill(C.total); c.border = { top: { style: 'medium', color: { argb: C.ink } } };
-      });
-      void hr;
-    } else {
-      ws.getCell(r, 1).value = 'Sem plano de breaks nas inserções deste meio.';
-      ws.getCell(r, 1).font = { name: FONT, size: 9, italic: true, color: { argb: C.inkSoft } };
-    }
   }
+  const totVals: [ExcelJS.CellValue, string][] = [['Total', ''], ['', ''], [{ formula: `SUM(C${st0}:C${r - 1})` } as ExcelJS.CellFormulaValue, INT], [{ formula: `SUM(D${st0}:D${r - 1})` } as ExcelJS.CellFormulaValue, DEC], [ev.reach / 100, '0.0%'], [ev.contacted, INT], [ev.ots, '0.0'], [ev.primePct / 100, '0%'],
+    [{ formula: `SUM(I${st0}:I${r - 1})` } as ExcelJS.CellFormulaValue, EUR], [{ formula: `SUM(J${st0}:J${r - 1})` } as ExcelJS.CellFormulaValue, EUR], [{ formula: `IFERROR(J${r}/D${r},"")` } as ExcelJS.CellFormulaValue, EUR2]];
+  totVals.forEach(([v, f], i) => { const c = ws.getCell(r, i + 1); c.value = v; if (f) c.numFmt = f; c.font = { name: FONT, size: 10, bold: true }; c.fill = fill(C.total); c.border = { top: { style: 'medium', color: { argb: C.ink } } }; if (i > 1) c.alignment = { horizontal: 'right' }; });
+  r += 3;
+
+  // 3 · Plan by break + calendar of spots per day
+  const span = fixed + days.length;
+  band(r, 'PLANO POR BREAK · CALENDÁRIO DE INSERÇÕES POR DIA', span);
+  r++;
+  // month / weekday rows above the day numbers
+  const monthRow = r, wdRow = r + 1, headR = r + 2;
+  const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+  days.forEach((d, i) => {
+    const c = fixed + 1 + i;
+    const dt = new Date(d + 'T00:00:00Z');
+    if (i === 0 || d.slice(8) === '01') { const mc = ws.getCell(monthRow, c); mc.value = dt.toLocaleDateString('pt-PT', { month: 'long', timeZone: 'UTC' }).toUpperCase(); mc.font = { name: FONT, size: 8, bold: true, color: { argb: C.inkSoft } }; }
+    const w = ws.getCell(wdRow, c); w.value = WD[dt.getUTCDay()]; w.alignment = { horizontal: 'center' }; w.font = { name: FONT, size: 8, color: { argb: C.inkSoft } };
+    const we = dt.getUTCDay() === 0 || dt.getUTCDay() === 6;
+    const h = ws.getCell(headR, c); h.value = Number(d.slice(8)); h.alignment = { horizontal: 'center', vertical: 'middle' };
+    h.font = { name: FONT, size: 9, bold: true }; h.fill = fill(we ? 'FFE6E9F0' : C.band); h.border = { bottom: { style: 'medium', color: { argb: C.ink } } };
+  });
+  headRow(headR, [media === 'TV' ? 'Canal' : 'Estação', 'Código', 'Hora', 'Programa', 'Faixa', 'Spot', 'Dur.', 'Rat%', 'Preço tab.', 'Desc.', 'Spots', 'GRP', 'Bruto', 'Líquido']);
+  ws.getRow(headR).height = 30;
+  r = headR + 1;
+  const first = r;
+  for (const row of rows) {
+    const rat = row.spots ? row.grp / row.spots : 0;
+    const price = row.spots ? row.gross / row.spots : 0;
+    const vals: [ExcelJS.CellValue, string][] = [[row.station, ''], [row.b.code, ''], [row.b.time, ''], [row.b.programme, ''], [row.b.daypart, ''], [row.copy, ''], [row.duration, '0"'], [rat / 100, '0.00%'], [price, EUR], [row.gross ? 1 - row.net / row.gross : 0, '0.0%'],
+      [{ formula: `SUM(${colLetter(fixed + 1)}${r}:${colLetter(fixed + Math.max(1, days.length))}${r})` } as ExcelJS.CellFormulaValue, INT], [row.grp, DEC], [row.gross, EUR], [row.net, EUR]];
+    vals.forEach(([v, f], i) => { const c = ws.getCell(r, i + 1); c.value = v; if (f) c.numFmt = f; c.font = { name: FONT, size: 9.5, bold: i === 0 || i === 10 }; c.border = { bottom: thin }; if (i >= 6) c.alignment = { horizontal: 'right' }; });
+    days.forEach((d, i) => {
+      const c = ws.getCell(r, fixed + 1 + i);
+      const n = row.perDay[d];
+      const we = [0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay());
+      c.value = n || null; c.alignment = { horizontal: 'center' };
+      c.font = { name: FONT, size: 9.5, bold: !!n, color: { argb: n ? C.white : C.ink } };
+      c.fill = fill(n ? color : we ? 'FFF3F4F8' : C.white);
+      c.border = { bottom: thin, left: { style: 'hair', color: { argb: C.line } } };
+    });
+    r++;
+  }
+  if (!rows.length) { ws.getCell(r, 1).value = 'Sem plano de breaks nas inserções deste meio.'; ws.getCell(r, 1).font = { name: FONT, size: 9, italic: true, color: { argb: C.inkSoft } }; r++; }
+  else {
+    const sum = (c: number) => ({ formula: `SUM(${colLetter(c)}${first}:${colLetter(c)}${r - 1})` } as ExcelJS.CellFormulaValue);
+    const tot: [ExcelJS.CellValue, string][] = [['TOTAL', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], [{ formula: `IFERROR(L${r}/K${r}/100,"")` } as ExcelJS.CellFormulaValue, '0.00%'], ['', ''], [{ formula: `IFERROR(1-N${r}/M${r},"")` } as ExcelJS.CellFormulaValue, '0.0%'], [sum(11), INT], [sum(12), DEC], [sum(13), EUR], [sum(14), EUR]];
+    tot.forEach(([v, f], i) => { const c = ws.getCell(r, i + 1); c.value = v; if (f) c.numFmt = f; c.font = { name: FONT, size: 10, bold: true }; c.fill = fill(C.total); c.border = { top: { style: 'medium', color: { argb: C.ink } } }; if (i >= 6) c.alignment = { horizontal: 'right' }; });
+    days.forEach((_, i) => { const c = ws.getCell(r, fixed + 1 + i); c.value = sum(fixed + 1 + i); c.font = { name: FONT, size: 9.5, bold: true }; c.fill = fill(C.total); c.alignment = { horizontal: 'center' }; c.border = { top: { style: 'medium', color: { argb: C.ink } } }; });
+    ws.autoFilter = { from: { row: headR, column: 1 }, to: { row: r - 1, column: fixed } };
+  }
+  ws.views = [{ state: 'frozen', xSplit: 4, ySplit: 0, showGridLines: false }];
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 }
 
 /**
@@ -574,6 +651,19 @@ function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[
 // Reporting workbook: planned vs real, for the client
 // =====================================================================================
 
+/** A titled, wrapped free-text block (insights); returns the next free row. */
+function insightBlock(ws: ExcelJS.Worksheet, r: number, label: string, text: string, span: number, color: string) {
+  ws.mergeCells(r, 1, r, span);
+  const h = ws.getCell(r, 1); h.value = label.toUpperCase(); h.font = { name: FONT, bold: true, size: 9.5, color: { argb: color } };
+  r++;
+  ws.mergeCells(r, 1, r, span);
+  const c = ws.getCell(r, 1); c.value = text.trim(); c.alignment = { wrapText: true, vertical: 'top' };
+  c.font = { name: FONT, size: 10, color: { argb: C.ink } }; c.fill = fill('FFF6F8FC');
+  const chars = Math.max(60, span * 13);
+  ws.getRow(r).height = Math.max(30, text.trim().split('\n').reduce((n, p) => n + Math.max(1, Math.ceil(p.length / chars)), 0) * 14 + 8);
+  return r + 2;
+}
+
 export async function reportWorkbookBytes(campaign: Campaign, lines: PlanLine[], settings: Settings, day: string) {
   const rep = campaignReport(lines, day);
   const wb = new ExcelJS.Workbook();
@@ -619,6 +709,13 @@ export async function reportWorkbookBytes(campaign: Campaign, lines: PlanLine[],
       for (let c = 1; c <= 4; c++) { ws.getCell(r, c).font = { name: FONT, size: 10 }; ws.getCell(r, c).border = { bottom: thin }; }
       r++;
     }
+    // free-text insights written by the team
+    const ins = campaign.insights;
+    const blocks: [string, string][] = [['Campanha', ins?.general ?? ''] as [string, string], ...rep.byMedia.map((m) => [m.media, ins?.media?.[m.media] ?? ''] as [string, string])].filter(([, t]) => t.trim());
+    r += 2;
+    sectionHeader(ws, r, 1, 'Insights e comentários', 6); r++;
+    if (!blocks.length) { ws.getCell(r, 1).value = 'Sem comentários registados.'; ws.getCell(r, 1).font = { name: FONT, size: 10, italic: true, color: { argb: C.inkSoft } }; }
+    for (const [k, t] of blocks) r = insightBlock(ws, r, k, t, 6, MEDIA_TAB[k] ?? C.accent);
   }
 
   // 2 · By medium
@@ -675,6 +772,8 @@ export async function reportWorkbookBytes(campaign: Campaign, lines: PlanLine[],
     ws.columns = [{ width: 34 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 11 }, ...ks.flatMap(() => [{ width: 13 }, { width: 13 }])];
     title(ws, campaign, `Reporting · detalhe de ${m.media}`, 6 + ks.length * 2);
     let r = 5;
+    const mi = campaign.insights?.media?.[m.media]?.trim();
+    if (mi) r = insightBlock(ws, r, `Insights · ${m.media}`, mi, 6 + ks.length * 2, col) + 1;
     for (const dim of dimensionsFor(m.media)) {
       const rows = breakdown(m.lines, dim);
       if (rows.length < 1) continue;

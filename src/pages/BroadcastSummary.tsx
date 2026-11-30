@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useStore } from '../store/store';
 import { breakTotals, combinedReach, frequencyDistribution, TARGETS } from '../domain/audiences';
 import { findNegotiation, negotiationUsage } from '../domain/negotiations';
+import { broadcastEval } from '../domain/broadcastEval';
 import { eur, fmt, decN } from '../ui/format';
 import type { Campaign, PlanLine } from '../domain/types';
 
@@ -21,12 +22,13 @@ export default function BroadcastSummary({ campaign, lines, media }: { campaign:
     const prime = per.reduce((a, x) => a + x.t.primeGrp, 0);
     const net = lines.reduce((a, l) => a + (l.values.net ?? 0), 0);
     const spots = lines.reduce((a, l) => a + (l.values.insertions ?? 0), 0);
-    const reach = combinedReach(lines.map((l) => l.values.reachPct ?? 0));
+    const reach = combinedReach(lines.map((l) => l.values.reachPct ?? 0), grp, lines[0]?.media);
     const dist = frequencyDistribution(reach, grp);
     const targets = [...new Set(lines.map((l) => l.breakPlan?.target).filter(Boolean))] as string[];
     const byChannel = [...new Set(lines.map((l) => l.platform))].map((p) => ({ p, grp: lines.filter((l) => l.platform === p).reduce((a, l) => a + (l.values.grp ?? 0), 0), net: lines.filter((l) => l.platform === p).reduce((a, l) => a + (l.values.net ?? 0), 0) }));
     return { grp, bonus, prime, net, spots, reach, dist, targets, byChannel };
   }, [lines]);
+  const ev = useMemo(() => broadcastEval(lines), [lines]);
   const year = Number(campaign.start.slice(0, 4));
   const stations = [...new Set(lines.map((l) => l.platform))];
   const maxGrp = Math.max(1, ...s.byChannel.map((c) => c.grp));
@@ -41,7 +43,8 @@ export default function BroadcastSummary({ campaign, lines, media }: { campaign:
         <div className="bc-kpis">
           <div><span>Spots</span><b>{fmt(s.spots, 'int')}</b></div>
           <div><span>GRP</span><b>{fmt(s.grp, 'dec')}</b>{s.bonus > 0 && <em>{fmt(s.bonus, 'dec')} de bónus</em>}</div>
-          <div><span>Cobertura 1+</span><b>{fmt(s.reach, 'pct')}</b></div>
+          <div><span>Universo do target</span><b>{fmt(ev.universe, 'int')}</b><em>{ev.targetLabel}</em></div>
+          <div><span>Indivíduos contactados</span><b>{fmt(ev.contacted, 'int')}</b><em>cobertura 1+ {fmt(s.reach, 'pct')}</em></div>
           <div><span>OTS</span><b>{s.reach ? decN(s.grp / s.reach, 2) : '—'}</b></div>
           <div><span>Cobertura 3+</span><b>{fmt(s.dist[2]?.reach, 'pct')}</b></div>
           <div><span>% Prime</span><b>{s.grp ? Math.round((s.prime / s.grp) * 100) : 0}%</b></div>
