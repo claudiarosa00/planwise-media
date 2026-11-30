@@ -111,7 +111,7 @@ Cada anúncio (criatividade × versão × tema) gera os parâmetros utm_source, 
 
 ## Exportação
 
-Pode exportar o plano total ou só os meios que escolher. O livro inclui o resumo executivo, o plano consolidado, uma folha detalhada por meio com as métricas desse meio (TV e Rádio com o detalhe spot a spot), o flowchart e, quando há Digital, a folha "Namings & UTMs".
+Pode exportar o plano total ou só os meios que escolher. O livro inclui o resumo executivo, uma folha detalhada por meio com as métricas desse meio (TV e Rádio com o detalhe spot a spot), o flowchart e, quando há Digital, a folha "Namings & UTMs".
 
 ## Perfis de acesso
 
@@ -163,10 +163,9 @@ CSV); Yumi (TV/Rádio) fica previsto como importação. Passar de ficheiros a AP
 
 - Todas as folhas abrem com um cabeçalho em faixa (nome da campanha, nº, cliente, marca, período, versão), e o livro usa a fonte Arial Nova.
 - **Resumo Executivo**: racional do plano, dados da campanha, KPIs e quebras por meio, canal, plataforma, funil e
-  tipo de campanha, calculados com `SUMIFS` sobre o plano detalhado.
-- **Plano Detalhado**: todas as linhas, cabeçalhos agrupados, fórmulas para líquido, total, CTR,
-  VTR, CVR, CPM, CPC, CPV, CPL e CPA, subtotais por meio com `SUBTOTAL(9,…)`, total geral, filtros
-  automáticos e painéis fixos.
+  tipo de campanha.
+- **Plano <meio>** (uma folha por meio, sem folha consolidada): as linhas desse meio com as suas métricas e fórmulas,
+  total, filtros automáticos e painéis fixos; TV e Rádio com o detalhe spot a spot.
 - **Flowchart**: calendário semanal de ativação por meio, com investimento, % do total e nº de inserções.
 - **Namings**: Campaign / Ad Group / Ad e namings offline, todos gerados pelas regras, com validação.
 

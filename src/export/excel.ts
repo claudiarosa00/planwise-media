@@ -1,7 +1,7 @@
 import { mediaFlow } from '../domain/media';
 import ExcelJS from 'exceljs';
 import type { Campaign, PlanLine, Settings } from '../domain/types';
-import { aggregate, relevantMetrics, UNIT_COST_FIELD } from '../engine/calc';
+import { aggregate } from '../engine/calc';
 import { campaignMix } from '../domain/mix';
 import { buildNamingTree, finalName, LEVEL_LABELS } from '../engine/naming';
 import { breaksFor, breakTotals, durationIndex, ratingOf, TARGETS } from '../domain/audiences';
@@ -33,63 +33,12 @@ const INT = '#,##0';
 const PCT = '0.00%';
 const DEC = '0.0';
 
-type Col = { key: string; header: string; group: 'Estratégia' | 'Investimento' | 'Métricas'; width: number; fmt?: string };
-
-const COLS: Col[] = [
-  { key: 'n', header: '#', group: 'Estratégia', width: 5 },
-  { key: 'media', header: 'Meio', group: 'Estratégia', width: 11 },
-  { key: 'channel', header: 'Canal', group: 'Estratégia', width: 14 },
-  { key: 'supplier', header: 'Fornecedor', group: 'Estratégia', width: 14 },
-  { key: 'platform', header: 'Plataforma / Publisher', group: 'Estratégia', width: 22 },
-  { key: 'format', header: 'Formato', group: 'Estratégia', width: 22 },
-  { key: 'funnel', header: 'Funil', group: 'Estratégia', width: 14 },
-  { key: 'objective', header: 'Objetivo', group: 'Estratégia', width: 18 },
-  { key: 'campaignType', header: 'Tipo', group: 'Estratégia', width: 12 },
-  { key: 'buyType', header: 'Compra', group: 'Estratégia', width: 9 },
-  { key: 'theme', header: 'Tema', group: 'Estratégia', width: 13 },
-  { key: 'segments', header: 'Segmentações', group: 'Estratégia', width: 30 },
-  { key: 'placement', header: 'Programa / posição / local', group: 'Estratégia', width: 22 },
-  { key: 'duration', header: 'Duração (s)', group: 'Estratégia', width: 9, fmt: INT },
-  { key: 'start', header: 'Início', group: 'Estratégia', width: 11, fmt: 'dd/mm/yyyy' },
-  { key: 'end', header: 'Fim', group: 'Estratégia', width: 11, fmt: 'dd/mm/yyyy' },
-  { key: 'gross', header: 'Bruto', group: 'Investimento', width: 12, fmt: EUR },
-  { key: 'discountPct', header: 'Desc.', group: 'Investimento', width: 8, fmt: PCT },
-  { key: 'net', header: 'Líquido', group: 'Investimento', width: 12, fmt: EUR },
-  { key: 'techCost', header: 'Tecnologia', group: 'Investimento', width: 11, fmt: EUR },
-  { key: 'otherCost', header: 'Outros', group: 'Investimento', width: 10, fmt: EUR },
-  { key: 'total', header: 'Total', group: 'Investimento', width: 13, fmt: EUR },
-  { key: 'unit', header: 'Custo unit.', group: 'Investimento', width: 11, fmt: EUR4 },
-  { key: 'impressions', header: 'Impressões', group: 'Métricas', width: 13, fmt: INT },
-  { key: 'reach', header: 'Reach', group: 'Métricas', width: 12, fmt: INT },
-  { key: 'frequency', header: 'Freq.', group: 'Métricas', width: 7, fmt: DEC },
-  { key: 'clicks', header: 'Cliques', group: 'Métricas', width: 11, fmt: INT },
-  { key: 'views', header: 'Views', group: 'Métricas', width: 11, fmt: INT },
-  { key: 'leads', header: 'Leads', group: 'Métricas', width: 9, fmt: INT },
-  { key: 'conversions', header: 'Conversões', group: 'Métricas', width: 11, fmt: INT },
-  { key: 'ctr', header: 'CTR', group: 'Métricas', width: 8, fmt: PCT },
-  { key: 'vtr', header: 'VTR', group: 'Métricas', width: 8, fmt: PCT },
-  { key: 'cvr', header: 'CVR', group: 'Métricas', width: 8, fmt: PCT },
-  { key: 'cpm', header: 'CPM', group: 'Métricas', width: 9, fmt: EUR2 },
-  { key: 'cpc', header: 'CPC', group: 'Métricas', width: 9, fmt: EUR2 },
-  { key: 'cpv', header: 'CPV', group: 'Métricas', width: 9, fmt: EUR4 },
-  { key: 'cpl', header: 'CPL', group: 'Métricas', width: 9, fmt: EUR2 },
-  { key: 'cpa', header: 'CPA', group: 'Métricas', width: 9, fmt: EUR2 },
-  { key: 'insertions', header: 'Inserções / spots / faces', group: 'Métricas', width: 11, fmt: INT },
-  { key: 'unitPrice', header: 'Preço unit.', group: 'Métricas', width: 11, fmt: EUR2 },
-  { key: 'grp', header: 'GRP', group: 'Métricas', width: 8, fmt: DEC },
-  { key: 'cpp', header: 'CPP', group: 'Métricas', width: 9, fmt: EUR2 },
-  { key: 'reachPct', header: 'Reach %', group: 'Métricas', width: 9, fmt: PCT },
-  { key: 'notes', header: 'Observações', group: 'Estratégia', width: 36 },
-];
-const colIdx = (k: string) => COLS.findIndex((c) => c.key === k) + 1;
-const L = (k: string) => colLetter(colIdx(k));
 function colLetter(n: number) {
   let s = '';
   while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
   return s;
 }
 
-const VOLUME_KEYS = ['impressions', 'reach', 'clicks', 'views', 'leads', 'conversions'] as const;
 
 export interface ExportOptions {
   /** Media to include; empty or undefined = whole plan. */
@@ -103,10 +52,9 @@ export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], se
   wb.created = new Date();
   wb.calcProperties = { fullCalcOnLoad: true };
 
-  // Created first so it is the first tab; filled once the consolidated sheet's row ranges are known.
+  // No consolidated tab: the executive summary is followed by one detailed sheet per medium.
   const summary = wb.addWorksheet('Resumo Executivo', { views: [{ showGridLines: false }], properties: { tabColor: { argb: C.strat } } });
-  const detail = buildDetail(wb, campaign, lines);
-  buildSummary(summary, campaign, lines, detail);
+  buildSummary(summary, campaign, lines);
   // one detailed sheet per medium, each with that medium's own metrics
   const tree = buildNamingTree(campaign, lines, settings);
   const nodeById = new Map(tree.nodes.map((n) => [n.id, n]));
@@ -340,173 +288,9 @@ function title(ws: ExcelJS.Worksheet, campaign: Campaign, subtitle: string, span
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
 const toDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
 
-interface DetailInfo { firstRow: number; lastRow: number; sheet: string }
-
-function buildDetail(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[]): DetailInfo {
-  const ws = wb.addWorksheet('Plano Consolidado', { views: [{ state: 'frozen', xSplit: 6, ySplit: 5, showGridLines: false }], properties: { tabColor: { argb: C.accent } } });
-  ws.columns = COLS.map((c) => ({ key: c.key, width: c.width }));
-  title(ws, campaign, 'Plano consolidado (todos os meios)', 14);
-
-  // Group header band (row 4)
-  const groups: { name: Col['group']; color: string }[] = [
-    { name: 'Estratégia', color: C.strat }, { name: 'Investimento', color: C.costs }, { name: 'Métricas', color: C.metrics },
-  ];
-  let start = 1;
-  const groupRanges: [number, number, string, string][] = [];
-  for (let i = 1; i <= COLS.length; i++) {
-    const g = COLS[i - 1].group;
-    const next = COLS[i]?.group;
-    if (next !== g) { groupRanges.push([start, i, g, groups.find((x) => x.name === g)!.color]); start = i + 1; }
-  }
-  for (const [a, b, name, color] of groupRanges) {
-    if (b > a) ws.mergeCells(4, a, 4, b);
-    const cell = ws.getCell(4, a);
-    cell.value = name === 'Estratégia' && a > 1 ? '' : name.toUpperCase();
-    for (let i = a; i <= b; i++) ws.getCell(4, i).fill = fill(color);
-    cell.font = { name: FONT, bold: true, size: 9, color: { argb: C.white } };
-    cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-  }
-  ws.getRow(4).height = 18;
-
-  const hr = ws.getRow(5);
-  COLS.forEach((c, i) => {
-    const cell = hr.getCell(i + 1);
-    cell.value = c.header;
-    cell.font = { name: FONT, bold: true, size: 10, color: { argb: C.ink } };
-    cell.fill = fill(C.band);
-    cell.border = { bottom: { style: 'medium', color: { argb: C.ink } } };
-    cell.alignment = { vertical: 'middle', horizontal: c.fmt && c.key !== 'start' && c.key !== 'end' ? 'right' : 'left', wrapText: true };
-  });
-  hr.height = 30;
-
-  // Sort by media, then channel, to allow subtotals per media
-  const sorted = [...lines].sort((a, b) => a.media.localeCompare(b.media) || a.channel.localeCompare(b.channel));
-  let r = 6;
-  const firstRow = r;
-  const subtotalRows: number[] = [];
-  const mediaList = [...new Set(sorted.map((l) => l.media))];
-  let n = 1;
-  for (const media of mediaList) {
-    const group = sorted.filter((l) => l.media === media);
-    const gStart = r;
-    for (const l of group) {
-      writeLine(ws, r, l, n++);
-      r++;
-    }
-    const gEnd = r - 1;
-    writeTotalRow(ws, r, `Subtotal ${media}`, gStart, gEnd, false);
-    subtotalRows.push(r);
-    r++;
-  }
-  const lastRow = r - 1;
-  writeTotalRow(ws, r, 'TOTAL DO PLANO', firstRow, lastRow, true);
-
-  ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: lastRow, column: COLS.length } };
-  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
-
-  // Legend
-  const lg = r + 2;
-  ws.getCell(lg, 2).value = 'Legenda';
-  ws.getCell(lg, 2).font = { name: FONT, bold: true, size: 10 };
-  ws.getCell(lg + 1, 2).value = 'Valores a preto: introduzidos pelo planeador. Valores a cinza itálico: calculados por fórmula.';
-  ws.getCell(lg + 2, 2).value = 'Os subtotais usam SUBTOTAL(9,…) e respeitam os filtros aplicados.';
-  [lg + 1, lg + 2].forEach((x) => (ws.getCell(x, 2).font = { name: FONT, size: 9, color: { argb: C.inkSoft } }));
-
-  return { firstRow, lastRow, sheet: 'Plano Consolidado' };
-}
-
-function writeLine(ws: ExcelJS.Worksheet, r: number, l: PlanLine, n: number) {
-  const row = ws.getRow(r);
-  const rel = relevantMetrics(l);
-  const v = l.values;
-  const isManual = (k: string) => (l.manual as string[]).includes(k);
-  const set = (k: string, val: ExcelJS.CellValue) => { row.getCell(colIdx(k)).value = val; };
-  const ref = (k: string) => `${L(k)}${r}`;
-  const f = (k: string, formula: string, result: number | undefined) => set(k, { formula, result: result ?? 0 } as ExcelJS.CellFormulaValue);
-  const iferr = (expr: string) => `IFERROR(${expr},"")`;
-
-  set('n', n); set('media', l.media); set('channel', l.channel); set('supplier', l.supplier); set('platform', l.platform);
-  set('format', l.format); set('funnel', l.funnel); set('objective', l.objective); set('campaignType', l.campaignType);
-  set('buyType', l.buyType); set('theme', l.theme); set('segments', l.segments.join(', '));
-  set('start', toDate(l.start)); set('end', toDate(l.end)); set('notes', l.notes);
-  set('placement', l.placement ?? ''); if (l.duration) set('duration', l.duration);
-  if (rel.has('insertions')) set('insertions', Math.round((v.insertions ?? 0) * 10) / 10);
-  if (rel.has('unitPrice')) f('unitPrice', iferr(`${ref('net')}/${ref('insertions')}`), v.unitPrice);
-  if (rel.has('grp')) set('grp', v.grp ?? null);
-  if (rel.has('cpp')) f('cpp', iferr(`${ref('net')}/${ref('grp')}`), v.cpp);
-  if (rel.has('reachPct')) set('reachPct', v.reachPct !== undefined ? v.reachPct / 100 : null);
-
-  // Costs: gross & discount are inputs; net / total are formulas
-  set('gross', v.gross ?? 0);
-  set('discountPct', (v.discountPct ?? 0) / 100);
-  f('net', `${ref('gross')}*(1-${ref('discountPct')})`, v.net);
-  set('techCost', v.techCost ?? 0); set('otherCost', v.otherCost ?? 0);
-  f('total', `${ref('net')}+${ref('techCost')}+${ref('otherCost')}`, v.total);
-
-  // Volumes are written as values (they come from the solver and may be inputs);
-  // ratios and unit costs are live formulas over those volumes.
-  for (const k of VOLUME_KEYS) if (rel.has(k)) set(k, Math.round(v[k] ?? 0));
-  if (rel.has('frequency')) {
-    if (isManual('frequency') || !rel.has('reach')) set('frequency', v.frequency ?? null);
-    else f('frequency', iferr(`${ref('impressions')}/${ref('reach')}`), v.frequency);
-  }
-  const ratio = (k: string, num: string, den: string, mult = '') => {
-    if (!rel.has(k as never)) return;
-    f(k, iferr(`${ref(num)}/${ref(den)}${mult}`), k === 'ctr' || k === 'vtr' || k === 'cvr' ? (v[k as 'ctr'] ?? 0) / 100 : (v[k as 'cpm'] as number));
-  };
-  ratio('ctr', 'clicks', 'impressions');
-  ratio('vtr', 'views', 'impressions');
-  if (l.buyType === 'CPL') ratio('cvr', 'leads', 'clicks'); else ratio('cvr', 'conversions', 'clicks');
-  ratio('cpm', 'net', 'impressions', '*1000');
-  ratio('cpc', 'net', 'clicks');
-  ratio('cpv', 'net', 'views');
-  ratio('cpl', 'net', 'leads');
-  ratio('cpa', 'net', 'conversions');
-  const unitKey = UNIT_COST_FIELD[l.buyType];
-  f('unit', unitKey === 'net' ? ref('net') : ref(unitKey), unitKey === 'net' ? v.net : v[unitKey]);
-
-  COLS.forEach((c, i) => {
-    const cell = row.getCell(i + 1);
-    if (c.fmt) cell.numFmt = c.fmt;
-    cell.border = { bottom: thin };
-    const formulaCell = typeof cell.value === 'object' && cell.value !== null && 'formula' in (cell.value as object);
-    const auto = formulaCell || (c.group === 'Métricas' && !isManual(c.key));
-    cell.font = { name: FONT, size: 10, color: { argb: auto ? C.auto : C.ink }, italic: auto && c.group !== 'Estratégia' };
-    cell.alignment = { vertical: 'middle', wrapText: c.key === 'segments' || c.key === 'notes' };
-  });
-  if (n % 2 === 0) COLS.forEach((_, i) => (row.getCell(i + 1).fill = fill('FFFAFBFD')));
-}
-
-function writeTotalRow(ws: ExcelJS.Worksheet, r: number, label: string, a: number, b: number, grand: boolean) {
-  const row = ws.getRow(r);
-  row.getCell(2).value = label;
-  const sum = (k: string) => ({ formula: `SUBTOTAL(9,${L(k)}${a}:${L(k)}${b})` } as ExcelJS.CellFormulaValue);
-  const R = (k: string) => `${L(k)}${r}`;
-  const d = (num: string, den: string, mult = '') => ({ formula: `IFERROR(${R(num)}/${R(den)}${mult},"")` } as ExcelJS.CellFormulaValue);
-  ['gross', 'net', 'techCost', 'otherCost', 'total', ...VOLUME_KEYS, 'insertions', 'grp'].forEach((k) => (row.getCell(colIdx(k)).value = sum(k)));
-  row.getCell(colIdx('discountPct')).value = { formula: `IFERROR(1-${R('net')}/${R('gross')},"")` } as ExcelJS.CellFormulaValue;
-  row.getCell(colIdx('ctr')).value = d('clicks', 'impressions');
-  row.getCell(colIdx('vtr')).value = d('views', 'impressions');
-  row.getCell(colIdx('cpm')).value = d('net', 'impressions', '*1000');
-  row.getCell(colIdx('cpc')).value = d('net', 'clicks');
-  row.getCell(colIdx('cpv')).value = d('net', 'views');
-  row.getCell(colIdx('cpl')).value = d('net', 'leads');
-  row.getCell(colIdx('cpa')).value = d('net', 'conversions');
-  COLS.forEach((c, i) => {
-    const cell = row.getCell(i + 1);
-    if (c.fmt && c.key !== 'start' && c.key !== 'end') cell.numFmt = c.fmt;
-    cell.font = { name: FONT, bold: true, size: grand ? 11 : 10, color: { argb: grand ? C.white : C.ink } };
-    cell.fill = fill(grand ? C.total : C.subtotal);
-    cell.border = grand ? { top: { style: 'medium', color: { argb: C.ink } } } : { top: thin, bottom: thin };
-  });
-  row.height = grand ? 22 : 18;
-}
-
-function buildSummary(ws: ExcelJS.Worksheet, campaign: Campaign, lines: PlanLine[], d: DetailInfo) {
+function buildSummary(ws: ExcelJS.Worksheet, campaign: Campaign, lines: PlanLine[]) {
   ws.columns = [{ width: 3 }, { width: 30 }, { width: 18 }, { width: 14 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 3 }, { width: 30 }, { width: 18 }, { width: 14 }];
   title(ws, campaign, 'Resumo executivo do plano', 11);
-  const S = `'${d.sheet}'`;
-  const rng = (k: string) => `${S}!$${L(k)}$${d.firstRow}:$${L(k)}$${d.lastRow}`;
   const t = aggregate(lines);
 
   // Campaign facts
@@ -526,19 +310,18 @@ function buildSummary(ws: ExcelJS.Worksheet, campaign: Campaign, lines: PlanLine
     ws.mergeCells(r, 3, r, 4);
   });
 
-  // KPIs (SUMIFS over detail, excluding subtotal rows via the "#" column being numeric)
+  // KPIs: totals of the plan; ratios are formulas over these cells
   sectionHeader(ws, 4, 9, 'Indicadores-chave', 3);
-  const sumAll = (k: string) => `SUMIFS(${rng(k)},${rng('n')},">0")`;
-  const kpis: [string, string, string, number][] = [
-    ['Investimento total', sumAll('total'), EUR, t.total],
-    ['Investimento líquido (media)', sumAll('net'), EUR, t.net],
-    ['Investimento bruto', sumAll('gross'), EUR, t.gross],
+  const kpis: [string, string | null, string, number][] = [
+    ['Investimento total', null, EUR, t.total],
+    ['Investimento líquido (media)', null, EUR, t.net],
+    ['Investimento bruto', null, EUR, t.gross],
     ['% do budget aprovado', `IFERROR(J5/C12,"")`, PCT, campaign.budget ? t.total / campaign.budget : 0],
-    ['Impressões', sumAll('impressions'), INT, t.impressions],
-    ['Cliques', sumAll('clicks'), INT, t.clicks],
-    ['Views', sumAll('views'), INT, t.views],
-    ['Leads', sumAll('leads'), INT, t.leads],
-    ['Conversões', sumAll('conversions'), INT, t.conversions],
+    ['Impressões', null, INT, t.impressions],
+    ['Cliques', null, INT, t.clicks],
+    ['Views', null, INT, t.views],
+    ['Leads', null, INT, t.leads],
+    ['Conversões', null, INT, t.conversions],
     ['CPM médio', `IFERROR(J6/J9*1000,"")`, EUR2, t.cpm ?? 0],
     ['CTR médio', `IFERROR(J10/J9,"")`, PCT, (t.ctr ?? 0) / 100],
   ];
@@ -547,7 +330,7 @@ function buildSummary(ws: ExcelJS.Worksheet, campaign: Campaign, lines: PlanLine
     ws.getCell(r, 9).value = k;
     ws.getCell(r, 9).font = { name: FONT, size: 10, color: { argb: C.inkSoft } };
     const c = ws.getCell(r, 10);
-    c.value = { formula, result } as ExcelJS.CellFormulaValue;
+    c.value = formula ? ({ formula, result } as ExcelJS.CellFormulaValue) : result;
     c.numFmt = numFmt;
     c.font = { name: FONT, size: i === 0 ? 14 : 11, bold: true, color: { argb: i === 0 ? C.accent : C.ink } };
     c.alignment = { horizontal: 'right' };
@@ -583,15 +366,14 @@ function buildSummary(ws: ExcelJS.Worksheet, campaign: Campaign, lines: PlanLine
     r++;
     const first = r;
     for (const val of values) {
-      const crit = `${rng(key as string)},$B${r}`;
       const subset = lines.filter((l) => l[key] === val);
       const st = aggregate(subset);
       ws.getCell(r, 2).value = val;
-      ws.getCell(r, 3).value = { formula: `SUMIFS(${rng('total')},${crit},${rng('n')},">0")`, result: st.total } as ExcelJS.CellFormulaValue;
+      ws.getCell(r, 3).value = st.total;
       ws.getCell(r, 4).value = { formula: `IFERROR(C${r}/SUM($C$${first}:$C$${first + values.length - 1}),"")`, result: t.total ? st.total / t.total : 0 } as ExcelJS.CellFormulaValue;
-      ws.getCell(r, 5).value = { formula: `SUMIFS(${rng('impressions')},${crit},${rng('n')},">0")`, result: st.impressions } as ExcelJS.CellFormulaValue;
-      ws.getCell(r, 6).value = { formula: `SUMIFS(${rng('clicks')},${crit},${rng('n')},">0")`, result: st.clicks } as ExcelJS.CellFormulaValue;
-      ws.getCell(r, 7).value = { formula: `IFERROR(SUMIFS(${rng('net')},${crit},${rng('n')},">0")/E${r}*1000,"")`, result: st.cpm ?? 0 } as ExcelJS.CellFormulaValue;
+      ws.getCell(r, 5).value = st.impressions;
+      ws.getCell(r, 6).value = st.clicks;
+      ws.getCell(r, 7).value = st.impressions ? (st.net / st.impressions) * 1000 : '';
       [EUR, PCT, INT, INT, EUR2].forEach((f, i) => (ws.getCell(r, 3 + i).numFmt = f));
       for (let cc = 2; cc <= 7; cc++) { ws.getCell(r, cc).border = { bottom: thin }; ws.getCell(r, cc).font = { name: FONT, size: 10 }; }
       r++;
