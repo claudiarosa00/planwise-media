@@ -20,7 +20,7 @@ export default function CampaignNamings({ campaign, lines, tree }: { campaign: C
       <div className="card" style={{ minWidth: 0 }}>
         <div className="card-h">
           <h2>Namings da campanha</h2>
-          <span className="sub">Digital: {tree.byLevel.campaign.length} campaigns · {tree.byLevel.adgroup.length} ad groups · {tree.byLevel.ad.length} ads · Offline: {tree.byLevel.offline.length} inserções · {tree.byLevel.offlinePiece.length} peças · gerados a partir dos dados gerais e das {lines.length} inserções</span>
+          <span className="sub">gerados a partir dos dados gerais e das inserções</span>
         </div>
         <div className="card-b"><NamingBrowser tree={tree} /></div>
       </div>
@@ -28,10 +28,9 @@ export default function CampaignNamings({ campaign, lines, tree }: { campaign: C
         <div className="card">
           <div className="card-h"><h2>Validação</h2></div>
           <div className="card-b stack">
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10 }}>
               <div><div className="small muted">Erros</div><div style={{ font: '800 19px var(--f-display)', color: errors ? 'var(--bad)' : 'var(--ink)' }}>{errors}</div></div>
               <div><div className="small muted">Alertas</div><div style={{ font: '800 19px var(--f-display)', color: warnings ? 'var(--warn)' : 'var(--ink)' }}>{warnings}</div></div>
-              <div><div className="small muted">Namings</div><div style={{ font: '800 19px var(--f-display)' }}>{tree.nodes.length}</div></div>
             </div>
             {tree.issues.length > 0 && (
               <div className="stack" style={{ gap: 6, maxHeight: 260, overflow: 'auto' }}>

@@ -1,49 +1,52 @@
 import { useMemo, useRef, useState } from 'react';
 import { FileJson, FileSpreadsheet, FileText, Upload } from 'lucide-react';
-import { useActive, useStore } from '../store/store';
+import { useActive, useIsAdmin, useStore } from '../store/store';
 import { aggregate, mondayOf } from '../engine/calc';
 import { compact, eur, fmt, int, longDate, shortDate } from '../ui/format';
-import { BarList, foldedColors } from '../ui/charts';
-import { FUNNEL_ORDER } from '../ui/common';
+import { BarList } from '../ui/charts';
+import { FUNNEL_ORDER, SERIES } from '../ui/common';
+import { ALL_MEDIA, mediaFlow } from '../domain/media';
 import { saveFile } from '../export/download';
 import ExportExcel from './ExportExcel';
 import { campaignMix } from '../domain/mix';
 import { ADAPTERS, exportPlanJSON, parsePlanJSON } from '../integrations/adapters';
 import type { PlanLine } from '../domain/types';
 
+/** Weekly activation calendar with one row per medium (insertions of the same medium merged). */
 function Flowchart({ lines, start, end }: { lines: PlanLine[]; start: string; end: string }) {
-  const s0 = new Date(mondayOf(new Date(start + 'T00:00:00')) + 'T00:00:00');
-  const e0 = new Date(end + 'T00:00:00');
+  const first = lines.reduce((m, l) => (l.start && l.start < m ? l.start : m), start);
+  const last = lines.reduce((m, l) => (l.end && l.end > m ? l.end : m), end);
+  const s0 = new Date(mondayOf(new Date(first + 'T00:00:00')) + 'T00:00:00');
+  const e0 = new Date(last + 'T00:00:00');
   const weeks: Date[] = [];
   for (let d = new Date(s0); d <= e0; d = new Date(d.getTime() + 7 * 86400000)) weeks.push(d);
   const total = e0.getTime() + 86400000 - s0.getTime();
-  const channels = [...new Set(lines.map((l) => l.channel))];
-  const pal = foldedColors(channels.map((k) => ({ k, v: lines.filter((l) => l.channel === k).reduce((a, l) => a + (l.values.total ?? 0), 0) })));
-  const colorOf = pal.colorOf;
-  const sorted = [...lines].sort((a, b) => channels.indexOf(a.channel) - channels.indexOf(b.channel) || a.start.localeCompare(b.start));
+  const rows = mediaFlow(lines);
+  const grand = rows.reduce((a, r) => a + r.total, 0);
+  const colorOf = (m: string) => SERIES[Math.max(0, ALL_MEDIA.indexOf(m)) % SERIES.length];
+  const pos = (d: string, endOfDay = false) => new Date(d + 'T00:00:00').getTime() + (endOfDay ? 86400000 : 0) - s0.getTime();
   return (
     <div className="flow">
-      <div className="legend" style={{ marginBottom: 10 }}>{pal.legend.map((c) => <span key={c}><i className="dot" style={{ background: colorOf(c) }} />{c}</span>)}</div>
-      <div className="flow-grid" style={{ gridTemplateColumns: `minmax(220px, 280px) 90px minmax(0, 1fr)` }}>
-        <div className="flow-head" style={{ borderLeft: 0 }}>Linha</div>
-        <div className="flow-head" style={{ textAlign: 'right', paddingRight: 8, borderLeft: 0 }}>Total</div>
+      <div className="flow-grid" style={{ gridTemplateColumns: `minmax(110px, 150px) 100px 56px minmax(0, 1fr)` }}>
+        <div className="flow-head" style={{ borderLeft: 0 }}>Meio</div>
+        <div className="flow-head" style={{ textAlign: 'right', paddingRight: 8, borderLeft: 0 }}>Investimento</div>
+        <div className="flow-head" style={{ textAlign: 'right', paddingRight: 8, borderLeft: 0 }}>%</div>
         <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks.length}, minmax(0,1fr))` }}>
           {weeks.map((w) => <div key={w.toISOString()} className="flow-head">{shortDate(mondayOf(w))}</div>)}
         </div>
-        {sorted.map((l) => {
-          const ls = new Date(l.start + 'T00:00:00').getTime() - s0.getTime();
-          const le = new Date(l.end + 'T00:00:00').getTime() + 86400000 - s0.getTime();
-          return (
-            <div className="flow-row" key={l.id}>
-              <div className="flow-label" title={`${l.platform} · ${l.format}`}><b style={{ fontWeight: 600 }}>{l.platform}</b> <span className="muted">· {l.format}</span></div>
-              <div className="flow-label num" style={{ textAlign: 'right', paddingRight: 8 }}>{eur(l.values.total)}</div>
-              <div className="flow-cell" style={{ borderLeft: 0, backgroundImage: `repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / ${weeks.length}))` }}>
-                <div className="flow-bar" title={`${shortDate(l.start)} – ${shortDate(l.end)} · ${eur(l.values.total)}`}
-                  style={{ left: `${(ls / total) * 100}%`, width: `max(4px, ${((le - ls) / total) * 100}%)`, background: colorOf(l.channel) }} />
-              </div>
+        {rows.map((r) => (
+          <div className="flow-row" key={r.media}>
+            <div className="flow-label"><i className="dot" style={{ background: colorOf(r.media), marginRight: 6 }} /><b style={{ fontWeight: 600 }}>{r.media}</b></div>
+            <div className="flow-label num" style={{ textAlign: 'right', paddingRight: 8 }}>{eur(r.total)}</div>
+            <div className="flow-label num muted" style={{ textAlign: 'right', paddingRight: 8 }}>{grand ? fmt((r.total / grand) * 100, 'pct') : '—'}</div>
+            <div className="flow-cell" style={{ borderLeft: 0, backgroundImage: `repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px calc(100% / ${weeks.length}))` }}>
+              {r.ranges.map((g) => (
+                <div key={g.start} className="flow-bar" title={`${r.media}: ${shortDate(g.start)} – ${shortDate(g.end)}`}
+                  style={{ left: `${(pos(g.start) / total) * 100}%`, width: `max(4px, ${((pos(g.end, true) - pos(g.start)) / total) * 100}%)`, background: colorOf(r.media) }} />
+              ))}
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -60,6 +63,7 @@ export default function Reports() {
   const users = useStore((s) => s.users);
   const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users };
   const importState = useStore((s) => s.importState);
+  const admin = useIsAdmin();
   const notify = useStore((s) => s.notify);
   const [importErr, setImportErr] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
@@ -119,7 +123,7 @@ export default function Reports() {
           <div className="card span-4"><div className="card-h"><h2>Mix por canal</h2></div><div className="card-b"><BarList data={byChannel} /></div></div>
           <div className="card span-4"><div className="card-h"><h2>Investimento por fase do funil</h2></div><div className="card-b"><BarList data={byFunnel} color="var(--s3)" /></div></div>
           <div className="card span-12">
-            <div className="card-h"><h2>Flowchart</h2><span className="sub">calendário semanal de ativação</span></div>
+            <div className="card-h"><h2>Flowchart</h2><span className="sub">calendário semanal de ativação por meio</span></div>
             <div className="card-b"><Flowchart lines={lines} start={campaign.start} end={campaign.end} /></div>
           </div>
         </div>
@@ -138,7 +142,7 @@ export default function Reports() {
                 <span className="small muted">Backup completo: clientes, campanhas, inserções, negociações, audiências, equipa, settings e regras. Pode ser reimportado aqui.</span>
                 <div className="row">
                   <button className="btn sm" onClick={async () => say(await saveFile('plano_completo.json', exportPlanJSON(state), 'application/json'), 'Plano')}>Exportar</button>
-                  <button className="btn sm" onClick={() => fileRef.current?.click()}><Upload size={13} />Importar</button>
+                  <button className="btn sm" disabled={!admin} title={admin ? undefined : 'A importação substitui todos os dados: só a equipa de IT a pode fazer'} onClick={() => fileRef.current?.click()}><Upload size={13} />Importar</button>
                   <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={async (e) => {
                     const f = e.target.files?.[0];
                     if (!f) return;

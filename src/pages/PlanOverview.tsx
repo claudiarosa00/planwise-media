@@ -32,7 +32,7 @@ export function PlanKpis({ campaign, lines, tree }: { campaign: Campaign; lines:
           {cell('Branding', `${Math.round(mix.brandingShare * 100)}%`, eur(mix.branding))}
           {cell('Performance', lines.length ? `${100 - Math.round(mix.brandingShare * 100)}%` : '0%', eur(mix.performance))}
         </div>
-        <div className="small" style={{ color: errors ? 'var(--bad)' : 'var(--ink-2)' }}>{tree?.nodes.length ?? 0} namings · {errors ? `${errors} com erro` : 'sem erros'}</div>
+        <div className="small" style={{ color: errors ? 'var(--bad)' : 'var(--ink-2)' }}>{errors ? `Namings: ${errors} com erro` : 'Namings sem erros'}</div>
       </div>
     </div>
   );

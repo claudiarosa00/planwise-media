@@ -37,7 +37,7 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
     if (n.baseDiscount !== initial.baseDiscount) d.push(`desconto base: ${initial.baseDiscount}% → ${n.baseDiscount}%`);
     if (JSON.stringify(n.discountMatrix ?? {}) !== JSON.stringify(initial.discountMatrix ?? {})) d.push('descontos por canal/faixa');
     if (n.bonusPct !== initial.bonusPct) d.push(`bónus: ${initial.bonusPct}% → ${n.bonusPct}%`);
-    if (n.cppGuaranteed !== initial.cppGuaranteed) d.push(`CPP garantido: ${initial.cppGuaranteed ?? '—'} → ${n.cppGuaranteed ?? '—'} €`);
+    if (n.cppGuaranteed !== initial.cppGuaranteed) d.push(`CPP garantido: ${fmt(initial.cppGuaranteed, 'money')} → ${fmt(n.cppGuaranteed, 'money')}`);
     if (n.commitment !== initial.commitment) d.push(`compromisso: ${eur(initial.commitment)} → ${eur(n.commitment)}`);
     return d.join(' · ');
   };

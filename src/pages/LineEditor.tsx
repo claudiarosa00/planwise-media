@@ -9,7 +9,7 @@ import TargetingSection from './TargetingSection';
 import { breakTotals, durationFromFormat, isBreakMedia, TARGETS } from '../domain/audiences';
 import { platformOptions } from './plannerShared';
 import { Field, Select, ConfirmButton, TagInput } from '../ui/common';
-import { fmt, METRICS, parseNum } from '../ui/format';
+import { fmt, METRICS, parseNum, decN } from '../ui/format';
 import type { BuyType, CampaignType, FunnelStage, MetricKey, PlanLine } from '../domain/types';
 
 const COST_KEYS: MetricKey[] = ['gross', 'discountPct', 'net', 'techCost', 'otherCost', 'total'];
@@ -141,9 +141,9 @@ export function InsertionForm({ lineId, showNamings = true }: { lineId: string; 
               <div className="bp-summary">
                 <div><span>Target</span><b>{tgt?.label}</b></div>
                 <div><span>Spots</span><b>{bt.spots}</b></div>
-                <div><span>GRP</span><b>{bt.grp.toFixed(1).replace('.', ',')}</b></div>
-                <div><span>Cobertura</span><b>{bt.reach.toFixed(1).replace('.', ',')}%</b></div>
-                <div><span>OTS</span><b>{bt.frequency.toFixed(2).replace('.', ',')}</b></div>
+                <div><span>GRP</span><b>{decN(bt.grp, 1)}</b></div>
+                <div><span>Cobertura</span><b>{decN(bt.reach, 1)}%</b></div>
+                <div><span>OTS</span><b>{decN(bt.frequency, 2)}</b></div>
                 <div><span>% Prime</span><b>{bt.grp ? Math.round((bt.primeGrp / bt.grp) * 100) : 0}%</b></div>
               </div>
             ) : <p className="small muted" style={{ margin: '0 0 8px' }}>Ainda sem plano de breaks. Planeie spot a spot por programa e dia, com ratings do target escolhido.</p>}

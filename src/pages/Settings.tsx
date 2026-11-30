@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
-import { useStore } from '../store/store';
+import { Lock, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useIsAdmin, useStore } from '../store/store';
 import { RELATIONS, DEFAULT_INPUTS } from '../engine/calc';
 import { LEVEL_LABELS } from '../engine/naming';
 import { METRICS } from '../ui/format';
 import { ConfirmButton, TagInput } from '../ui/common';
 import { TemplateEditor, TokenTemplateEditor } from '../ui/TemplateEditor';
 import { UTM_PARAMS } from '../engine/utm';
-import type { NamingField, UserRole, UtmParam } from '../domain/types';
+import type { AccessLevel, NamingField, UserRole, UtmParam } from '../domain/types';
 import AudienceBuilder from './AudienceBuilder';
 import { uid } from '../domain/sampleData';
 import type { Benchmark, Client, NamingLevel, Taxonomy } from '../domain/types';
@@ -19,7 +19,10 @@ export default function Settings() {
   const setSettings = useStore((s) => s.setSettings);
   const reset = useStore((s) => s.resetDemo);
   const notify = useStore((s) => s.notify);
-  const [tab, setTab] = useState<Tab>('templates');
+  const admin = useIsAdmin();
+  const [tab, setTab] = useState<Tab>(admin ? 'templates' : 'audiences');
+  // Everything except the client's audiences is platform structure, owned by the IT team.
+  const locked = !admin && tab !== 'audiences';
   const clients = useStore((s) => s.clients);
   const campaigns = useStore((s) => s.campaigns);
   const upsertClient = useStore((s) => s.upsertClient);
@@ -47,7 +50,9 @@ export default function Settings() {
   return (
     <>
       <div className="page-head"><div><h1>Settings</h1><p>Clientes e as suas audiências, regras de naming e de UTM, equipa, listas de referência, abreviaturas e benchmarks.</p></div></div>
-      <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
+      <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{!admin && k !== 'audiences' && <Lock size={11} style={{ marginLeft: 5, verticalAlign: -1, opacity: 0.6 }} aria-label="só leitura" />}</button>)}</div>
+      {locked && <div className="lock-note" role="note"><Lock size={14} />Só leitura. A estrutura da plataforma (clientes, regras de naming e UTM, listas, fórmulas, equipa e dados) só pode ser alterada pela equipa de IT. Pode criar e editar campanhas, inserções, negociações e audiências.</div>}
+      <fieldset className="lock-fs" disabled={locked}>
 
       {tab === 'utm' && (() => {
         const utm = settings.utm;
@@ -117,19 +122,24 @@ export default function Settings() {
           <div className="card-h"><h2>Equipa de planeamento</h2><span className="sub">os meios habituais definem o responsável por defeito em cada campanha (pode ser alterado nos Dados gerais)</span></div>
           <div className="card-b stack">
             <table className="tbl">
-              <thead><tr><th>Nome</th><th>Iniciais</th><th>Função</th><th>Meios habituais</th></tr></thead>
+              <thead><tr><th>Nome</th><th>Iniciais</th><th>Função</th><th>Acesso</th><th>Meios habituais</th></tr></thead>
               <tbody>{users.map((u) => (
                 <tr key={u.id}>
                   <td><input className="input" style={{ height: 28 }} aria-label="Nome" value={u.name} onChange={(e) => upsertUser({ ...u, name: e.target.value })} /></td>
                   <td><input className="input" style={{ height: 28, width: 64 }} aria-label="Iniciais" value={u.initials} maxLength={3} onChange={(e) => upsertUser({ ...u, initials: e.target.value.toUpperCase() })} /></td>
                   <td><select className="select" style={{ height: 28 }} aria-label="Função" value={u.role ?? ''} onChange={(e) => upsertUser({ ...u, role: (e.target.value || undefined) as UserRole | undefined })}>
-                    <option value="">—</option>{(['Media planner', 'Account', 'Negociação', 'Financeiro', 'Research', 'Direção / Admin'] as UserRole[]).map((r) => <option key={r}>{r}</option>)}
+                    <option value="">—</option>{(['Media planner', 'Account', 'Negociação', 'Financeiro', 'Research', 'Direção', 'Equipa IT'] as UserRole[]).map((r) => <option key={r}>{r}</option>)}
                   </select></td>
+                  <td><select className="select" style={{ height: 28 }} aria-label={`Acesso de ${u.name}`} value={u.access ?? 'user'} onChange={(e) => {
+                    const access = e.target.value as AccessLevel;
+                    if (access === 'user' && u.access === 'admin' && users.filter((x) => x.access === 'admin').length === 1) { notify('Tem de existir pelo menos um administrador.'); return; }
+                    upsertUser({ ...u, access });
+                  }}><option value="user">Utilizador</option><option value="admin">Administrador (IT)</option></select></td>
                   <td style={{ whiteSpace: 'normal', minWidth: 280 }}><TagInput label={`meios de ${u.name}`} value={u.media} onChange={(media) => upsertUser({ ...u, media })} suggestions={tx.media} /></td>
                 </tr>
               ))}</tbody>
             </table>
-            <form className="row" onSubmit={(e) => { e.preventDefault(); const n = newUser.trim(); if (!n) return; upsertUser({ id: uid('usr'), name: n, initials: n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), media: [] }); setNewUser(''); }}>
+            <form className="row" onSubmit={(e) => { e.preventDefault(); const n = newUser.trim(); if (!n) return; upsertUser({ id: uid('usr'), name: n, initials: n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase(), access: 'user', media: [] }); setNewUser(''); }}>
               <input className="input" style={{ maxWidth: 280 }} placeholder="Nome da nova pessoa" value={newUser} onChange={(e) => setNewUser(e.target.value)} />
               <button className="btn primary" type="submit" disabled={!newUser.trim()}><Plus size={14} />Adicionar</button>
             </form>
@@ -143,7 +153,7 @@ export default function Settings() {
           <div className="card span-8">
             <div className="card-h"><h2>Clientes</h2><span className="sub">o número é atribuído automaticamente; o código entra nos namings</span></div>
             <div className="card-b">
-              <div className="tbl-wrap" style={{ boxShadow: 'none' }}>
+              <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Tabela" style={{ boxShadow: 'none' }}>
                 <table className="tbl">
                   <thead><tr><th>Nº</th><th>Nome</th><th>Código</th><th>Setor</th><th>Marcas</th><th className="r">Campanhas</th><th><span className="sr-only">Ações</span></th></tr></thead>
                   <tbody>{clients.map((c) => (
@@ -212,7 +222,7 @@ export default function Settings() {
               <input className="input mono" style={{ flex: 1, minWidth: 100 }} placeholder="Código (ex.: AWR)" value={newVal} onChange={(e) => setNewVal(e.target.value.toUpperCase())} />
               <button className="btn primary" type="submit"><Plus size={14} />Adicionar</button>
             </form>
-            <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Abreviaturas" style={{ maxHeight: 480, boxShadow: 'none' }}>
+            <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Abreviaturas" style={{ maxHeight: locked ? undefined : 480, boxShadow: 'none' }}>
               <table className="tbl">
                 <thead><tr><th>Valor</th><th>Código</th><th><span className="sr-only">Ações</span></th></tr></thead>
                 <tbody>
@@ -243,7 +253,7 @@ export default function Settings() {
           <div className="card span-7">
             <div className="card-h"><h2>Fórmulas do motor de cálculo</h2><span className="sub">{RELATIONS.length} relações, aplicadas em todas as direções possíveis</span></div>
             <div className="card-b">
-              <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Métricas e fórmulas" style={{ maxHeight: 520, boxShadow: 'none' }}>
+              <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Métricas e fórmulas" style={{ maxHeight: locked ? undefined : 520, boxShadow: 'none' }}>
                 <table className="tbl"><thead><tr><th>Calcula</th><th>Fórmula</th></tr></thead>
                   <tbody>{RELATIONS.map((r, i) => <tr key={i}><td><b>{METRICS[r.target].label}</b></td><td className="mono" style={{ fontSize: 11.5 }}>{r.label}</td></tr>)}</tbody></table>
               </div>
@@ -265,7 +275,7 @@ export default function Settings() {
           <div className="card-h"><h2>Benchmarks por plataforma</h2><span className="sub">pré-preenchem CPM, CTR, VTR e CVR em novas linhas</span>
             <div className="right"><button className="btn sm" onClick={() => setSettings({ ...settings, benchmarks: [...settings.benchmarks, { platform: 'Nova plataforma' }] })}><Plus size={13} />Adicionar</button></div></div>
           <div className="card-b">
-            <div className="tbl-wrap" style={{ boxShadow: 'none' }}>
+            <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Tabela" style={{ boxShadow: 'none' }}>
               <table className="tbl">
                 <thead><tr><th>Plataforma</th><th className="r">CPM (€)</th><th className="r">CTR (%)</th><th className="r">VTR (%)</th><th className="r">CVR (%)</th><th><span className="sr-only">Ações</span></th></tr></thead>
                 <tbody>{settings.benchmarks.map((b, i) => (
@@ -292,6 +302,7 @@ export default function Settings() {
           </div>
         </div>
       )}
+      </fieldset>
     </>
   );
 }

@@ -29,8 +29,8 @@ export default function CampaignWorkspace() {
   const nErr = tree ? new Set(tree.issues.filter((i) => i.severity === 'error').map((i) => i.nodeId)).size : 0;
   const steps: { id: CampaignTab; label: string; done: boolean; meta: string; locked?: boolean }[] = [
     { id: 'general', label: 'Dados gerais', done: missing.length === 0, meta: missing.length ? `falta ${missing.length}` : 'completo' },
-    { id: 'insertions', label: 'Inserções / formatos', done: lines.length > 0, meta: `${lines.length}`, locked: missing.length > 0 && lines.length === 0 },
-    { id: 'namings', label: 'Namings', done: lines.length > 0 && nErr === 0, meta: tree ? `${tree.nodes.length}${nErr ? ` · ${nErr} erro(s)` : ''}` : '0' },
+    { id: 'insertions', label: 'Inserções / formatos', done: lines.length > 0, meta: '', locked: missing.length > 0 && lines.length === 0 },
+    { id: 'namings', label: 'Namings', done: lines.length > 0 && nErr === 0, meta: nErr ? `${nErr} erro(s)` : '' },
     { id: 'summary', label: 'Resumo & exportação', done: false, meta: '' },
   ];
 

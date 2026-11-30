@@ -252,12 +252,16 @@ export interface Benchmark {
   cvr?: number;
 }
 
-export type UserRole = 'Media planner' | 'Account' | 'Negociação' | 'Financeiro' | 'Research' | 'Direção / Admin';
+export type UserRole = 'Media planner' | 'Account' | 'Negociação' | 'Financeiro' | 'Research' | 'Direção' | 'Equipa IT';
+
+/** admin: the IT team, who own the platform structure (clients, naming/UTM rules, lists, formulas, team). user: everyone else (campaigns, insertions, negotiations, audiences). */
+export type AccessLevel = 'admin' | 'user';
 
 export interface User {
   id: string;
   name: string;
   role?: UserRole;
+  access?: AccessLevel;
   initials: string;
   /** Media this person usually plans (informative; everyone can edit every medium). */
   media: string[];

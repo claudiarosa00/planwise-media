@@ -50,3 +50,22 @@ export function metricLabel(k: MetricKey, media: string, fallback: string) {
 }
 
 export const ALL_MEDIA = ['Digital', 'TV', 'Rádio', 'Imprensa', 'Exterior', 'Cinema'];
+
+/** Flowchart by medium: one row per medium, with its total and the periods in which it is on air (overlapping insertions merged). */
+export function mediaFlow(lines: { media: string; start: string; end: string; values: { total?: number } }[]) {
+  const day = 86400000;
+  const t = (d: string) => Date.parse(d + 'T00:00:00Z');
+  const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  return ALL_MEDIA.concat([...new Set(lines.map((l) => l.media))].filter((m) => !ALL_MEDIA.includes(m)))
+    .map((media) => {
+      const ls = lines.filter((l) => l.media === media && l.start && l.end).sort((a, b) => a.start.localeCompare(b.start));
+      const ranges: { start: string; end: string }[] = [];
+      for (const l of ls) {
+        const last = ranges[ranges.length - 1];
+        if (last && t(l.start) <= t(last.end) + day) { if (l.end > last.end) last.end = l.end; }
+        else ranges.push({ start: l.start, end: l.end });
+      }
+      return { media, total: ls.reduce((a, l) => a + (l.values.total ?? 0), 0), insertions: ls.length, ranges: ranges.map((r) => ({ start: iso(t(r.start)), end: iso(t(r.end)) })) };
+    })
+    .filter((r) => r.insertions > 0);
+}

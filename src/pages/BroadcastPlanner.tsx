@@ -8,14 +8,14 @@ import {
 import { negotiationUsage, spotDiscount } from '../domain/negotiations';
 import { profileOf } from '../domain/media';
 import { uid } from '../domain/sampleData';
-import { eur } from '../ui/format';
+import { eur, decN, GROUP, int } from '../ui/format';
 import type { BroadcastPlanMeta, Campaign, Negotiation, SpotCopy } from '../domain/types';
 
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const WD_LONG = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const pad = (n: number) => String(n).padStart(2, '0');
 const isoOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const n1 = (v: number, d = 1) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '—');
+const n1 = (v: number, d = 1) => decN(v, d);
 const CH_COLORS = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s7)', 'var(--s5)'];
 
 type Step = 'setup' | 'ranking' | 'calendar' | 'summary';
@@ -360,7 +360,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
           <div><span>Cob. 1+</span><b>{n1(tot.reach)}%</b></div>
           <div><span>Cob. 3+</span><b>{n1(tot.r3)}%</b></div>
           <div><span>OTS</span><b>{n1(tot.ots, 2)}</b></div>
-          <div><span>Contactos (000)</span><b>{Math.round(tot.contacts).toLocaleString('pt-PT')}</b></div>
+          <div><span>Contactos (000)</span><b>{Math.round(tot.contacts).toLocaleString('pt-PT', GROUP)}</b></div>
           <div><span>Rat% méd.</span><b>{n1(tot.avgRat, 2)}</b></div>
           <div><span>Afinidade</span><b>{Math.round(tot.aff)}</b></div>
           <div><span>% Prime</span><b>{Math.round(tot.primePct)}%</b></div>
@@ -379,7 +379,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
               <p className="small muted" style={{ margin: '0 0 8px' }}>Audiências: últimas 3 semanas até {fmtD(referenceDate())} ({fmtD(hWindow[0])}–{fmtD(hWindow[hWindow.length - 1])}), Rat% de cada break em cada dia. O plano usa a média do mesmo dia da semana. Dados simulados.</p>
               <div className="bcp-form">
                 <label className="field span2"><span>Nome do plano</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></label>
-                <label className="field"><span>Target</span><select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>{TARGETS.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.universe.toLocaleString('pt-PT')} mil</option>)}</select></label>
+                <label className="field"><span>Target</span><select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>{TARGETS.map((x) => <option key={x.id} value={x.id}>{x.label} · {x.universe.toLocaleString('pt-PT', GROUP)} mil</option>)}</select></label>
                 <label className="field"><span>Início</span><input className="input" type="date" value={start} onChange={(e) => e.target.value && setStart(e.target.value)} /></label>
                 <label className="field"><span>Fim</span><input className="input" type="date" value={end} min={start} onChange={(e) => e.target.value && setEnd(e.target.value)} /></label>
                 <label className="field"><span>Budget líquido (€)</span><input className="input num" type="number" step={1000} value={budget} onChange={(e) => setBudget(Number(e.target.value) || 0)} /></label>
@@ -497,7 +497,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                       <td className="r num" style={heat('rat', r.rat)}>{n1(r.rat, 2)}</td>
                       <td className="r num">{n1(r.ratU, 2)}</td>
                       <td className="r num" style={heat('share', r.share)}>{n1(r.share)}</td>
-                      <td className="r num">{Math.round(r.aud)}</td>
+                      <td className="r num">{int(r.aud)}</td>
                       <td className="r num" style={heat('aff', r.aff)}>{Math.round(r.aff)}</td>
                       <td className="r num">{eur(r.price)}</td>
                       <td className="r num">{r.disc}%</td>
@@ -664,7 +664,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                       <td><b>{st}</b></td><td>{supplierOf(st)}</td><td>{t.neg ? <span className={'pill ' + (t.neg.status === 'Fechado' ? 'good' : 'warn')}>{t.neg.year} · {t.neg.status}</span> : <span className="muted">—</span>}</td>
                       <td className="r">{s.spots}</td><td className="r">{n1(s.paid)}</td><td className="r">{n1(s.bonus)}</td><td className="r"><b>{n1(s.grp)}</b></td><td className="r">{n1(s.grp30)}</td>
                       <td className="r">{n1(reach)}%</td><td className="r">{reach ? n1(s.grp / reach, 2) : '—'}</td><td className="r">{n1(s.avgRat, 2)}</td><td className="r">{n1(s.share)}</td><td className="r">{s.spots ? Math.round(s.aff) : '—'}</td>
-                      <td className="r">{Math.round(s.prime)}%</td><td className="r">{Math.round(s.contacts).toLocaleString('pt-PT')}</td><td className="r">{eur(s.gross)}</td><td className="r">{s.gross ? `${n1((1 - s.net / s.gross) * 100)}%` : '—'}</td>
+                      <td className="r">{Math.round(s.prime)}%</td><td className="r">{Math.round(s.contacts).toLocaleString('pt-PT', GROUP)}</td><td className="r">{eur(s.gross)}</td><td className="r">{s.gross ? `${n1((1 - s.net / s.gross) * 100)}%` : '—'}</td>
                       <td className="r"><b>{eur(s.net)}</b></td><td className="r" style={{ color: t.cprG && s.grp && s.cpr > t.cprG ? 'var(--bad)' : undefined }}>{s.grp ? eur(s.cpr) : '—'}</td><td className="r">{t.cprG ? eur(t.cprG) : '—'}</td>
                       <td className="r">{s.contacts ? `${n1(s.cpm, 2)} €` : '—'}</td><td className="r">{tot.net ? Math.round((s.net / tot.net) * 100) : 0}%</td>
                     </tr>
@@ -673,7 +673,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                 <tfoot><tr>
                   <td colSpan={3}>Total {media}</td><td className="r">{tot.spots}</td><td className="r">{n1(tot.paid)}</td><td className="r">{n1(tot.bonus)}</td><td className="r">{n1(tot.grp)}</td><td className="r">{n1(tot.grp30)}</td>
                   <td className="r">{n1(tot.reach)}%</td><td className="r">{n1(tot.ots, 2)}</td><td className="r">{n1(tot.avgRat, 2)}</td><td /><td className="r">{Math.round(tot.aff)}</td><td className="r">{Math.round(tot.primePct)}%</td>
-                  <td className="r">{Math.round(tot.contacts).toLocaleString('pt-PT')}</td><td className="r">{eur(tot.gross)}</td><td className="r">{tot.gross ? `${n1((1 - tot.net / tot.gross) * 100)}%` : '—'}</td><td className="r">{eur(tot.net)}</td><td className="r">{tot.grp ? eur(tot.cpr) : '—'}</td><td /><td className="r">{tot.contacts ? `${n1(tot.cpm, 2)} €` : '—'}</td><td className="r">100%</td>
+                  <td className="r">{Math.round(tot.contacts).toLocaleString('pt-PT', GROUP)}</td><td className="r">{eur(tot.gross)}</td><td className="r">{tot.gross ? `${n1((1 - tot.net / tot.gross) * 100)}%` : '—'}</td><td className="r">{eur(tot.net)}</td><td className="r">{tot.grp ? eur(tot.cpr) : '—'}</td><td /><td className="r">{tot.contacts ? `${n1(tot.cpm, 2)} €` : '—'}</td><td className="r">100%</td>
                 </tr></tfoot>
               </table></div></section>
                 <div className="bcp-sum-grid">
@@ -706,7 +706,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                   <tr key={r.b.id + r.date + r.copy.id}>
                     <td className="num">{r.date.split('-').reverse().join('/')}</td><td>{WD_LONG[new Date(r.date + 'T00:00:00').getDay()]}</td><td>{r.b.station}</td>
                     <td className="mono">{r.b.code}</td><td className="num">{r.b.time}</td><td>{r.b.programme}</td><td>{r.b.daypart}</td><td>{r.copy.name}</td><td className="r">{r.copy.duration}"</td><td className="r">{r.n}</td>
-                    <td className="r">{n1(r.rat, 2)}</td><td className="r">{n1(r.ratU, 2)}</td><td className="r">{n1(r.share)}</td><td className="r">{Math.round(r.aud)}</td><td className="r">{Math.round(r.aff)}</td>
+                    <td className="r">{n1(r.rat, 2)}</td><td className="r">{n1(r.ratU, 2)}</td><td className="r">{n1(r.share)}</td><td className="r">{int(r.aud)}</td><td className="r">{Math.round(r.aff)}</td>
                     <td className="r">{n1(r.rat * r.n)}</td><td className="r">{Math.round(r.aud * r.n)}</td><td className="r">{eur(r.gross)}</td><td className="r">{r.disc}%</td><td className="r"><b>{eur(r.net)}</b></td>
                     <td className="r">{eur(r.net / (r.rat * r.n))}</td><td className="r">{n1(r.net / (r.aud * r.n), 2)} €</td>
                   </tr>

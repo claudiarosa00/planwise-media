@@ -69,6 +69,18 @@ interface State {
   resetDemo: () => void;
 }
 
+/** Structure (clients, rules, lists, formulas, team, data) can only be changed by admins (the IT team). */
+export const isAdmin = (s: Pick<State, 'users' | 'currentUserId'>) => s.users.find((u) => u.id === s.currentUserId)?.access === 'admin';
+export const useIsAdmin = () => useStore((s) => isAdmin(s));
+const denied = (s: State) => {
+  if (isAdmin(s)) return false;
+  s.notify('Só a equipa de IT (administradores) pode alterar a estrutura da plataforma.');
+  return true;
+};
+
+// Data saved before access levels existed: make sure the IT admin account exists.
+const withAdmin = (users: User[]) => (users.some((u) => u.access === 'admin') ? users : [...users, ...sampleUsers.filter((u) => u.access === 'admin')]);
+
 export const emptyFilters: Filters = { year: [], status: [], media: [], channel: [], platform: [], campaignType: [] };
 
 const EXTRA_ABBR: Record<string, string> = {
@@ -144,7 +156,7 @@ export const useStore = create<State>()(
         lines: s.lines.map((l) => (l.targeting?.audienceIds.includes(id) ? { ...l, targeting: { ...l.targeting, audienceIds: l.targeting.audienceIds.filter((x) => x !== id) } } : l)),
       })),
       setCurrentUser: (currentUserId) => set({ currentUserId }),
-      upsertUser: (u) => set((s) => ({ users: s.users.some((x) => x.id === u.id) ? s.users.map((x) => (x.id === u.id ? u : x)) : [...s.users, u] })),
+      upsertUser: (u) => { if (denied(get())) return; set((s) => ({ users: s.users.some((x) => x.id === u.id) ? s.users.map((x) => (x.id === u.id ? u : x)) : [...s.users, u] })); },
       go: (page) => { set({ page }); setHash(page); },
       setActiveClient: (activeClientId) => { set({ activeClientId, activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters }); setHash('client-dashboard'); },
       openCampaign: (id, tab) => {
@@ -158,7 +170,7 @@ export const useStore = create<State>()(
       clearFilters: () => set({ filters: emptyFilters }),
       notify: (text) => set({ toast: { id: Date.now(), text } }),
 
-      upsertClient: (c0) => set((s) => {
+      upsertClient: (c0) => denied(get()) ? undefined : set((s) => {
         const isNew = !s.clients.some((x) => x.id === c0.id);
         const exists = s.clients.some((x) => x.id === c0.id);
         const c = c0.number ? c0 : { ...c0, number: nextNumber(s.clients, CLIENT_NUMBER_START) };
@@ -256,8 +268,8 @@ export const useStore = create<State>()(
       },
       deleteLines: (ids) => set((s) => ({ lines: s.lines.filter((l) => !ids.includes(l.id)) })),
 
-      setSettings: (settings) => set({ settings }),
-      importState: (d) => set((s) => {
+      setSettings: (settings) => { if (denied(get())) return; set({ settings }); },
+      importState: (d) => denied(get()) ? undefined : set((s) => {
         const n = ensureNumbers({ clients: d.clients ?? s.clients, campaigns: d.campaigns });
         const clients = n.clients;
         return {
@@ -267,7 +279,7 @@ export const useStore = create<State>()(
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
         };
       }),
-      resetDemo: () => set({ ...initialData(), filters: emptyFilters, page: 'client-dashboard' }),
+      resetDemo: () => { if (denied(get())) return; set({ ...initialData(), filters: emptyFilters, page: 'client-dashboard' }); },
     }),
     {
       // v3: smaller demo portfolio (3 clients, all-media campaigns)
@@ -278,7 +290,7 @@ export const useStore = create<State>()(
         // manual naming edits from older versions are discarded: namings are always generated
         const { overrides: _legacy, ...p } = (persisted ?? {}) as Partial<State> & { overrides?: unknown };
         const merged = ensureNumbers({ ...current, ...p } as State);
-        return { ...merged, negotiations: p.negotiations?.length ? p.negotiations : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: p.users?.length ? p.users : current.users, currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
+        return { ...merged, negotiations: p.negotiations?.length ? p.negotiations : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,

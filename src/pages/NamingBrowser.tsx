@@ -72,7 +72,7 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
     if (!matches(n)) return null;
     const kids = kidsOf(n);
     const isCol = collapsed.has(n.id);
-    const meta = n.level === 'campaign' ? `${n.lineIds.length} ins. · ${kids.length} ad grp` : n.level === 'adgroup' ? `${kids.length} ads` : n.level === 'offline' ? `${lineMedia(n.lineIds[0])} · ${kids.length} ${kids.length === 1 ? 'peça' : 'peças'}` : undefined;
+    const meta = n.level === 'offline' ? lineMedia(n.lineIds[0]) : undefined;
     return (
       <div key={n.id}>
         <div style={{ display: 'flex', alignItems: 'center' }}>

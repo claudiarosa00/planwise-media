@@ -3,7 +3,7 @@ import { Eraser, Sparkles, X } from 'lucide-react';
 import { useStore } from '../store/store';
 import { breaksFor, breakTotals, durationIndex, ratingOf, suggestBreakPlan, TARGETS } from '../domain/audiences';
 import { effectiveTerms, findNegotiation, negotiationUsage, spotDiscount } from '../domain/negotiations';
-import { eur, fmt } from '../ui/format';
+import { eur, fmt, decN, GROUP } from '../ui/format';
 import type { BreakPlan, PlanLine } from '../domain/types';
 
 const WD = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
@@ -85,7 +85,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
         </div>
         <div className="bp-controls">
           <label className="field"><span>Target</span>
-            <select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>{TARGETS.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.universe.toLocaleString('pt-PT')} mil)</option>)}</select>
+            <select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>{TARGETS.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.universe.toLocaleString('pt-PT', GROUP)} mil)</option>)}</select>
           </label>
           <label className="field"><span>Duração (s)</span><input className="input num" type="number" min={5} max={90} value={duration} onChange={(e) => setDuration(Number(e.target.value) || 30)} style={{ width: 80 }} /></label>
           <label className="field"><span>Desconto %</span><input className="input num" type="number" min={0} max={95} value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} style={{ width: 80 }} /></label>
@@ -113,14 +113,14 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
         <div><span>Spots</span><b>{t.spots}</b></div>
         <div><span>GRP (pagos + bónus)</span><b>{fmt(t.grp, 'dec')}</b>{t.bonusGrp > 0 && <em className="bp-sub">{fmt(t.paidGrp, 'dec')} + {fmt(t.bonusGrp, 'dec')}</em>}</div>
         <div><span>Cobertura</span><b>{fmt(t.reach, 'pct')}</b></div>
-        <div><span>OTS (freq.)</span><b>{t.frequency ? t.frequency.toFixed(2).replace('.', ',') : '—'}</b></div>
-        <div><span>Contactos</span><b>{Math.round(t.impacts).toLocaleString('pt-PT')} mil</b></div>
+        <div><span>OTS (freq.)</span><b>{t.frequency ? decN(t.frequency, 2) : '—'}</b></div>
+        <div><span>Contactos</span><b>{Math.round(t.impacts).toLocaleString('pt-PT', GROUP)} mil</b></div>
         <div><span>% Prime</span><b>{t.grp ? Math.round((t.primeGrp / t.grp) * 100) : 0}%</b></div>
         <div><span>Bruto tabela</span><b>{eur(t.gross)}</b></div>
         <div><span>Líquido</span><b style={{ color: budget && net > budget * 1.02 ? 'var(--bad)' : 'var(--accent)' }}>{eur(net)}</b></div>
         <div><span>CPP líquido</span><b style={{ color: terms?.cppGuaranteed && t.grp && net / t.grp > terms.cppGuaranteed ? 'var(--bad)' : undefined }}>{t.grp ? eur(net / t.grp) : '—'}</b>{terms?.cppGuaranteed ? <em className="bp-sub">garantido {eur(terms.cppGuaranteed)}</em> : null}</div>
         <div className="bp-dp">
-          {grpByDaypart.map(({ dp, grp }) => <span key={dp} title={`${dp}: ${grp.toFixed(1)} GRP`} style={{ flex: grp || 0.0001 }} className={'dp-' + dp.replace(/\W/g, '')} />)}
+          {grpByDaypart.map(({ dp, grp }) => <span key={dp} title={`${dp}: ${decN(grp, 1)} GRP`} style={{ flex: grp || 0.0001 }} className={'dp-' + dp.replace(/\W/g, '')} />)}
         </div>
       </div>
 
@@ -146,7 +146,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
                   <td className="bp-s c1 num">{b.time}</td>
                   <td className="bp-s c2">{b.programme}</td>
                   <td className="bp-s c3"><span className={'dp-tag dp-' + b.daypart.replace(/\W/g, '')}>{b.daypart}</span></td>
-                  <td className="bp-s c4 r num">{r.toFixed(2).replace('.', ',')}</td>
+                  <td className="bp-s c4 r num">{decN(r, 2)}</td>
                   <td className="bp-s c5 r num">{Math.round((r / 100) * universe)}</td>
                   <td className="bp-s c6 r num">{eur(b.price30 * di)}</td>
                   {days.map((d) => {
@@ -156,13 +156,13 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
                     return (
                       <td key={d} className={'bp-cell' + (n ? ' on' : '') + (dt.getDay() === 0 || dt.getDay() === 6 ? ' we' : '')}
                         onClick={(e) => bump(k, e.altKey ? -1 : 1)} onContextMenu={(e) => { e.preventDefault(); bump(k, -1); }}
-                        title={`${b.time} ${b.programme} · ${dt.toLocaleDateString('pt-PT')} · rat ${ratingOf(b, target, d).toFixed(2)}%`}>
+                        title={`${b.time} ${b.programme} · ${dt.toLocaleDateString('pt-PT')} · rat ${decN(ratingOf(b, target, d), 2)}%`}>
                         {n || ''}
                       </td>
                     );
                   })}
                   <td className="r num"><b>{rowSpots(b.id) || ''}</b></td>
-                  <td className="r num">{rowGrp(b.id) ? rowGrp(b.id).toFixed(1).replace('.', ',') : ''}</td>
+                  <td className="r num">{rowGrp(b.id) ? decN(rowGrp(b.id), 1) : ''}</td>
                   <td className="bp-rowtools">
                     <button className="btn sm ghost" onClick={() => fillRow(b.id)} title="1 spot por dia neste break">1/dia</button>
                     <button className="btn sm ghost" onClick={() => clearRow(b.id)} title="Limpar break">×</button>
@@ -175,7 +175,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
             <tr>
               <td className="bp-s c1" /><td className="bp-s c2"><b>GRP por dia</b></td><td className="bp-s c3" /><td className="bp-s c4" /><td className="bp-s c5" /><td className="bp-s c6" />
               {days.map((d) => <td key={d} className="bp-day-tot num">{dayGrp(d) ? Math.round(dayGrp(d)) : ''}</td>)}
-              <td className="r num"><b>{t.spots}</b></td><td className="r num"><b>{t.grp.toFixed(1).replace('.', ',')}</b></td><td />
+              <td className="r num"><b>{t.spots}</b></td><td className="r num"><b>{decN(t.grp, 1)}</b></td><td />
             </tr>
           </tfoot>
         </table>

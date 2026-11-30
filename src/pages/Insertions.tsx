@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { AlertCircle, CalendarRange, CheckCircle2, Copy, LayoutList, Plus, Table2, Trash2, Tv } from 'lucide-react';
 import { useStore } from '../store/store';
 import { aggregate, solve } from '../engine/calc';
-import { compact, eur, fmt, shortDate } from '../ui/format';
+import { compact, eur, fmt, shortDate, decN } from '../ui/format';
 import { ConfirmButton, rowKeys } from '../ui/common';
 import { ALL_MEDIA, profileOf } from '../domain/media';
 import { breakTotals, isBreakMedia, TARGETS } from '../domain/audiences';
@@ -17,7 +17,7 @@ import type { NamingTree } from '../engine/naming';
 type Col = { h: string; r?: boolean; cell: (l: PlanLine) => ReactNode; foot?: (ls: PlanLine[]) => ReactNode };
 
 const sum = (ls: PlanLine[], f: (l: PlanLine) => number | undefined) => ls.reduce((a, l) => a + (f(l) ?? 0), 0);
-const dec = (n: number | undefined, d = 1) => (n === undefined || !Number.isFinite(n) ? '—' : n.toFixed(d).replace('.', ','));
+const dec = (n: number | undefined, d = 1) => decN(n, d);
 const support = (l: PlanLine) => <><b style={{ fontWeight: 600 }}>{l.platform}</b> <span className="muted">· {l.format}</span></>;
 const period = (l: PlanLine) => <span className="muted">{shortDate(l.start)} – {shortDate(l.end)}</span>;
 const money = (h: string, f: (l: PlanLine) => number | undefined, bold = false): Col => ({
@@ -103,10 +103,10 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
   return (
     <div className="stack" style={{ gap: 10 }}>
       <div className="media-tabs" role="tablist" aria-label="Meio a planear">
-        <button role="tab" aria-selected={media === 'all'} className={media === 'all' ? 'on' : ''} onClick={() => setMedia('all')}>Plano total <span>{lines.length}</span></button>
+        <button role="tab" aria-selected={media === 'all'} className={media === 'all' ? 'on' : ''} onClick={() => setMedia('all')}>Plano total</button>
         {ALL_MEDIA.map((m) => (
           <button key={m} role="tab" aria-selected={media === m} className={(media === m ? 'on' : '') + (count(m) ? '' : ' empty')} onClick={() => setMedia(m)}>
-            {m} <span>{count(m)}</span>
+            {m}
           </button>
         ))}
       </div>

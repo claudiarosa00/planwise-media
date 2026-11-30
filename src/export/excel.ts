@@ -1,3 +1,4 @@
+import { mediaFlow } from '../domain/media';
 import ExcelJS from 'exceljs';
 import type { Campaign, PlanLine, Settings } from '../domain/types';
 import { aggregate, relevantMetrics, UNIT_COST_FIELD } from '../engine/calc';
@@ -628,9 +629,9 @@ function buildFlowchart(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLin
   const endD = toDate(campaign.end > maxDate(lines) ? campaign.end : maxDate(lines));
   const weeks: Date[] = [];
   for (let d = new Date(start); d <= endD; d = new Date(d.getTime() + 7 * 86400000)) weeks.push(d);
-  ws.columns = [{ width: 12 }, { width: 22 }, { width: 22 }, { width: 13 }, ...weeks.map(() => ({ width: 6.5 }))];
-  title(ws, campaign, 'Flowchart semanal', 4 + Math.min(weeks.length, 12));
-  ['Canal', 'Plataforma', 'Formato', 'Investimento'].forEach((h, i) => {
+  ws.columns = [{ width: 16 }, { width: 14 }, { width: 9 }, { width: 11 }, ...weeks.map(() => ({ width: 6.5 }))];
+  title(ws, campaign, 'Flowchart semanal por meio', 4 + Math.min(weeks.length, 12));
+  ['Meio', 'Investimento', '% total', 'Inserções'].forEach((h, i) => {
     const c = ws.getCell(5, i + 1);
     c.value = h; c.font = { name: FONT, bold: true, size: 10 }; c.fill = fill(C.band);
   });
@@ -644,24 +645,27 @@ function buildFlowchart(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLin
     c.value = `${String(w.getUTCDate()).padStart(2, '0')}/${String(w.getUTCMonth() + 1).padStart(2, '0')}`;
     c.font = { name: FONT, bold: true, size: 8 }; c.fill = fill(C.band); c.alignment = { horizontal: 'center' };
   });
-  const sorted = [...lines].sort((a, b) => a.channel.localeCompare(b.channel) || a.start.localeCompare(b.start));
-  sorted.forEach((l, i) => {
+  const rows = mediaFlow(lines);
+  const grand = rows.reduce((a, r) => a + r.total, 0);
+  const MEDIA_FILL: Record<string, string> = { Digital: C.accent, TV: 'FFE4572E', Rádio: 'FF0E7C66', Imprensa: 'FF7A5AF8', Exterior: 'FFF2A600', Cinema: 'FF1F2A44' };
+  rows.forEach((m, i) => {
     const r = 6 + i;
-    ws.getCell(r, 1).value = l.channel; ws.getCell(r, 2).value = l.platform; ws.getCell(r, 3).value = l.format;
-    ws.getCell(r, 4).value = l.values.total ?? 0; ws.getCell(r, 4).numFmt = EUR;
-    for (let c = 1; c <= 4; c++) { ws.getCell(r, c).font = { name: FONT, size: 9 }; ws.getCell(r, c).border = { bottom: thin }; }
-    const ls = toDate(l.start).getTime(); const le = toDate(l.end).getTime();
+    ws.getCell(r, 1).value = m.media;
+    ws.getCell(r, 2).value = m.total; ws.getCell(r, 2).numFmt = EUR;
+    ws.getCell(r, 3).value = grand ? m.total / grand : 0; ws.getCell(r, 3).numFmt = '0.0%';
+    ws.getCell(r, 4).value = m.insertions;
+    for (let c = 1; c <= 4; c++) { ws.getCell(r, c).font = { name: FONT, size: 9, bold: c === 1 }; ws.getCell(r, c).border = { bottom: thin }; }
     weeks.forEach((w, wi) => {
       const ws0 = w.getTime(); const we = ws0 + 6 * 86400000;
       const cell = ws.getCell(r, 5 + wi);
       cell.border = { bottom: thin, left: { style: 'hair', color: { argb: C.line } } };
-      if (ls <= we && le >= ws0) cell.fill = fill(l.campaignType === 'Performance' ? C.costs : C.accent);
+      if (m.ranges.some((g) => toDate(g.start).getTime() <= we && toDate(g.end).getTime() >= ws0)) cell.fill = fill(MEDIA_FILL[m.media] ?? C.accent);
     });
   });
-  const lr = 7 + sorted.length;
-  ws.getCell(lr, 1).value = 'Branding'; ws.getCell(lr, 2).fill = fill(C.accent);
-  ws.getCell(lr + 1, 1).value = 'Performance'; ws.getCell(lr + 1, 2).fill = fill(C.costs);
-  [lr, lr + 1].forEach((x) => (ws.getCell(x, 1).font = { name: FONT, size: 9, color: { argb: C.inkSoft } }));
+  const tr = 6 + rows.length;
+  ws.getCell(tr, 1).value = 'Total'; ws.getCell(tr, 2).value = grand; ws.getCell(tr, 2).numFmt = EUR; ws.getCell(tr, 3).value = grand ? 1 : 0; ws.getCell(tr, 3).numFmt = '0.0%';
+  ws.getCell(tr, 4).value = rows.reduce((a, m) => a + m.insertions, 0);
+  for (let c = 1; c <= 4; c++) { ws.getCell(tr, c).font = { name: FONT, size: 9, bold: true }; ws.getCell(tr, c).fill = fill(C.subtotal); }
   ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
 }
 

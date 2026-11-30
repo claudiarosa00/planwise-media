@@ -31,7 +31,10 @@ export const METRICS: Record<MetricKey, { label: string; short: string; kind: Ki
   unitPrice: { label: 'Preço unitário', short: 'Preço un.', kind: 'money', group: 'unit' },
 };
 
-const nf = (opts: Intl.NumberFormatOptions) => new Intl.NumberFormat('pt-PT', opts);
+/** Always group thousands (the TS lib still types useGrouping as boolean). */
+export const GROUP = { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions;
+// pt-PT only groups numbers with 5+ digits by default ("3769 €" next to "90 165 €"); always group thousands.
+const nf = (opts: Intl.NumberFormatOptions) => new Intl.NumberFormat('pt-PT', { ...GROUP, ...opts });
 const F = {
   money: nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: 2 }),
   money0: nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }),
@@ -78,3 +81,6 @@ export const shortDate = (iso: string) => {
 };
 export const longDate = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
 export const monthLabel = (ym: string) => new Date(ym + '-01T00:00:00').toLocaleDateString('pt-PT', { month: 'short', year: '2-digit' }).replace('.', '');
+
+/** Decimal with comma and thousands separators, fixed number of decimals. */
+export const decN = (v: number | undefined, d = 1) => (v === undefined || !Number.isFinite(v) ? '—' : nf({ minimumFractionDigits: d, maximumFractionDigits: d }).format(v));

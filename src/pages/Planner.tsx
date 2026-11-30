@@ -5,6 +5,7 @@ import { aggregate, relevantMetrics, solve } from '../engine/calc';
 import { fmt, METRICS, parseNum, shortDate } from '../ui/format';
 import { ConfirmButton, FilterBar } from '../ui/common';
 import { platformOptions } from './plannerShared';
+import { ALL_MEDIA } from '../domain/media';
 import LineEditor from './LineEditor';
 import type { BuyType, FunnelStage, MetricKey, PlanLine, Taxonomy } from '../domain/types';
 
@@ -97,7 +98,7 @@ const Row = memo(function Row({ line, n, selected, onSelect, onOpen, tx, cols }:
         </select></div>
       </td>
       {cols.map((c) => {
-        if (c.kind === 'num') return <NumCell key={c.key} line={line} k={c.key} rel={rel.has(c.key)} err={errFields.has(c.key)} why={res.derivedBy[c.key]} />;
+        if (c.kind === 'num') return <NumCell key={c.key} line={line} k={c.key} rel={rel.has(c.key)} err={errFields.has(c.key)} why={line.breakPlan ? 'planeado por break (editar no planeador de ' + line.media + ')' : res.derivedBy[c.key]} locked={!!line.breakPlan && c.key !== 'techCost' && c.key !== 'otherCost'} />;
         if (c.kind === 'select') {
           const opts = c.options!(line, tx);
           const val = String(line[c.key]);
@@ -116,12 +117,27 @@ const Row = memo(function Row({ line, n, selected, onSelect, onOpen, tx, cols }:
   );
 });
 
-export default function Planner({ media }: { embedded?: boolean; media?: string }) {
+/** Columns of the quick-edit grid for one medium: its own strategy fields and only the metrics that apply to it. */
+function colsFor(m: string, ls: PlanLine[]): Col[] {
+  const digital = m === 'Digital';
+  const rel = new Set<MetricKey>(ls.flatMap((l) => [...relevantMetrics(l)]));
+  return COLS.filter((c) => {
+    if (c.key === 'media') return false; // the grid is always one medium
+    if (c.kind === 'num') return c.group === 'cost' || rel.has(c.key);
+    if (!digital && (c.key === 'segments' || c.key === 'theme')) return false;
+    return true;
+  }).map((c) => (!digital && c.key === 'channel' ? { ...c, label: m === 'TV' ? 'Canal' : m === 'Rádio' ? 'Rádio' : 'Canal' } : c));
+}
+
+export default function Planner({ media: tabMedia }: { embedded?: boolean; media?: string }) {
   const active = useActive();
   const { campaign } = active;
-  // the grid follows the media tab chosen in the insertions step
-  const lines = media ? active.lines.filter((l) => l.media === media) : active.lines;
-  const filtered = media ? active.filtered.filter((l) => l.media === media) : active.filtered;
+  // the grid is always by medium: it follows the media tab, or offers its own medium picker from "Plano total"
+  const present = ALL_MEDIA.filter((m) => active.lines.some((l) => l.media === m));
+  const [pick, setPick] = useState<string>(present[0] ?? 'Digital');
+  const media = tabMedia ?? (present.includes(pick) ? pick : present[0] ?? 'Digital');
+  const lines = active.lines.filter((l) => l.media === media);
+  const filtered = active.filtered.filter((l) => l.media === media);
   const tx = useStore((s) => s.settings.taxonomy);
   const del = useStore((s) => s.deleteLines);
   const notify = useStore((s) => s.notify);
@@ -133,7 +149,8 @@ export default function Planner({ media }: { embedded?: boolean; media?: string 
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const allSel = filtered.length > 0 && filtered.every((l) => sel.includes(l.id));
   const issues = filtered.filter((l) => solve(l).warnings.some((w) => w.severity === 'error')).length;
-  const cols = view === 'all' ? COLS : COLS.filter((c) => c.group !== 'strat' || c.key === 'buyType' || c.key === 'funnel');
+  const mediaCols = colsFor(media, lines);
+  const cols = view === 'all' ? mediaCols : mediaCols.filter((c) => c.group !== 'strat' || c.key === 'buyType' || c.key === 'funnel');
   const groups = [
     { g: 'strat', label: view === 'all' ? 'Identificação e estratégia' : 'Estratégia', span: cols.filter((c) => c.group === 'strat').length },
     { g: 'cost', label: 'Custos e investimento', span: cols.filter((c) => c.group === 'cost').length },
@@ -153,6 +170,12 @@ export default function Planner({ media }: { embedded?: boolean; media?: string 
 
   return (
     <>
+      {!tabMedia && present.length > 0 && (
+        <div className="row" style={{ marginBottom: 10 }}>
+          <span className="small muted">Meio na grelha</span>
+          <div className="seg" role="tablist" aria-label="Meio na grelha">{present.map((m) => <button key={m} role="tab" aria-selected={m === media} className={m === media ? 'on' : ''} onClick={() => { setPick(m); setSel([]); }}>{m}</button>)}</div>
+        </div>
+      )}
       <div className="row" style={{ marginBottom: 10 }}>
         <span className="small muted">Células a cinza com <span className="fx">ƒ</span> são calculadas; ao escrever num valor calculado ele passa a manual. Apague o valor para voltar a automático.</span>
         {sel.length > 0 && (
@@ -180,7 +203,7 @@ export default function Planner({ media }: { embedded?: boolean; media?: string 
             <tr className="cols">
               <th className="sticky" style={headStick[0]}><input type="checkbox" aria-label="Selecionar todas" checked={allSel} onChange={() => setSel(allSel ? [] : filtered.map((l) => l.id))} /></th>
               <th className="sticky" style={headStick[1]}>#</th>
-              <th className="sticky" style={headStick[2]}>Plataforma</th>
+              <th className="sticky" style={headStick[2]}>{media === 'Digital' ? 'Plataforma' : 'Suporte'}</th>
               <th className="sticky" style={{ ...headStick[3], boxShadow: '2px 0 0 var(--line-strong)' }}>Formato</th>
               {cols.map((c) => <th key={c.key} className={c.kind === 'num' ? 'r' : ''} style={{ minWidth: c.w }} title={c.kind === 'num' ? METRICS[c.key].label : c.label}>{c.label}</th>)}
               <th style={{ minWidth: 72 }} />

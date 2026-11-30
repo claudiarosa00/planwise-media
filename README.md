@@ -26,9 +26,9 @@ npm run check          # testes do motor de cálculo, namings e exportação Exc
 
 **Construtor da campanha** (4 passos)
 1. *Dados gerais*: cliente, marca, nome, código, datas, budget, objetivo, funil, temas, racional, URL de destino e notas (segmentações, audiências e canais escolhem-se dentro de cada meio). Ao lado fica o resumo do plano (investimento face ao budget, impressões, cliques, views, leads/conversões, mix Branding/Performance). Mostra o padrão do naming da campanha: os campos já definidos aparecem a negrito e os que cada inserção preenche aparecem como marcadores.
-2. *Inserções / formatos*: tabela das inserções já adicionadas no topo, flowchart sob pedido e, por baixo, o formulário completo da inserção selecionada (estratégia, segmentação, criatividades, custos, métricas com Manual/Auto) e os namings gerados para essa inserção. Há também uma vista em grelha para edição rápida.
+2. *Inserções / formatos*: tabela das inserções já adicionadas no topo, flowchart sob pedido e, por baixo, o formulário completo da inserção selecionada (estratégia, segmentação, criatividades, custos, métricas com Manual/Auto) e os namings gerados para essa inserção. Há também uma vista em grelha para edição rápida, sempre por meio: cada meio mostra só os seus campos e métricas, e as linhas de TV/Rádio planeadas por break ficam só de leitura (editam-se no planeador).
 3. *Namings*: toda a estrutura Campaign › Ad Group › Ad em árvore ou tabela, com validação e exportação. Os namings não se editam à mão (ver abaixo).
-4. *Resumo & exportação*: vista executiva, flowchart e exportação Excel / JSON / ficheiros de troca.
+4. *Resumo & exportação*: vista executiva, flowchart por meio (uma linha por meio, com investimento e % do total) e exportação Excel / JSON / ficheiros de troca.
 
 Branding ou Performance escolhe-se em cada inserção; a campanha mostra o mix que resulta das suas inserções.
 
@@ -113,6 +113,13 @@ Cada anúncio (criatividade × versão × tema) gera os parâmetros utm_source, 
 
 Pode exportar o plano total ou só os meios que escolher. O livro inclui o resumo executivo, o plano consolidado, uma folha detalhada por meio com as métricas desse meio (TV e Rádio com o detalhe spot a spot), o flowchart e, quando há Digital, a folha "Namings & UTMs".
 
+## Perfis de acesso
+
+- **Administrador (equipa de IT):** é o único perfil que altera a estrutura da plataforma: clientes e marcas, regras de naming e de UTM, meios/canais/formatos, abreviaturas, métricas e fórmulas, benchmarks, equipa (funções e acessos) e dados (repor e importar backups).
+- **Utilizador (planners, accounts, negociação, financeiro, research):** cria e edita campanhas, inserções, planos de TV/Rádio, negociações e audiências do cliente. Em Settings vê a estrutura só em leitura.
+- O acesso de cada pessoa define-se em Settings › Equipa, e tem de existir sempre pelo menos um administrador.
+- As regras são aplicadas no ecrã e nas ações do estado da aplicação. Num servidor real têm também de ser aplicadas na API, com login individual. No protótipo, o seletor de utilizador simula o login.
+
 ## Trabalho em equipa
 
 Qualquer pessoa pode editar qualquer meio. O utilizador ativo escolhe-se no fundo do menu lateral, e cada alteração regista quem a fez e quando. Neste protótipo os dados ficam no browser; para várias pessoas verem as alterações umas das outras em tempo real é preciso um servidor com contas de utilizador e sincronização.
@@ -160,7 +167,7 @@ CSV); Yumi (TV/Rádio) fica previsto como importação. Passar de ficheiros a AP
 - **Plano Detalhado**: todas as linhas, cabeçalhos agrupados, fórmulas para líquido, total, CTR,
   VTR, CVR, CPM, CPC, CPV, CPL e CPA, subtotais por meio com `SUBTOTAL(9,…)`, total geral, filtros
   automáticos e painéis fixos.
-- **Flowchart**: calendário semanal de ativação.
+- **Flowchart**: calendário semanal de ativação por meio, com investimento, % do total e nº de inserções.
 - **Namings**: Campaign / Ad Group / Ad e namings offline, todos gerados pelas regras, com validação.
 
 ## Qualidade: acessibilidade e responsividade

@@ -1,3 +1,4 @@
+import { GROUP } from '../ui/format';
 import type { BuyType, MetricKey, MetricValues, PlanLine } from '../domain/types';
 
 /**
@@ -241,7 +242,7 @@ export function changeBuyType(line: PlanLine, buyType: BuyType): PlanLine {
 }
 
 function round(n: number) {
-  return Math.abs(n) >= 100 ? Math.round(n).toLocaleString('pt-PT') : n.toLocaleString('pt-PT', { maximumFractionDigits: 3 });
+  return Math.abs(n) >= 100 ? Math.round(n).toLocaleString('pt-PT', GROUP) : n.toLocaleString('pt-PT', { ...GROUP, maximumFractionDigits: 3 });
 }
 
 // ---------- Aggregation ----------

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useStore } from '../store/store';
 import { breakTotals, combinedReach, frequencyDistribution, TARGETS } from '../domain/audiences';
 import { findNegotiation, negotiationUsage } from '../domain/negotiations';
-import { eur, fmt } from '../ui/format';
+import { eur, fmt, decN } from '../ui/format';
 import type { Campaign, PlanLine } from '../domain/types';
 
 /**
@@ -42,7 +42,7 @@ export default function BroadcastSummary({ campaign, lines, media }: { campaign:
           <div><span>Spots</span><b>{fmt(s.spots, 'int')}</b></div>
           <div><span>GRP</span><b>{fmt(s.grp, 'dec')}</b>{s.bonus > 0 && <em>{fmt(s.bonus, 'dec')} de bónus</em>}</div>
           <div><span>Cobertura 1+</span><b>{fmt(s.reach, 'pct')}</b></div>
-          <div><span>OTS</span><b>{s.reach ? (s.grp / s.reach).toFixed(2).replace('.', ',') : '—'}</b></div>
+          <div><span>OTS</span><b>{s.reach ? decN(s.grp / s.reach, 2) : '—'}</b></div>
           <div><span>Cobertura 3+</span><b>{fmt(s.dist[2]?.reach, 'pct')}</b></div>
           <div><span>% Prime</span><b>{s.grp ? Math.round((s.prime / s.grp) * 100) : 0}%</b></div>
           <div><span>Líquido</span><b>{eur(s.net)}</b></div>
@@ -52,7 +52,7 @@ export default function BroadcastSummary({ campaign, lines, media }: { campaign:
           <div className="ov-label">Distribuição de frequência</div>
           <div className="bc-freq">
             {s.dist.map((d) => (
-              <div key={d.k} title={`${d.k}+ contactos: ${d.reach.toFixed(1)}%`}>
+              <div key={d.k} title={`${d.k}+ contactos: ${decN(d.reach, 1)}%`}>
                 <div className="bc-bar"><i style={{ height: `${Math.max(2, d.reach)}%` }} /></div>
                 <span className="num">{Math.round(d.reach)}%</span><small>{d.k}+</small>
               </div>
