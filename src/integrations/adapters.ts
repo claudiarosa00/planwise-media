@@ -1,3 +1,4 @@
+import type { MaterialRequest } from '../domain/specs';
 import type { PurchaseOrder, Task, Audience, BillingRecord, Campaign, Client, Negotiation, PlanLine, Settings, User } from '../domain/types';
 import { buildNamingTree, finalName } from '../engine/naming';
 import { buildUtms } from '../engine/utm';
@@ -79,6 +80,7 @@ export interface PlanBackup {
   billing?: Record<string, BillingRecord>;
   tasks?: Task[];
   pos?: PurchaseOrder[];
+  pms?: MaterialRequest[];
   adopsValidated?: Record<string, { by: string; at: string }>;
 }
 
@@ -96,7 +98,7 @@ export function parsePlanJSON(text: string) {
   const backup: PlanBackup = {
     campaigns: d.campaigns as Campaign[], lines: d.lines as PlanLine[], settings: d.settings as Settings,
     clients: arr<Client>(d.clients), negotiations: arr<Negotiation>(d.negotiations), audiences: arr<Audience>(d.audiences), users: arr<User>(d.users),
-    tasks: arr<Task>(d.tasks), pos: arr<PurchaseOrder>(d.pos),
+    tasks: arr<Task>(d.tasks), pos: arr<PurchaseOrder>(d.pos), pms: arr<MaterialRequest>(d.pms),
     adopsValidated: d.adopsValidated && typeof d.adopsValidated === 'object' && !Array.isArray(d.adopsValidated) ? d.adopsValidated : undefined,
     billing: d.billing && typeof d.billing === 'object' && !Array.isArray(d.billing) ? (d.billing as Record<string, BillingRecord>) : undefined,
   };

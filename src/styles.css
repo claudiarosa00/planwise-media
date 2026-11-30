@@ -839,3 +839,9 @@ tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .chip-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .miner-tbl tr.miner-g.d0 td { background: var(--surface-2); }
 .miner-tbl tfoot td { font-weight: 700; background: var(--surface-2); border-top: 2px solid var(--line-strong); }
+/* KPI rows on narrow screens: two columns so large amounts never touch */
+@media (max-width: 520px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi .v { font-size: 17px; overflow-wrap: anywhere; }
+  .rep-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

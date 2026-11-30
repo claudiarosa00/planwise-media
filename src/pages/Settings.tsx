@@ -11,8 +11,10 @@ import type { AccessLevel, NamingField, UserRole, UtmParam } from '../domain/typ
 import AudienceBuilder from './AudienceBuilder';
 import { uid } from '../domain/sampleData';
 import type { Benchmark, Client, NamingLevel, Taxonomy } from '../domain/types';
+import type { FormatSpec } from '../domain/specs';
+import { ALL_MEDIA } from '../domain/media';
 
-type Tab = 'audiences' | 'utm' | 'team' | 'clients' | 'taxonomy' | 'abbr' | 'templates' | 'metrics' | 'benchmarks' | 'data';
+type Tab = 'audiences' | 'utm' | 'team' | 'clients' | 'taxonomy' | 'abbr' | 'templates' | 'metrics' | 'benchmarks' | 'specs' | 'data';
 
 export default function Settings() {
   const settings = useStore((s) => s.settings);
@@ -44,7 +46,7 @@ export default function Settings() {
   const [newVal, setNewVal] = useState('');
   const [abbrQ, setAbbrQ] = useState('');
 
-  const tabs: [Tab, string][] = [['clients', 'Clientes'], ['audiences', 'Audiências do cliente'], ['utm', 'Regras de UTM'], ['team', 'Equipa'], ['taxonomy', 'Meios, canais e formatos'], ['abbr', 'Abreviaturas'], ['templates', 'Regras de naming'], ['metrics', 'Métricas e fórmulas'], ['benchmarks', 'Benchmarks'], ['data', 'Dados']];
+  const tabs: [Tab, string][] = [['clients', 'Clientes'], ['audiences', 'Audiências do cliente'], ['utm', 'Regras de UTM'], ['team', 'Equipa'], ['taxonomy', 'Meios, canais e formatos'], ['abbr', 'Abreviaturas'], ['templates', 'Regras de naming'], ['metrics', 'Métricas e fórmulas'], ['benchmarks', 'Benchmarks'], ['specs', 'Especificações técnicas'], ['data', 'Dados']];
   const setBm = (i: number, p: Partial<Benchmark>) => setSettings({ ...settings, benchmarks: settings.benchmarks.map((b, j) => (j === i ? { ...b, ...p } : b)) });
 
   return (
@@ -293,6 +295,8 @@ export default function Settings() {
         </div>
       )}
 
+      {tab === 'specs' && <SpecsLibrary />}
+
       {tab === 'data' && (
         <div className="card" style={{ maxWidth: 640 }}>
           <div className="card-h"><h2>Dados do protótipo</h2></div>
@@ -304,5 +308,36 @@ export default function Settings() {
       )}
       </fieldset>
     </>
+  );
+}
+
+/** Library of technical specs per format, used by the material requests (edited by IT). */
+function SpecsLibrary() {
+  const specs = useStore((s) => s.specs);
+  const setSpecs = useStore((s) => s.setSpecs);
+  const [media, setMedia] = useState('Digital');
+  const list = specs.filter((s) => s.media === media);
+  const set = (id: string, p: Partial<FormatSpec>) => setSpecs(specs.map((s) => (s.id === id ? { ...s, ...p } : s)));
+  const cols: [keyof FormatSpec, string, number][] = [['format', 'Formato', 150], ['vehicle', 'Suporte (vazio = todos)', 150], ['dimensions', 'Dimensões', 200], ['fileType', 'Ficheiro', 180], ['maxWeight', 'Peso máx.', 110], ['duration', 'Duração', 130], ['copy', 'Texto / copy', 220], ['notes', 'Notas', 240], ['deliverTo', 'Entregar a', 160]];
+  return (
+    <div className="card">
+      <div className="card-h"><h2>Especificações técnicas</h2><span className="sub">usadas nos pedidos de materiais; valores de referência a confirmar com as fichas de cada fornecedor</span></div>
+      <div className="card-b stack">
+        <div className="seg" role="group" aria-label="Meio">{ALL_MEDIA.map((m) => <button key={m} className={media === m ? 'on' : ''} onClick={() => setMedia(m)}>{m}</button>)}</div>
+        <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Especificações técnicas" style={{ boxShadow: 'none' }}>
+          <table className="tbl">
+            <thead><tr>{cols.map(([, l]) => <th key={l}>{l}</th>)}<th className="r">Dias úteis</th><th><span className="sr-only">Ações</span></th></tr></thead>
+            <tbody>{list.map((s) => (
+              <tr key={s.id}>
+                {cols.map(([k, l, w]) => <td key={k}><input className="input" style={{ height: 28, minWidth: w }} aria-label={`${l} de ${s.format}`} value={(s[k] as string | undefined) ?? ''} onChange={(e) => set(s.id, { [k]: e.target.value || undefined })} /></td>)}
+                <td className="r"><input className="input num" type="number" min={0} style={{ height: 28, width: 70 }} aria-label={`Antecedência de ${s.format}`} value={s.leadDays} onChange={(e) => set(s.id, { leadDays: Number(e.target.value) || 0 })} /></td>
+                <td><button className="btn icon ghost" aria-label={`Remover ${s.format}`} onClick={() => setSpecs(specs.filter((x) => x.id !== s.id))}><Trash2 size={13} /></button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <button className="btn sm" style={{ justifySelf: 'start' }} onClick={() => setSpecs([...specs, { id: uid('spec'), media, format: 'Novo formato', dimensions: '', fileType: '', leadDays: 5 }])}><Plus size={13} />Adicionar especificação</button>
+      </div>
+    </div>
   );
 }

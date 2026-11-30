@@ -94,10 +94,8 @@ function Value({ clientIds }: { clientIds?: string[] }) {
         <div className="kpi"><div className="k">Total gerido</div><div className="v">{eur(t.total)}</div><div className="d">negociado + técnicos + fees</div></div>
       </div>
       {!clientIds && table('Por cliente', by(rows, (r) => r.client))}
-      <div className="grid">
-        <div className="span-6">{table('Por meio', by(media, (r) => r.media), true)}</div>
-        <div className="span-6">{table('Por fornecedor', by(media, (r) => r.supplier).slice(0, 12))}</div>
-      </div>
+      {table('Por meio', by(media, (r) => r.media), true)}
+      {table('Por fornecedor', by(media, (r) => r.supplier).slice(0, 12))}
       <div className="card">
         <div className="card-h"><h2>Compromissos com canais e estações</h2><span className="sub">acordos de TV e Rádio{clientIds ? '' : ' de todos os clientes'}, face ao investido</span></div>
         <div className="card-b" tabIndex={0} role="region" aria-label="Compromissos com canais e estações" style={{ overflowX: 'auto' }}>

@@ -166,6 +166,31 @@ O menu lateral começa com um seletor de espaço. Cada pessoa vê os espaços da
 - **Fluxo com a AdOps:** quando o media planner recebe os materiais, carrega em "Materiais recebidos · enviar para AdOps" no cabeçalho da campanha. A campanha passa para a fila da AdOps, que a implementa e a marca como Live quando todas as inserções digitais estão feitas. O estado aparece no cabeçalho da campanha e no pipeline de Media.
 - **Faturação:** só é visível para Finance. Na ficha de cliente, os valores faturados e pagos ficam escondidos para as outras equipas.
 
+## Finance & Value e Miner (visão da agência)
+
+- **Finance & Value:** a compilação de todos os clientes, com um filtro para ver um só.
+  - **Value:** valor de tabela vs. investimento negociado, poupança gerada pela negociação, desconto médio, fees da agência e total gerido. Vê-se por cliente, meio e fornecedor, e inclui os compromissos com canais e estações face ao investido.
+  - **Faturação, Pedidos de compra e Por cliente:** as mesmas vistas de antes, agora sujeitas ao filtro de cliente.
+- **Miner:** espelho em tabela de todos os investimentos da plataforma.
+  - **Granularidade:** uma linha por inserção e por mês (pro rata aos dias), mais os fees mensais do cliente.
+  - **Colunas:** ano, mês, cliente, marca, campanha, estado, meio, canal, fornecedor, suporte, formato, funil, Branding/Performance e compra. Os valores são valor de tabela, negociado, poupança, desconto, custos técnicos, fee, total, real, impressões, cliques, views, leads, GRP, inserções, CPM e CPP.
+  - **Vistas:** agrupada (até 4 níveis, pela ordem escolhida, com subtotais) ou tabela detalhada. Há filtros por qualquer dimensão, pesquisa e escolha de colunas.
+  - **Exportação:** Excel (folha agrupada e folha "Dados" pronta para tabelas dinâmicas) ou CSV.
+  - **Acesso aos fees:** os fees só aparecem para accounts, team leaders, finance, direção e IT.
+  - **Confirmação:** os totais do Miner batem com a faturação (media e fees) ao cêntimo.
+
+## Pedidos de materiais (PM)
+
+Funciona como um CSBuilder dentro da plataforma: os pedidos de materiais reúnem, para as agências criativas, as especificações técnicas dos formatos propostos.
+- **A partir do plano:** no Resumo & exportação da campanha ou em "Pedidos de materiais", com todos os meios ou só os escolhidos.
+  - É criado um formato por suporte × formato, com as peças a produzir. Os nomes dos ficheiros seguem as regras de naming (ads no digital, peças/spots no offline).
+  - Cada peça digital leva o URL de destino com UTMs.
+  - O prazo de cada formato é a data de início menos a antecedência da especificação, em dias úteis.
+- **Sem plano:** cria-se um pedido em branco e adicionam-se formatos a partir da biblioteca de especificações.
+- **Cada pedido tem:** referência `PM-{CLIENTE}-{ANO}-{NNN}`, agência criativa, contacto, prazo geral, estado (Rascunho, Enviado à agência, Materiais recebidos, Fechado), notas e, por formato, a confirmação de receção.
+- **Excel:** folha "Pedido de materiais" (uma linha por peça, com dimensões, ficheiro, peso, duração, proporção, áudio, texto, notas técnicas, destino e URL) e folha "Prazos".
+- **Biblioteca de especificações:** em Settings › Especificações técnicas (equipa de IT). Os valores são de referência e devem ser confirmados com as fichas de cada fornecedor.
+
 ## Pedidos de compra e centros de custo
 
 Na Faturação de cada cliente há o separador **Pedidos de compra**, onde as equipas de Media criam as POs do seu cliente. O cliente envia o número da PO; do nosso lado cada PO segue sempre a mesma regra:

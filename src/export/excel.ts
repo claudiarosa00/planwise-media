@@ -1,6 +1,7 @@
 import { mediaFlow } from '../domain/media';
 import ExcelJS from 'exceljs';
-import type { Audience, Campaign, PlanLine, Settings } from '../domain/types';
+import type { Audience, Campaign, Client, PlanLine, Settings } from '../domain/types';
+import type { MaterialRequest } from '../domain/specs';
 import { segmentDescription } from '../domain/segmentation';
 import { breakdown, campaignReport, dimensionsFor, MEDIA_KPIS, ratios, RKEYS, type RKey } from '../domain/reporting';
 import { aggregate } from '../engine/calc';
@@ -882,6 +883,84 @@ export async function minerWorkbookBytes(rows: MinerRow[], dims: MinerDim[], col
     ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: Math.max(6, 5 + rows.length), column: dimCols.length + ms.length } };
   }
   wb.eachSheet((ws) => { ws.views = (ws.views?.length ? ws.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; });
+  const buf = await wb.xlsx.writeBuffer();
+  return new Uint8Array(buf as ArrayBuffer);
+}
+
+// =====================================================================================
+// Material request (pedido de materiais): pieces, file names, specs and deadlines
+// =====================================================================================
+
+export async function pmWorkbookBytes(pm: MaterialRequest, client: Client, campaign: Campaign | undefined, agency: string) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = agency; wb.created = new Date();
+  const order = ['Digital', 'TV', 'Rádio', 'Imprensa', 'Exterior', 'Cinema'];
+  const items = [...pm.items].sort((a, b) => order.indexOf(a.media) - order.indexOf(b.media) || (a.due ?? '').localeCompare(b.due ?? ''));
+  const heads = ['Meio', 'Suporte', 'Formato', 'Peça / criatividade', 'Tema', 'Nome do ficheiro', 'Prazo de entrega', 'Período', 'Dimensões', 'Ficheiro', 'Peso máx.', 'Duração', 'Proporção', 'Áudio', 'Texto / copy', 'Notas técnicas', 'Entregar a', 'URL de destino'];
+  const widths = [10, 20, 20, 22, 14, 44, 12, 16, 28, 26, 14, 18, 12, 18, 34, 40, 24, 44];
+  const ws = wb.addWorksheet('Pedido de materiais', { views: [{ state: 'frozen', ySplit: 10, xSplit: 3, showGridLines: false }], properties: { tabColor: { argb: C.accent } } });
+  ws.columns = widths.map((w) => ({ width: w }));
+  // banner
+  const span = heads.length;
+  for (let c = 1; c <= span; c++) { ws.getCell(1, c).fill = fill(C.banner); ws.getCell(2, c).fill = fill(C.banner); ws.getCell(3, c).fill = fill(C.accent); }
+  ws.mergeCells(1, 1, 1, 10);
+  ws.getCell(1, 1).value = { richText: [{ text: 'PEDIDO DE MATERIAIS   ', font: { name: FONT, size: 10, bold: true, color: { argb: C.accent } } }, { text: pm.title, font: { name: FONT, size: 18, bold: true, color: { argb: C.strat } } }] };
+  ws.getRow(1).height = 38;
+  ws.mergeCells(2, 1, 2, 10);
+  ws.getCell(2, 1).value = `${pm.ref}   |   ${client.name}${pm.brand ? ' · ' + pm.brand : ''}${campaign ? `   |   Campanha ${campaign.number} · ${campaign.name} (${fmtDate(campaign.start)} – ${fmtDate(campaign.end)})` : ''}   |   ${agency}`;
+  ws.getCell(2, 1).font = { name: FONT, size: 10, color: { argb: C.bannerSoft } };
+  ws.getRow(3).height = 4;
+  // facts
+  const facts: [string, string][] = [['Agência criativa', pm.agency ?? '—'], ['Contacto', pm.agencyContact ?? '—'], ['Prazo geral de entrega', pm.due ? fmtDate(pm.due) : '—'], ['Formatos · peças', `${pm.items.length} formatos · ${pm.items.reduce((a, i) => a + Math.max(1, i.pieces.length), 0)} peças`]];
+  facts.forEach(([k, v], i) => {
+    const r = 5 + i;
+    ws.getCell(r, 1).value = k; ws.getCell(r, 1).font = { name: FONT, size: 10, color: { argb: C.inkSoft } };
+    ws.mergeCells(r, 2, r, 4); ws.getCell(r, 2).value = v; ws.getCell(r, 2).font = { name: FONT, size: 10, bold: true };
+  });
+  if (pm.notes) { ws.mergeCells(5, 6, 8, 12); const n = ws.getCell(5, 6); n.value = `Notas: ${pm.notes}`; n.alignment = { wrapText: true, vertical: 'top' }; n.font = { name: FONT, size: 10 }; n.fill = fill('FFF6F8FC'); }
+  // table
+  const hr = 10;
+  heads.forEach((h, i) => { const c = ws.getCell(hr, i + 1); c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: C.strat } }; c.fill = fill(C.accentSoft); c.border = { bottom: { style: 'medium', color: { argb: C.accent } } }; c.alignment = { wrapText: true, vertical: 'middle' }; });
+  ws.getRow(hr).height = 30;
+  let r = hr + 1;
+  let lastMedia = '';
+  for (const it of items) {
+    const col = MEDIA_TAB[it.media] ?? C.accent;
+    if (it.media !== lastMedia) {
+      ws.mergeCells(r, 1, r, span);
+      const b = ws.getCell(r, 1); b.value = it.media.toUpperCase(); b.font = { name: FONT, bold: true, size: 10, color: { argb: col } };
+      for (let c = 1; c <= span; c++) { ws.getCell(r, c).fill = fill(tint(col)); ws.getCell(r, c).border = { bottom: { style: 'thin', color: { argb: col } } }; }
+      r++; lastMedia = it.media;
+    }
+    const pieces = it.pieces.length ? it.pieces : [{ name: '', creative: '' }];
+    for (const p of pieces) {
+      const vals: ExcelJS.CellValue[] = [it.media, it.vehicle, it.format, p.creative, p.theme ?? '', p.name, it.due ? toDate(it.due) : null, it.start ? `${fmtDate(it.start)} – ${fmtDate(it.end ?? it.start)}` : '',
+        it.spec.dimensions, it.spec.fileType, it.spec.maxWeight ?? '', it.spec.duration ?? '', it.spec.ratio ?? '', it.spec.audio ?? '', it.spec.copy ?? '', it.spec.notes ?? '', it.spec.deliverTo ?? '', p.url ? { text: p.url, hyperlink: p.url } : ''];
+      vals.forEach((v, i) => {
+        const c = ws.getCell(r, i + 1); c.value = v; c.border = { bottom: thin };
+        c.alignment = { wrapText: i >= 8, vertical: 'top' };
+        c.font = { name: i === 5 ? 'Consolas' : FONT, size: i === 5 ? 9 : 10, bold: i === 1 || i === 6, color: { argb: i === 17 && p.url ? C.accent : C.ink } };
+        if (i === 6) c.numFmt = 'dd/mm/yyyy';
+      });
+      const longest = Math.max(...[it.spec.copy, it.spec.notes, it.spec.dimensions].map((t) => (t ?? '').length));
+      ws.getRow(r).height = Math.max(18, Math.ceil(longest / 45) * 13 + 4);
+      r++;
+    }
+  }
+  ws.autoFilter = { from: { row: hr, column: 1 }, to: { row: Math.max(hr + 1, r - 1), column: span } };
+
+  // deadlines summary
+  const ds = wb.addWorksheet('Prazos', { views: [{ showGridLines: false }], properties: { tabColor: { argb: C.costs } } });
+  ds.columns = [{ width: 14 }, { width: 12 }, { width: 30 }, { width: 26 }, { width: 10 }, { width: 28 }];
+  ds.mergeCells(1, 1, 1, 6);
+  ds.getCell(1, 1).value = `Prazos de entrega · ${pm.ref}`; ds.getCell(1, 1).font = { name: FONT, size: 14, bold: true, color: { argb: C.strat } };
+  ['Prazo', 'Meio', 'Suporte', 'Formato', 'Peças', 'Entregar a'].forEach((h, i) => { const c = ds.getCell(3, i + 1); c.value = h; c.font = { name: FONT, bold: true, size: 10 }; c.fill = fill(C.band); c.border = { bottom: { style: 'medium', color: { argb: C.ink } } }; });
+  [...items].sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')).forEach((it, i) => {
+    const row = 4 + i;
+    const vals: ExcelJS.CellValue[] = [it.due ? toDate(it.due) : null, it.media, it.vehicle, it.format, it.pieces.length, it.spec.deliverTo ?? ''];
+    vals.forEach((v, j) => { const c = ds.getCell(row, j + 1); c.value = v; c.font = { name: FONT, size: 10, bold: j === 0, color: { argb: j === 1 ? MEDIA_TAB[it.media] ?? C.ink : C.ink } }; c.border = { bottom: thin }; if (j === 0) c.numFmt = 'dd/mm/yyyy'; });
+  });
+  wb.eachSheet((s) => { s.views = (s.views?.length ? s.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; s.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 }; });
   const buf = await wb.xlsx.writeBuffer();
   return new Uint8Array(buf as ArrayBuffer);
 }

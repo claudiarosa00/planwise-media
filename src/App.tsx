@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, PackageOpen, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
 import { hashToPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import ClientDashboard from './pages/ClientDashboard';
@@ -13,6 +13,7 @@ import MediaSpace from './pages/MediaSpace';
 import AdOpsSpace from './pages/AdOpsSpace';
 import FinanceSpace from './pages/FinanceSpace';
 import Miner from './pages/Miner';
+import Materials from './pages/Materials';
 import { spacesFor, type Space } from './domain/teams';
 import Billing from './pages/Billing';
 import type { Campaign } from './domain/types';
@@ -248,6 +249,7 @@ export default function App() {
         <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Dashboard do cliente</button>
         <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
         <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Gestão de campanhas</button>
+        <button className={'nav-item' + (page === 'materials' ? ' active' : '')} onClick={() => { useStore.setState({ pmOpen: '' }); go('materials'); }}><PackageOpen size={15} />Pedidos de materiais</button>
         <button className={'nav-item' + (page === 'client-file' ? ' active' : '')} onClick={() => go('client-file')}><Contact size={15} />Ficha de cliente</button>
         <button className={'nav-item' + (page === 'billing' ? ' active' : '')} onClick={() => go('billing')}><Receipt size={15} />Faturação</button>
         <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
@@ -263,6 +265,7 @@ export default function App() {
       </nav>
       <div className="main">
         <nav className="mobile-nav" aria-label="Navegação">
+          <select className="mobile-client" aria-label="Utilizador (telemóvel)" value={meUser?.id ?? ''} onChange={(e) => useStore.getState().setCurrentUser(e.target.value)}>{useStore.getState().users.map((u) => <option key={u.id} value={u.id}>{u.initials} · {u.name}</option>)}</select>
           {spacesFor(meUser).length > 1 && <select className="mobile-client" aria-label="Espaço de trabalho" value={space} onChange={(e) => useStore.getState().setSpace(e.target.value as Space)}>{spacesFor(meUser).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>}
           <select className="mobile-client" aria-label="Cliente" value={activeClientId} onChange={(e) => setActiveClient(e.target.value)}>
             {clients.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
@@ -270,6 +273,7 @@ export default function App() {
           <button className={page === 'client-dashboard' ? 'active' : ''} onClick={() => go('client-dashboard')}>Dashboard</button>
           <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
           <button className={page === 'tasks' ? 'active' : ''} onClick={() => go('tasks')}>Tarefas</button>
+          <button className={page === 'materials' ? 'active' : ''} onClick={() => go('materials')}>Materiais</button>
           <button className={page === 'client-file' ? 'active' : ''} onClick={() => go('client-file')}>Ficha</button>
           <button className={page === 'billing' ? 'active' : ''} onClick={() => go('billing')}>Faturação</button>
           <button className={page === 'negotiations' ? 'active' : ''} onClick={() => go('negotiations')}>Negociações</button>
@@ -282,6 +286,7 @@ export default function App() {
           {page === 'campaign' && <CampaignWorkspace key={activeCampaignId} />}
           {page === 'negotiations' && <Negotiations />}
           {page === 'tasks' && <Tasks />}
+          {page === 'materials' && <Materials />}
           {page === 'team-media' && (allowed('media') ? <MediaSpace /> : <NoAccess />)}
           {page === 'team-adops' && (allowed('adops') ? <AdOpsSpace /> : <NoAccess />)}
           {page === 'team-finance' && (allowed('finance') ? <FinanceSpace /> : <NoAccess />)}

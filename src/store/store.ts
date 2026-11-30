@@ -5,6 +5,8 @@ import type { PurchaseOrder, TrafficInfo, Task, Audience, BillingRecord, BreakPl
 import { sampleClientFile, sampleFees, seedActuals, seedBillingRecords, today as todayIso } from '../domain/billing';
 import { campaignWorkflow, nextKey, seedTasks } from '../domain/tasks';
 import { sampleCostCenters, samplePOs, sampleTraffic, spacesFor, type Space } from '../domain/teams';
+import { DEFAULT_SPECS, type FormatSpec, type MaterialRequest } from '../domain/specs';
+import { pmFromPlan } from '../domain/pmBuild';
 import { defaultSettings, newLine, sampleUsers, uid } from '../domain/sampleData';
 import { generatePortfolio } from '../domain/generate';
 import { changeBuyType, editValue, recalc, toggleManual } from '../engine/calc';
@@ -15,11 +17,11 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'miner' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -35,6 +37,12 @@ interface State {
   billing: Record<string, BillingRecord>;
   tasks: Task[];
   pos: PurchaseOrder[];
+  /** Material requests to creative agencies (pedidos de materiais). */
+  pms: MaterialRequest[];
+  /** Technical specifications library of the formats (edited by IT). */
+  specs: FormatSpec[];
+  /** Material request open in the editor ('' = list). */
+  pmOpen: string;
   /** Digital billing items validated by Programmatic & AdOps (key → who/when). */
   adopsValidated: Record<string, { by: string; at: string }>;
   /** Space (team area) shown in the sidebar. */
@@ -75,6 +83,12 @@ interface State {
   createWorkflow: (campaignId: string) => number;
   openTasks: (campaignId?: string) => void;
   setSpace: (s: Space) => void;
+  upsertPM: (pm: MaterialRequest) => void;
+  deletePM: (id: string) => void;
+  /** Creates a material request from a campaign plan and opens it; returns its id. */
+  createPMFromPlan: (campaignId: string, media?: string[]) => string;
+  openPM: (id: string) => void;
+  setSpecs: (specs: FormatSpec[]) => void;
   upsertPO: (p: PurchaseOrder) => void;
   deletePO: (id: string) => void;
   setTraffic: (campaignId: string, patch: Partial<TrafficInfo>, logText?: string) => void;
@@ -96,7 +110,7 @@ interface State {
   deleteLines: (ids: string[]) => void;
 
   setSettings: (s: Settings) => void;
-  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing' | 'tasks' | 'pos' | 'adopsValidated'>>) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing' | 'tasks' | 'pos' | 'adopsValidated' | 'pms'>>) => void;
   resetDemo: () => void;
 }
 
@@ -128,6 +142,15 @@ export const useCanBill = () => useStore((s) => canBill(s));
 // Example client files and fees for the demo clients; saved clients without a file get them too.
 const withClientFile = (cs: Client[]) => cs.map((c) => ({ ...(sampleClientFile[c.id] ?? {}), fees: c.fees ?? sampleFees(c.id), costCenters: c.costCenters ?? sampleCostCenters[c.id], ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)) } as Client));
 
+/** Demo: the running campaign already has its material request sent to the creative agency. */
+const demoPMs = (st: Pick<State, 'clients' | 'campaigns' | 'lines' | 'settings' | 'specs'>): MaterialRequest[] => {
+  const c = st.campaigns.find((x) => x.status === 'Em curso');
+  const client = st.clients.find((x) => x.id === c?.clientId);
+  if (!c || !client) return [];
+  const pm = pmFromPlan(client, c, st.lines, st.settings, st.specs, [], 'usr_ana');
+  return [{ ...pm, id: 'pm_demo', agency: 'Estúdio Criativo Norte', agencyContact: 'producao@estudionorte.example', status: 'Materiais recebidos', items: pm.items.map((i) => ({ ...i, received: true })), createdAt: c.start + 'T09:00:00Z' }];
+};
+
 // Data saved before the team spaces: add the team leader and AdOps people of the demo.
 const withSampleTeam = (users: User[]) => [...users, ...sampleUsers.filter((u) => ['usr_sara', 'usr_bruno', 'usr_carla'].includes(u.id) && !users.some((x) => x.id === u.id))];
 const withTraffic = (cs: Campaign[], ls: PlanLine[], users: User[]) => cs.map((c) => (c.traffic ? c : { ...c, traffic: sampleTraffic(c, ls, todayIso(), users.find((u) => u.role === 'Programmatic & AdOps')) }));
@@ -144,6 +167,11 @@ const EXTRA_ABBR: Record<string, string> = {
 };
 
 function initialData() {
+  const d = baseData();
+  return { ...d, pms: demoPMs(d) };
+}
+
+function baseData() {
   const p = generatePortfolio();
   const abbreviations = { ...defaultSettings.abbreviations, ...EXTRA_ABBR };
   p.clients.forEach((c) => { abbreviations[c.name] = c.code; });
@@ -155,6 +183,8 @@ function initialData() {
     billing: seedBillingRecords(withClientFile(p.clients), p.campaigns, seedActuals(p.lines)),
     tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '',
     pos: samplePOs(withClientFile(p.clients), p.campaigns, p.lines), adopsValidated: {}, space: 'clients' as Space,
+    specs: DEFAULT_SPECS, pmOpen: '',
+    pms: [] as MaterialRequest[],
     settings: { ...structuredClone(defaultSettings), abbreviations },
     activeClientId: p.clients[0].id, activeCampaignId: 'cmp_vela5g',
   };
@@ -271,6 +301,20 @@ export const useStore = create<State>()(
         const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'it' ? 'team-it' : 'client-dashboard';
         set({ space, page }); setHash(page);
       },
+      upsertPM: (pm) => set((s) => ({ pms: s.pms.some((x) => x.id === pm.id) ? s.pms.map((x) => (x.id === pm.id ? pm : x)) : [...s.pms, pm] })),
+      deletePM: (id) => set((s) => ({ pms: s.pms.filter((x) => x.id !== id), pmOpen: s.pmOpen === id ? '' : s.pmOpen })),
+      createPMFromPlan: (campaignId, media) => {
+        const s = get();
+        const c = s.campaigns.find((x) => x.id === campaignId);
+        const client = s.clients.find((x) => x.id === c?.clientId);
+        if (!c || !client) return '';
+        const pm = pmFromPlan(client, c, s.lines, s.settings, s.specs, s.pms, s.currentUserId, media);
+        set({ pms: [...s.pms, pm], pmOpen: pm.id, page: 'materials', space: 'clients', activeClientId: client.id });
+        setHash('materials');
+        return pm.id;
+      },
+      openPM: (id) => { set({ pmOpen: id, page: 'materials' }); setHash('materials'); },
+      setSpecs: (specs) => { if (denied(get())) return; set({ specs }); },
       upsertPO: (po) => set((s) => ({ pos: s.pos.some((x) => x.id === po.id) ? s.pos.map((x) => (x.id === po.id ? po : x)) : [...s.pos, po] })),
       deletePO: (id) => set((s) => ({ pos: s.pos.filter((x) => x.id !== id) })),
       setTraffic: (campaignId, patch, logText) => set((s) => ({
@@ -411,7 +455,7 @@ export const useStore = create<State>()(
         const clients = n.clients;
         return {
           clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings),
-          billing: d.billing ?? s.billing, tasks: d.tasks ?? s.tasks, pos: d.pos ?? s.pos, adopsValidated: d.adopsValidated ?? s.adopsValidated,
+          billing: d.billing ?? s.billing, tasks: d.tasks ?? s.tasks, pos: d.pos ?? s.pos, adopsValidated: d.adopsValidated ?? s.adopsValidated, pms: d.pms ?? s.pms,
           negotiations: d.negotiations ? migrateNegotiations(d.negotiations, mergeSettings(d.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : s.negotiations, audiences: d.audiences ?? s.audiences,
           users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
@@ -436,13 +480,16 @@ export const useStore = create<State>()(
         merged.users = withSampleTeam(merged.users);
         if (!p.pos) merged.pos = samplePOs(merged.clients, merged.campaigns, merged.lines);
         if (!p.adopsValidated) merged.adopsValidated = {};
+        if (!p.specs?.length) merged.specs = DEFAULT_SPECS;
+        if (!p.pms) merged.pms = demoPMs(merged);
+        merged.pmOpen = '';
         if (!merged.campaigns.some((c) => c.traffic)) merged.campaigns = withTraffic(merged.campaigns, merged.lines, merged.users);
         if (!spacesFor(merged.users.find((u) => u.id === merged.currentUserId)).some((x) => x.id === merged.space)) merged.space = 'clients';
         return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,
-        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing, tasks: s.tasks, pos: s.pos, adopsValidated: s.adopsValidated, space: s.space,
+        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing, tasks: s.tasks, pos: s.pos, adopsValidated: s.adopsValidated, space: s.space, pms: s.pms, specs: s.specs,
         activeClientId: s.activeClientId, activeCampaignId: s.activeCampaignId,
       }) as unknown as State,
     },
