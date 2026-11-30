@@ -114,7 +114,7 @@ export default function ClientDashboard() {
       <div className="grid">
         <div className="card span-8">
           <div className="card-h">
-            <h2>Investimento mensal</h2><span className="sub">todas as campanhas filtradas</span>
+            <h2>Investimento mensal</h2>
             <div className="right"><div className="seg">
               {([['media', 'Meio'], ['campaignType', 'Tipo'], ['brand', 'Marca']] as const).map(([k, l]) => <button key={k} className={timeBy === k ? 'on' : ''} onClick={() => setTimeBy(k)}>{l}</button>)}
             </div></div>
