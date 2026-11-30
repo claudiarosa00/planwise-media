@@ -6,7 +6,7 @@ import { SERIES } from './common';
 export interface BarDatum { label: string; value: number; sub?: string }
 
 /** Horizontal bar list: one measure, one hue, values labelled. Best for ranked breakdowns. */
-export function BarList({ data, total, color = 'var(--accent)', format = eur }: { data: BarDatum[]; total?: number; color?: string; format?: (n: number) => string }) {
+export function BarList({ data, total, color = 'var(--accent)', colorOf, format = eur }: { data: BarDatum[]; total?: number; color?: string; colorOf?: (label: string) => string; format?: (n: number) => string }) {
   const max = Math.max(1, ...data.map((d) => d.value));
   const sum = total ?? data.reduce((a, d) => a + d.value, 0);
   if (!data.length) return <div className="empty small">Sem dados para os filtros selecionados.</div>;
@@ -15,7 +15,7 @@ export function BarList({ data, total, color = 'var(--accent)', format = eur }: 
       {data.map((d) => (
         <div className="bar-row" key={d.label} role="listitem" title={`${d.label}: ${format(d.value)}${d.sub ? ' · ' + d.sub : ''}`}>
           <span className="lab">{d.label}</span>
-          <span className="track"><span className="fillbar" style={{ width: `${(d.value / max) * 100}%`, background: color, display: 'block' }} /></span>
+          <span className="track"><span className="fillbar" style={{ width: `${(d.value / max) * 100}%`, background: colorOf?.(d.label) ?? color, display: 'block' }} /></span>
           <span className="val">{format(d.value)}<small>{sum ? Math.round((d.value / sum) * 100) : 0}%</small></span>
         </div>
       ))}

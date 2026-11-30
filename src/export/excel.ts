@@ -1,11 +1,12 @@
 import { mediaFlow } from '../domain/media';
 import ExcelJS from 'exceljs';
-import type { Campaign, PlanLine, Settings } from '../domain/types';
+import type { Audience, Campaign, PlanLine, Settings } from '../domain/types';
+import { segmentDescription } from '../domain/segmentation';
 import { aggregate } from '../engine/calc';
 import { campaignMix } from '../domain/mix';
 import { buildNamingTree, finalName, LEVEL_LABELS } from '../engine/naming';
 import { breaksFor, breakTotals, durationIndex, ratingOf, TARGETS } from '../domain/audiences';
-import { profileOf } from '../domain/media';
+import { MEDIA_COLOR, profileOf } from '../domain/media';
 import { buildUtms, UTM_PARAMS } from '../engine/utm';
 
 /**
@@ -43,6 +44,8 @@ function colLetter(n: number) {
 export interface ExportOptions {
   /** Media to include; empty or undefined = whole plan. */
   media?: string[];
+  /** The client's saved audiences, used to describe each segmentation in plain words. */
+  audiences?: Audience[];
 }
 
 export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], settings: Settings, opts: ExportOptions = {}) {
@@ -61,7 +64,7 @@ export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], se
   const offlineName = (l: PlanLine) => { const n = nodeById.get(`o:${l.id}`); return n ? finalName(n) : ''; };
   for (const m of MEDIA_ORDER) {
     const ls = lines.filter((l) => l.media === m);
-    if (ls.length) buildMediaSheet(wb, campaign, m, ls, m === 'Digital' ? undefined : offlineName);
+    if (ls.length) buildMediaSheet(wb, campaign, m, ls, m === 'Digital' ? undefined : offlineName, opts.audiences ?? []);
   }
   buildFlowchart(wb, campaign, lines);
   if (lines.length) buildNamings(wb, campaign, lines, settings);
@@ -81,7 +84,7 @@ export async function workbookBytes(campaign: Campaign, lines: PlanLine[], setti
 // ---------- Per-media detailed sheets ----------
 
 const MEDIA_ORDER = ['Digital', 'TV', 'Rádio', 'Imprensa', 'Exterior', 'Cinema'];
-const MEDIA_TAB: Record<string, string> = { Digital: 'FF2C4BC7', TV: 'FFB54708', Rádio: 'FF7A5AF8', Imprensa: 'FF0E7C66', Exterior: 'FF0E6E9E', Cinema: 'FFB42318' };
+const MEDIA_TAB: Record<string, string> = Object.fromEntries(Object.entries(MEDIA_COLOR).map(([m, c]) => [m, 'FF' + c.slice(1).toUpperCase()]));
 
 type MCol = { h: string; w: number; fmt?: string; v?: (l: PlanLine) => ExcelJS.CellValue; f?: (r: number, L: (h: string) => string, l: PlanLine) => string; sum?: boolean; ratio?: (r: number, L: (h: string) => string) => string };
 
@@ -151,7 +154,7 @@ function mediaColumns(media: string): MCol[] {
   ];
 }
 
-function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string, lines: PlanLine[], nameOf?: (l: PlanLine) => string) {
+function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string, lines: PlanLine[], nameOf?: (l: PlanLine) => string, audiences: Audience[] = []) {
   const cols = mediaColumns(media);
   if (nameOf) cols.splice(1, 0, { h: 'Naming', w: 44, v: nameOf });
   const ws = wb.addWorksheet(`Plano ${media}`, { views: [{ state: 'frozen', xSplit: 4, ySplit: 5, showGridLines: false }], properties: { tabColor: { argb: MEDIA_TAB[media] ?? C.accent } } });
@@ -211,6 +214,48 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
   ws.getRow(tr).height = 20;
   ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: last, column: cols.length } };
   ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
+
+  // Digital: what each segmentation means, in plain words, for the client
+  if (media === 'Digital') {
+    const segs = new Map<string, { desc: string; where: Set<string> }>();
+    for (const l of lines) for (const sg of l.segments) {
+      const e = segs.get(sg) ?? { desc: segmentDescription(sg, l, audiences), where: new Set<string>() };
+      e.where.add(`${l.platform} · ${l.format}`);
+      segs.set(sg, e);
+    }
+    if (segs.size) {
+      let r = tr + 3;
+      const span = Math.max(8, Math.min(cols.length, 14));
+      const segCols = 3, whereCols = 3, descFrom = 2 + segCols + whereCols;
+      ws.mergeCells(r, 1, r, span);
+      const h = ws.getCell(r, 1);
+      h.value = 'DESCRIÇÃO DAS SEGMENTAÇÕES';
+      h.font = { name: FONT, bold: true, size: 10, color: { argb: color } };
+      for (let i = 1; i <= span; i++) { ws.getCell(r, i).fill = fill(tint(color)); ws.getCell(r, i).border = { bottom: { style: 'medium', color: { argb: color } } }; }
+      r++;
+      const head = (c1: number, c2: number, text: string) => { ws.mergeCells(r, c1, r, c2); const c = ws.getCell(r, c1); c.value = text; c.font = { name: FONT, bold: true, size: 10 }; for (let i = c1; i <= c2; i++) { ws.getCell(r, i).fill = fill(C.band); ws.getCell(r, i).border = { bottom: { style: 'medium', color: { argb: C.ink } } }; } };
+      head(2, 1 + segCols, 'Segmentação (nome na plataforma)');
+      head(2 + segCols, 1 + segCols + whereCols, 'Onde é usada');
+      head(descFrom, span, 'O que significa');
+      r++;
+      for (const [name, e] of [...segs].sort((a, b) => a[0].localeCompare(b[0]))) {
+        const where = [...e.where].join('\n');
+        const lineCount = Math.max(e.where.size, Math.ceil(e.desc.length / 95), 1);
+        const put = (c1: number, c2: number, v: string, mono = false) => {
+          ws.mergeCells(r, c1, r, c2);
+          const c = ws.getCell(r, c1);
+          c.value = v; c.alignment = { wrapText: true, vertical: 'top' };
+          c.font = { name: mono ? 'Consolas' : FONT, size: mono ? 9 : 10, color: { argb: C.ink } };
+          for (let i = c1; i <= c2; i++) ws.getCell(r, i).border = { bottom: thin };
+        };
+        put(2, 1 + segCols, name, true);
+        put(2 + segCols, 1 + segCols + whereCols, where);
+        put(descFrom, span, e.desc);
+        ws.getRow(r).height = Math.max(18, lineCount * 14 + 4);
+        r++;
+      }
+    }
+  }
 
   // TV / Radio: spot-by-spot detail from the break plans
   if (media === 'TV' || media === 'Rádio') {
@@ -476,7 +521,6 @@ function buildFlowchart(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLin
   });
   const rows = mediaFlow(lines);
   const grand = rows.reduce((a, r) => a + r.total, 0);
-  const MEDIA_FILL: Record<string, string> = { Digital: C.accent, TV: 'FFE4572E', Rádio: 'FF0E7C66', Imprensa: 'FF7A5AF8', Exterior: 'FFF2A600', Cinema: 'FF1F2A44' };
   rows.forEach((m, i) => {
     const r = 6 + i;
     ws.getCell(r, 1).value = m.media;
@@ -488,7 +532,7 @@ function buildFlowchart(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLin
       const ws0 = w.getTime(); const we = ws0 + 6 * 86400000;
       const cell = ws.getCell(r, 5 + wi);
       cell.border = { bottom: thin, left: { style: 'hair', color: { argb: C.line } } };
-      if (m.ranges.some((g) => toDate(g.start).getTime() <= we && toDate(g.end).getTime() >= ws0)) cell.fill = fill(MEDIA_FILL[m.media] ?? C.accent);
+      if (m.ranges.some((g) => toDate(g.start).getTime() <= we && toDate(g.end).getTime() >= ws0)) cell.fill = fill(MEDIA_TAB[m.media] ?? C.accent);
     });
   });
   const tr = 6 + rows.length;

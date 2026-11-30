@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Audience, BreakPlan, BroadcastPlanMeta, BuyType, Campaign, Negotiation, Client, Filters, MetricKey, PlanLine, Settings, User } from '../domain/types';
+import type { Audience, BillingRecord, BreakPlan, BroadcastPlanMeta, BuyType, Campaign, Negotiation, Client, Filters, LineActuals, MetricKey, PlanLine, Settings, User } from '../domain/types';
+import { sampleClientFile, sampleFees, seedActuals, seedBillingRecords } from '../domain/billing';
 import { defaultSettings, newLine, sampleUsers, uid } from '../domain/sampleData';
 import { generatePortfolio } from '../domain/generate';
 import { changeBuyType, editValue, recalc, toggleManual } from '../engine/calc';
@@ -12,11 +13,11 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'client-dashboard' | 'client-campaigns' | 'negotiations' | 'campaign' | 'settings';
-export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary';
+export type Page = 'client-dashboard' | 'client-campaigns' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -28,6 +29,8 @@ interface State {
   campaigns: Campaign[];
   lines: PlanLine[];
   settings: Settings;
+  /** Billing status per billing item key (items are computed by domain/billing.ts). */
+  billing: Record<string, BillingRecord>;
   activeClientId: string;
   activeCampaignId: string;
   filters: Filters;
@@ -50,6 +53,10 @@ interface State {
   notify: (text: string) => void;
 
   upsertClient: (c: Client) => void;
+  /** Client file: billing data, contacts and fees (accounts, finance and management). */
+  updateClientFile: (id: string, patch: Partial<Client>) => void;
+  setActual: (lineId: string, patch: Partial<LineActuals>) => void;
+  setBilling: (keys: string[], rec: BillingRecord | undefined) => void;
   createCampaign: () => string;
   updateCampaign: (id: string, patch: Partial<Campaign>) => void;
   deleteCampaign: (id: string) => void;
@@ -66,7 +73,7 @@ interface State {
   deleteLines: (ids: string[]) => void;
 
   setSettings: (s: Settings) => void;
-  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users'>>) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing'>>) => void;
   resetDemo: () => void;
 }
 
@@ -81,6 +88,22 @@ const denied = (s: State) => {
 
 // Data saved before access levels existed: make sure the IT admin account exists.
 const withAdmin = (users: User[]) => (users.some((u) => u.access === 'admin') ? users : [...users, ...sampleUsers.filter((u) => u.access === 'admin')]);
+
+/** Client file (billing data, contacts, fees): accounts, finance, management and IT. */
+export const canManageClient = (s: Pick<State, 'users' | 'currentUserId'>) => {
+  const u = s.users.find((x) => x.id === s.currentUserId);
+  return u?.access === 'admin' || ['Account', 'Financeiro', 'Direção', 'Equipa IT'].includes(u?.role ?? '');
+};
+/** Invoicing (mark items invoiced / paid): finance, management and IT. */
+export const canBill = (s: Pick<State, 'users' | 'currentUserId'>) => {
+  const u = s.users.find((x) => x.id === s.currentUserId);
+  return u?.access === 'admin' || ['Financeiro', 'Direção', 'Equipa IT'].includes(u?.role ?? '');
+};
+export const useCanManageClient = () => useStore((s) => canManageClient(s));
+export const useCanBill = () => useStore((s) => canBill(s));
+
+// Example client files and fees for the demo clients; saved clients without a file get them too.
+const withClientFile = (cs: Client[]) => cs.map((c) => ({ ...(sampleClientFile[c.id] ?? {}), fees: c.fees ?? sampleFees(c.id), ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)) } as Client));
 
 export const emptyFilters: Filters = { year: [], status: [], media: [], channel: [], platform: [], campaignType: [] };
 
@@ -101,7 +124,8 @@ function initialData() {
     users: sampleUsers, currentUserId: sampleUsers[0].id,
     audiences: p.clients.flatMap((c) => starterAudiences(c.id)),
     negotiations: seedNegotiations(p.clients.map((c) => c.id)),
-    clients: p.clients, campaigns: p.campaigns, lines: p.lines,
+    clients: withClientFile(p.clients), campaigns: p.campaigns, lines: seedActuals(p.lines),
+    billing: seedBillingRecords(withClientFile(p.clients), p.campaigns, seedActuals(p.lines)),
     settings: { ...structuredClone(defaultSettings), abbreviations },
     activeClientId: p.clients[0].id, activeCampaignId: 'cmp_vela5g',
   };
@@ -171,6 +195,21 @@ export const useStore = create<State>()(
       clearFilters: () => set({ filters: emptyFilters }),
       notify: (text) => set({ toast: { id: Date.now(), text } }),
 
+      updateClientFile: (id, patch) => {
+        if (!canManageClient(get())) { get().notify('A ficha de cliente e os fees são geridos por accounts, financeiro e direção.'); return; }
+        set((s) => ({ clients: s.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+      },
+      setActual: (lineId, patch) => set((s) => ({
+        lines: s.lines.map((l) => (l.id === lineId ? { ...l, actual: { ...(l.actual ?? {}), ...patch, updatedAt: new Date().toISOString(), updatedBy: s.currentUserId } } : l)),
+      })),
+      setBilling: (keys, rec) => {
+        if (!canBill(get())) { get().notify('Só o financeiro e a direção podem faturar.'); return; }
+        set((s) => {
+          const billing = { ...s.billing };
+          for (const k of keys) { if (rec) billing[k] = { ...rec, by: s.currentUserId }; else delete billing[k]; }
+          return { billing };
+        });
+      },
       upsertClient: (c0) => denied(get()) ? undefined : set((s) => {
         const isNew = !s.clients.some((x) => x.id === c0.id);
         const exists = s.clients.some((x) => x.id === c0.id);
@@ -275,6 +314,7 @@ export const useStore = create<State>()(
         const clients = n.clients;
         return {
           clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings),
+          billing: d.billing ?? s.billing,
           negotiations: d.negotiations ? migrateNegotiations(d.negotiations, mergeSettings(d.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : s.negotiations, audiences: d.audiences ?? s.audiences,
           users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
@@ -291,11 +331,15 @@ export const useStore = create<State>()(
         // manual naming edits from older versions are discarded: namings are always generated
         const { overrides: _legacy, ...p } = (persisted ?? {}) as Partial<State> & { overrides?: unknown };
         const merged = ensureNumbers({ ...current, ...p } as State);
+        // data saved before the 360º features: add the client files, fees and delivered figures
+        merged.clients = withClientFile(merged.clients);
+        if (p.lines?.length && !p.lines.some((l) => l.actual)) merged.lines = seedActuals(merged.lines);
+        if (!p.billing) merged.billing = seedBillingRecords(merged.clients, merged.campaigns, merged.lines);
         return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,
-        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings,
+        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing,
         activeClientId: s.activeClientId, activeCampaignId: s.activeCampaignId,
       }) as unknown as State,
     },

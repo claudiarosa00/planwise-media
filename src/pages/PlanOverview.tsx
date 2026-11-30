@@ -1,6 +1,6 @@
 import { aggregate, mondayOf } from '../engine/calc';
 import { compact, eur, fmt, int, shortDate } from '../ui/format';
-import { foldedColors } from '../ui/charts';
+import { ALL_MEDIA, mediaColor } from '../domain/media';
 import { campaignMix } from '../domain/mix';
 import type { Campaign, PlanLine } from '../domain/types';
 import type { NamingTree } from '../engine/naming';
@@ -41,21 +41,20 @@ export function PlanKpis({ campaign, lines, tree }: { campaign: Campaign; lines:
 /** Channel mix + compact flowchart. Clicking a bar selects that insertion. */
 export function PlanFlowchart({ campaign, lines, selectedId, onSelect }: { campaign: Campaign; lines: PlanLine[]; selectedId?: string | null; onSelect?: (id: string) => void }) {
   const t = aggregate(lines);
-  const channels = [...new Set(lines.map((l) => l.channel))];
-  const pal = foldedColors(channels.map((k) => ({ k, v: lines.filter((l) => l.channel === k).reduce((a, l) => a + (l.values.total ?? 0), 0) })));
-  const colorOf = pal.colorOf;
-  const byChannel = pal.legend.map((c) => ({ c, v: lines.filter((l) => pal.bucket(l.channel) === c).reduce((a, l) => a + (l.values.total ?? 0), 0) }));
+  const channels = ALL_MEDIA.filter((m) => lines.some((l) => l.media === m));
+  const colorOf = mediaColor;
+  const byChannel = channels.map((c) => ({ c, v: lines.filter((l) => l.media === c).reduce((a, l) => a + (l.values.total ?? 0), 0) }));
   const start = [campaign.start, ...lines.map((l) => l.start)].sort()[0];
   const end = [campaign.end, ...lines.map((l) => l.end)].sort().slice(-1)[0];
   const s0 = new Date(mondayOf(new Date(start + 'T00:00:00')) + 'T00:00:00').getTime();
   const span = new Date(end + 'T00:00:00').getTime() + 86400000 - s0;
   const weeks = Math.ceil(span / (7 * 86400000));
   const tickEvery = Math.max(1, Math.ceil(weeks / 12));
-  const sorted = [...lines].sort((a, b) => channels.indexOf(a.channel) - channels.indexOf(b.channel) || a.start.localeCompare(b.start));
+  const sorted = [...lines].sort((a, b) => channels.indexOf(a.media) - channels.indexOf(b.media) || a.start.localeCompare(b.start));
   return (
     <section className="overview-body" aria-label="Flowchart do plano">
       <div>
-        <div className="ov-label">Mix por canal</div>
+        <div className="ov-label">Mix por meio</div>
         <div style={{ display: 'flex', height: 12, gap: 2, borderRadius: 3, overflow: 'hidden', marginTop: 8 }}>
           {byChannel.map(({ c, v }) => <div key={c} title={`${c}: ${eur(v)}`} style={{ flex: v || 0.0001, background: colorOf(c) }} />)}
         </div>
@@ -75,7 +74,7 @@ export function PlanFlowchart({ campaign, lines, selectedId, onSelect }: { campa
             return (
               <button key={l.id} className={'mf-bar' + (selectedId === l.id ? ' on' : '')} onClick={() => onSelect?.(l.id)}
                 title={`${l.platform} · ${l.format}\n${shortDate(l.start)} – ${shortDate(l.end)} · ${eur(l.values.total)}`}
-                style={{ marginLeft: `${(a / span) * 100}%`, width: `max(6px, ${((b - a) / span) * 100}%)`, background: colorOf(l.channel) }}>
+                style={{ marginLeft: `${(a / span) * 100}%`, width: `max(6px, ${((b - a) / span) * 100}%)`, background: colorOf(l.media) }}>
                 <span>{l.platform} · {l.format}</span>
               </button>
             );

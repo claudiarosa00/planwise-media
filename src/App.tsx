@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, FolderKanban, Moon, Plus, Search, Settings as Cog } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, Moon, Plus, Receipt, Search, Settings as Cog } from 'lucide-react';
 import { hashToPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import ClientDashboard from './pages/ClientDashboard';
@@ -7,6 +7,8 @@ import ClientCampaigns from './pages/ClientCampaigns';
 import CampaignWorkspace from './pages/CampaignWorkspace';
 import Settings from './pages/Settings';
 import Negotiations from './pages/Negotiations';
+import ClientFile from './pages/ClientFile';
+import Billing from './pages/Billing';
 import type { Campaign } from './domain/types';
 
 function toggleTheme() {
@@ -201,6 +203,8 @@ export default function App() {
         <ClientSwitcher />
         <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Dashboard do cliente</button>
         <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
+        <button className={'nav-item' + (page === 'client-file' ? ' active' : '')} onClick={() => go('client-file')}><Contact size={15} />Ficha de cliente</button>
+        <button className={'nav-item' + (page === 'billing' ? ' active' : '')} onClick={() => go('billing')}><Receipt size={15} />Faturação</button>
         <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
         <CampaignList />
         <div className="side-foot">
@@ -218,6 +222,8 @@ export default function App() {
           </select>
           <button className={page === 'client-dashboard' ? 'active' : ''} onClick={() => go('client-dashboard')}>Dashboard</button>
           <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
+          <button className={page === 'client-file' ? 'active' : ''} onClick={() => go('client-file')}>Ficha</button>
+          <button className={page === 'billing' ? 'active' : ''} onClick={() => go('billing')}>Faturação</button>
           <button className={page === 'negotiations' ? 'active' : ''} onClick={() => go('negotiations')}>Negociações</button>
           {activeCampaignId && <button className={page === 'campaign' ? 'active' : ''} onClick={() => go('campaign')}>Campanha aberta</button>}
           <button className={page === 'settings' ? 'active' : ''} onClick={() => go('settings')}>Settings</button>
@@ -227,6 +233,8 @@ export default function App() {
           {page === 'client-campaigns' && <ClientCampaigns />}
           {page === 'campaign' && <CampaignWorkspace key={activeCampaignId} />}
           {page === 'negotiations' && <Negotiations />}
+          {page === 'client-file' && <ClientFile />}
+          {page === 'billing' && <Billing />}
           {page === 'settings' && <Settings />}
         </main>
       </div>

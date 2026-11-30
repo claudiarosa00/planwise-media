@@ -6,6 +6,7 @@ import CampaignGeneral, { campaignMissing } from './CampaignGeneral';
 import Insertions from './Insertions';
 import CampaignNamings from './CampaignNamings';
 import Reports from './Reports';
+import Tracking from './Tracking';
 import { useCampaignTree } from './NamingBrowser';
 import TeamAvatars from './TeamAvatars';
 
@@ -32,6 +33,7 @@ export default function CampaignWorkspace() {
     { id: 'insertions', label: 'Inserções / formatos', done: lines.length > 0, meta: '', locked: missing.length > 0 && lines.length === 0 },
     { id: 'namings', label: 'Namings', done: lines.length > 0 && nErr === 0, meta: nErr ? `${nErr} erro(s)` : '' },
     { id: 'summary', label: 'Resumo & exportação', done: false, meta: '' },
+    { id: 'tracking', label: 'Acompanhamento', done: false, meta: '' },
   ];
 
   return (
@@ -66,6 +68,7 @@ export default function CampaignWorkspace() {
         {tab === 'insertions' && <Insertions campaign={campaign} lines={lines} tree={tree} selectedId={selected} onSelect={setSelected} view={insView} setView={setInsView} />}
         {tab === 'namings' && tree && <CampaignNamings campaign={campaign} lines={lines} tree={tree} />}
         {tab === 'summary' && <Reports />}
+        {tab === 'tracking' && <Tracking campaign={campaign} lines={lines} />}
       </div>
     </div>
   );

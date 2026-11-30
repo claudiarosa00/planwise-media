@@ -4,6 +4,7 @@ import { applyFilters, useClient, useStore } from '../store/store';
 import { aggregate, spendOverTime } from '../engine/calc';
 import { compact, eur, fmt, int, shortDate } from '../ui/format';
 import { BarList, foldedColors, FunnelBars, SplitBar, TimeChart } from '../ui/charts';
+import { mediaColor } from '../domain/media';
 import { FUNNEL_ORDER, MultiSelect, rowKeys } from '../ui/common';
 import type { Campaign, Filters, PlanLine } from '../domain/types';
 
@@ -70,7 +71,7 @@ export default function ClientDashboard() {
     return foldedColors([...m.entries()].map(([k, v]) => ({ k, v })));
   }, [lines, timeBy]);
   const rows = useMemo(() => spendOverTime(ls, 'month', (l) => palette.bucket(rawKey(l))), [ls, palette]);
-  const colorOf = palette.colorOf;
+  const colorOf = (k: string) => (timeBy === 'media' ? mediaColor(k) : palette.colorOf(k));
   const visibleKeys = palette.legend.filter((k) => rows.some((r) => (r as Record<string, unknown>)[k]));
   const budget = cs.reduce((a, c) => a + c.budget, 0);
   const live = cs.filter((c) => c.status === 'Em curso');
@@ -131,7 +132,7 @@ export default function ClientDashboard() {
             <div><div className="section-t">Por fase do funil</div><FunnelBars data={funnel} /></div>
           </div>
         </div>
-        <div className="card span-3"><div className="card-h"><h2>Por meio</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.media)} format={(n) => compact(n) + ' €'} /></div></div>
+        <div className="card span-3"><div className="card-h"><h2>Por meio</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.media)} colorOf={mediaColor} format={(n) => compact(n) + ' €'} /></div></div>
         <div className="card span-3"><div className="card-h"><h2>Por marca</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => campById.get(l.campaignId)?.brand ?? '')} format={(n) => compact(n) + ' €'} /></div></div>
         <div className="card span-3"><div className="card-h"><h2>Por canal</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.channel)} format={(n) => compact(n) + ' €'} /></div></div>
         <div className="card span-3"><div className="card-h"><h2>Por plataforma</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.platform).slice(0, 8)} total={t.total} format={(n) => compact(n) + ' €'} /></div></div>

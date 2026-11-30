@@ -25,7 +25,7 @@ export default function ExportExcel({ campaign, lines, small = false }: { campai
     setBusy(true);
     try {
       const { workbookBytes } = await import('../export/excel');
-      const bytes = await workbookBytes(campaign, lines, settings, { media: all ? undefined : sel });
+      const bytes = await workbookBytes(campaign, lines, settings, { media: all ? undefined : sel, audiences: useStore.getState().audiences.filter((a) => a.clientId === campaign.clientId) });
       const suffix = all ? 'Plano_Total' : sel.join('_').normalize('NFD').replace(/[̀-ͯ]/g, '');
       const r = await saveFile(`${campaign.number ?? ''}_${campaign.code}_${suffix}_${new Date().toISOString().slice(0, 10)}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       notify(r === 'saved' ? `Excel exportado (${all ? 'plano total' : sel.join(', ')})` : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');

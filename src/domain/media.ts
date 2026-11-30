@@ -51,6 +51,12 @@ export function metricLabel(k: MetricKey, media: string, fallback: string) {
 
 export const ALL_MEDIA = ['Digital', 'TV', 'Rádio', 'Imprensa', 'Exterior', 'Cinema'];
 
+/** Fixed colour of each medium, used everywhere (charts, flowcharts, tabs, Excel). */
+export const MEDIA_COLOR: Record<string, string> = {
+  Digital: '#2C6BED', TV: '#E4572E', Rádio: '#7A5AF8', Imprensa: '#0E9F6E', Exterior: '#E8A200', Cinema: '#D6336C',
+};
+export const mediaColor = (m: string) => MEDIA_COLOR[m] ?? '#8A94A6';
+
 /** Flowchart by medium: one row per medium, with its total and the periods in which it is on air (overlapping insertions merged). */
 export function mediaFlow(lines: { media: string; start: string; end: string; values: { total?: number } }[]) {
   const day = 86400000;

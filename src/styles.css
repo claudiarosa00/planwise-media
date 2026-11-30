@@ -363,7 +363,7 @@ td.cell-editing { box-shadow: inset 0 0 0 2px var(--accent); background: var(--s
 .ws-head h1, .ws-head h2 { font-size: 19px; font-weight: 800; margin-top: 2px; }
 .link { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; }
 .link:hover { text-decoration: underline; }
-.stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
+.stepper { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow); }
 .step { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0; background: none; cursor: pointer; text-align: left; border-right: 1px solid var(--line); color: var(--ink-2); min-width: 0; position: relative; }
 .step:last-child { border-right: 0; }
 .step:hover:not(:disabled) { background: var(--surface-2); }
@@ -767,3 +767,14 @@ tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .lock-note svg { flex: none; color: var(--accent); }
 .lock-fs:disabled button, .lock-fs:disabled select, .lock-fs:disabled input { cursor: not-allowed; }
 .lock-fs:disabled button:not(.on), .lock-fs:disabled .tok, .lock-fs:disabled select { opacity: 0.6; }
+
+/* ---------- 360º: client file, billing, tracking ---------- */
+.fee-row { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.fee-main { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(180px, 1.6fr) minmax(110px, 0.8fr) minmax(130px, 0.9fr) minmax(130px, 0.9fr) minmax(100px, 0.8fr) auto; gap: 10px; align-items: end; }
+.fee-total { display: grid; gap: 2px; padding-bottom: 6px; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .fee-main { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fee-total { text-align: left; } }
+.bill-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); border: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.bill-tbl tr.bill-month td { background: var(--surface-2); border-top: 1px solid var(--line-strong); }
+.track-in { width: 110px; height: 28px; text-align: right; margin-left: auto; }
+.track-tbl td { vertical-align: top; }
+.media-tabs button .dot { margin-right: 6px; vertical-align: 1px; }

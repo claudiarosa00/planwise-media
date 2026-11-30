@@ -4,8 +4,8 @@ import { useActive, useIsAdmin, useStore } from '../store/store';
 import { aggregate, mondayOf } from '../engine/calc';
 import { compact, eur, fmt, int, longDate, shortDate } from '../ui/format';
 import { BarList } from '../ui/charts';
-import { FUNNEL_ORDER, SERIES } from '../ui/common';
-import { ALL_MEDIA, mediaFlow } from '../domain/media';
+import { FUNNEL_ORDER } from '../ui/common';
+import { mediaColor, mediaFlow } from '../domain/media';
 import { saveFile } from '../export/download';
 import ExportExcel from './ExportExcel';
 import { campaignMix } from '../domain/mix';
@@ -23,7 +23,7 @@ function Flowchart({ lines, start, end }: { lines: PlanLine[]; start: string; en
   const total = e0.getTime() + 86400000 - s0.getTime();
   const rows = mediaFlow(lines);
   const grand = rows.reduce((a, r) => a + r.total, 0);
-  const colorOf = (m: string) => SERIES[Math.max(0, ALL_MEDIA.indexOf(m)) % SERIES.length];
+  const colorOf = mediaColor;
   const pos = (d: string, endOfDay = false) => new Date(d + 'T00:00:00').getTime() + (endOfDay ? 86400000 : 0) - s0.getTime();
   return (
     <div className="flow">
@@ -61,7 +61,8 @@ export default function Reports() {
   const negotiations = useStore((s) => s.negotiations);
   const audiences = useStore((s) => s.audiences);
   const users = useStore((s) => s.users);
-  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users };
+  const billing = useStore((s) => s.billing);
+  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users, billing };
   const importState = useStore((s) => s.importState);
   const admin = useIsAdmin();
   const notify = useStore((s) => s.notify);
@@ -118,7 +119,7 @@ export default function Reports() {
           </div>
         )}
         <div className="grid">
-          <div className="card span-4"><div className="card-h"><h2>Mix por meio</h2></div><div className="card-b"><BarList data={byMedia} color="var(--s7)" /></div></div>
+          <div className="card span-4"><div className="card-h"><h2>Mix por meio</h2></div><div className="card-b"><BarList data={byMedia} colorOf={mediaColor} /></div></div>
           <div className="card span-4"><div className="card-h"><h2>Mix por canal</h2></div><div className="card-b"><BarList data={byChannel} /></div></div>
           <div className="card span-4"><div className="card-h"><h2>Investimento por fase do funil</h2></div><div className="card-b"><BarList data={byFunnel} color="var(--s3)" /></div></div>
           <div className="card span-12">
@@ -138,7 +139,7 @@ export default function Reports() {
               </div>
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
                 <div className="row"><FileJson size={18} color="var(--accent)" /><b>Plano completo (JSON)</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
-                <span className="small muted">Backup completo: clientes, campanhas, inserções, negociações, audiências, equipa, settings e regras. Pode ser reimportado aqui.</span>
+                <span className="small muted">Backup completo: clientes (com fichas e fees), campanhas, inserções e valores reais, negociações, audiências, faturação, equipa, settings e regras. Pode ser reimportado aqui.</span>
                 <div className="row">
                   <button className="btn sm" onClick={async () => say(await saveFile('plano_completo.json', exportPlanJSON(state), 'application/json'), 'Plano')}>Exportar</button>
                   <button className="btn sm" disabled={!admin} title={admin ? undefined : 'A importação substitui todos os dados: só a equipa de IT a pode fazer'} onClick={() => fileRef.current?.click()}><Upload size={13} />Importar</button>

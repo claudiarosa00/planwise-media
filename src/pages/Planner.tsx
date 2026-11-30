@@ -5,7 +5,7 @@ import { aggregate, relevantMetrics, solve } from '../engine/calc';
 import { fmt, METRICS, parseNum, shortDate } from '../ui/format';
 import { ConfirmButton, FilterBar } from '../ui/common';
 import { platformOptions } from './plannerShared';
-import { ALL_MEDIA } from '../domain/media';
+import { ALL_MEDIA, mediaColor } from '../domain/media';
 import LineEditor from './LineEditor';
 import type { BuyType, FunnelStage, MetricKey, PlanLine, Taxonomy } from '../domain/types';
 
@@ -173,7 +173,7 @@ export default function Planner({ media: tabMedia }: { embedded?: boolean; media
       {!tabMedia && present.length > 0 && (
         <div className="row" style={{ marginBottom: 10 }}>
           <span className="small muted">Meio na grelha</span>
-          <div className="seg" role="tablist" aria-label="Meio na grelha">{present.map((m) => <button key={m} role="tab" aria-selected={m === media} className={m === media ? 'on' : ''} onClick={() => { setPick(m); setSel([]); }}>{m}</button>)}</div>
+          <div className="seg" role="tablist" aria-label="Meio na grelha">{present.map((m) => <button key={m} role="tab" aria-selected={m === media} className={m === media ? 'on' : ''} onClick={() => { setPick(m); setSel([]); }}><i className="dot" style={{ background: mediaColor(m), marginRight: 5 }} />{m}</button>)}</div>
         </div>
       )}
       <div className="row" style={{ marginBottom: 10 }}>

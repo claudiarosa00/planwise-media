@@ -104,3 +104,65 @@ export function starterAudiences(clientId: string, extra: { detailCRM?: string; 
   add({ type: 'Interesses', source: 'Meta', detail: extra.interest ?? 'Tecnologia' }, 'int');
   return base;
 }
+
+// ---------- plain-language descriptions (for the client, e.g. in the Excel export) ----------
+
+const GEO_LABEL = Object.fromEntries(Object.entries(GEO_CODE).map(([k, v]) => [v, k]));
+const TYPE_BY_CODE = Object.fromEntries(Object.entries(TYPE_CODE).map(([k, v]) => [v, k as AudienceType]));
+const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+
+/** One saved audience in plain words. */
+export function describeAudience(a: Audience, all: Audience[] = []): string {
+  const src = a.source ? ` (${a.source})` : '';
+  switch (a.type) {
+    case 'Broad': return `Audiência alargada, sem segmentação por interesses${a.detail ? ` (${lc(a.detail)})` : ''}`;
+    case 'Interesses': return `Pessoas com interesse em ${lc(a.detail)}, segundo os dados da plataforma${src}`;
+    case 'Contextual': return `Anúncios em conteúdos relacionados com ${lc(a.detail)}${src}`;
+    case 'Remarketing': return `Pessoas que já interagiram com a marca: ${lc(a.detail)}${a.source ? ` (${lc(a.source)})` : ''}${a.windowDays ? ` nos últimos ${a.windowDays} dias` : ''}`;
+    case 'Lookalike': {
+      const seed = all.find((x) => x.id === a.seedId);
+      return `Pessoas semelhantes (os ${a.lookalikePct ?? '?'}% mais parecidos da população) a ${seed ? lc(describeAudience(seed, all)) : 'uma audiência de origem do cliente'}`;
+    }
+    case 'CRM / 1st party': return `Clientes e contactos da base própria do cliente: ${lc(a.detail)}${src}`;
+    case '3rd party data': return `Segmento de dados de terceiros: ${lc(a.detail)}${src}`;
+  }
+}
+
+/** Demographic token (e.g. "A25-44_LX+PRT_AB") in plain words. */
+function describeDemo(g: string, from: string, to: string | undefined, geo: string, cls?: string) {
+  const gender = g === 'H' ? 'homens' : g === 'M' ? 'mulheres' : 'homens e mulheres';
+  const age = to ? `dos ${Number(from)} aos ${Number(to)} anos` : `com ${Number(from)} ou mais anos`;
+  const where = geo.split('+').map((x) => GEO_LABEL[x] ?? x).join(', ').replace('PT, ILHAS', 'Portugal, incluindo ilhas');
+  const classes = cls ? `, classes sociais ${cls.match(/C\d|[A-D]/g)?.join(', ')}` : '';
+  return `${gender} ${age}, em ${where === 'Portugal Continental' ? 'Portugal Continental' : where}${classes}`;
+}
+
+/**
+ * Plain-language description of a segment (ad group) of an insertion, so the client understands
+ * who is being reached. Works with generated names (AUDIÊNCIA_DEMO) and with free-text segments.
+ */
+export function segmentDescription(segment: string, line: Pick<PlanLine, 'audienceType' | 'targeting'>, audiences: Audience[]): string {
+  const m = segment.match(/^(.*?)_?([HMA])(\d{2})(?:-(\d{2})|\+)_([A-Z+]+)(?:_((?:A|B|C1|C2|D)+))?$/);
+  if (m) {
+    const [, aud, g, from, to, geo, cls] = m;
+    const who = describeDemo(g, from, to, geo, cls);
+    const saved = audiences.find((a) => a.name === aud);
+    if (saved) return `${describeAudience(saved, audiences)}. Público: ${who}.`;
+    const type = TYPE_BY_CODE[aud];
+    if (type === 'Broad' || !aud) return `Audiência alargada: ${who}.`;
+    if (type) return `Audiência ${lc(type)}: ${who}.`;
+    return `${aud.replace(/[_-]+/g, ' ').toLowerCase()}: ${who}.`;
+  }
+  const saved = audiences.find((a) => a.name === segment);
+  if (saved) return `${describeAudience(saved, audiences)}.`;
+  const t = line.targeting;
+  // an age range written in the segment name ("Adultos 25-44") wins over the insertion's targeting
+  const age = segment.match(/(\d{2})\s*[-–]\s*(\d{2})/);
+  const from = age ? age[1] : t ? String(t.ageMin) : undefined;
+  const to = age ? age[2] : t ? (t.ageMax >= 99 ? undefined : String(t.ageMax)) : undefined;
+  const demo = from ? ` Público: ${describeDemo(t?.gender === 'Homens' ? 'H' : t?.gender === 'Mulheres' ? 'M' : 'A', from, to, t?.geo.length ? t.geo.map((x) => GEO_CODE[x] ?? x).join('+') : 'PT', t?.classes.join(''))}.` : '';
+  if (/keyword|palavra|pesquis/i.test(segment)) return `Anúncios de pesquisa no Google para quem procura o grupo de palavras-chave "${segment.replace(/^keywords?\s*/i, '')}".`;
+  const type = (line.audienceType || '').toLowerCase();
+  const kind = type === 'broad' || !type ? 'audiência alargada' : type.includes('1st') || type.includes('crm') ? 'base de clientes do próprio cliente' : `audiência ${type}`;
+  return `${segment} (${kind}).${demo}`;
+}

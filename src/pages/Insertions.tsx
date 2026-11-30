@@ -4,12 +4,13 @@ import { useStore } from '../store/store';
 import { aggregate, solve } from '../engine/calc';
 import { compact, eur, fmt, shortDate, decN } from '../ui/format';
 import { ConfirmButton, rowKeys } from '../ui/common';
-import { ALL_MEDIA, profileOf } from '../domain/media';
+import { ALL_MEDIA, profileOf, mediaColor } from '../domain/media';
 import { breakTotals, isBreakMedia, TARGETS } from '../domain/audiences';
 import { InsertionForm } from './LineEditor';
 import Planner from './Planner';
 import { PlanFlowchart } from './PlanOverview';
 import BroadcastSummary from './BroadcastSummary';
+import MediaSummary from './MediaSummary';
 import BroadcastPlanner from './BroadcastPlanner';
 import type { Campaign, PlanLine, User } from '../domain/types';
 import type { NamingTree } from '../engine/naming';
@@ -18,7 +19,9 @@ type Col = { h: string; r?: boolean; cell: (l: PlanLine) => ReactNode; foot?: (l
 
 const sum = (ls: PlanLine[], f: (l: PlanLine) => number | undefined) => ls.reduce((a, l) => a + (f(l) ?? 0), 0);
 const dec = (n: number | undefined, d = 1) => decN(n, d);
-const support = (l: PlanLine) => <><b style={{ fontWeight: 600 }}>{l.platform}</b> <span className="muted">· {l.format}</span></>;
+const vehicle = (l: PlanLine) => <b style={{ fontWeight: 600 }}>{l.platform}</b>;
+const formatCell = (l: PlanLine) => l.format;
+const mediaCell = (l: PlanLine) => <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><i className="dot" style={{ background: mediaColor(l.media) }} />{l.media}</span>;
 const period = (l: PlanLine) => <span className="muted">{shortDate(l.start)} – {shortDate(l.end)}</span>;
 const money = (h: string, f: (l: PlanLine) => number | undefined, bold = false): Col => ({
   h, r: true, cell: (l) => (bold ? <b style={{ fontWeight: 600 }}>{eur(f(l))}</b> : eur(f(l))), foot: (ls) => eur(sum(ls, f)),
@@ -29,13 +32,13 @@ function columnsFor(media: string, nodesOf: (l: PlanLine) => number): Col[] {
   const p = profileOf(media);
   switch (media) {
     case 'all': return [
-      { h: 'Meio', cell: (l) => l.media }, { h: 'Suporte · Formato', cell: support },
+      { h: 'Meio', cell: mediaCell }, { h: 'Suporte', cell: vehicle }, { h: 'Formato', cell: formatCell },
       { h: 'Branding / Perf.', cell: (l) => <span className={'pill ' + (l.campaignType === 'Branding' ? 'brand' : 'good')}>{l.campaignType}</span> },
       { h: 'Período', cell: period }, money('Bruto', (l) => l.values.gross), money('Total', (l) => l.values.total, true),
       { h: 'Volume', r: true, cell: (l) => (l.media === 'Digital' ? `${compact(l.values.impressions)} impr.` : l.values.grp ? `${dec(l.values.grp, 0)} GRP` : `${compact(l.values.insertions)} ${profileOf(l.media).unitLabel.toLowerCase()}`) },
     ];
     case 'Digital': return [
-      { h: 'Plataforma · Formato', cell: support }, { h: 'Canal', cell: (l) => l.channel },
+      { h: 'Plataforma', cell: vehicle }, { h: 'Formato', cell: formatCell }, { h: 'Canal', cell: (l) => l.channel },
       { h: 'Branding / Perf.', cell: (l) => <span className={'pill ' + (l.campaignType === 'Branding' ? 'brand' : 'good')}>{l.campaignType}</span> },
       { h: 'Funil', cell: (l) => l.funnel }, { h: 'Compra', cell: (l) => l.buyType }, { h: 'Período', cell: period },
       money('Bruto', (l) => l.values.gross), money('Total', (l) => l.values.total, true),
@@ -45,7 +48,7 @@ function columnsFor(media: string, nodesOf: (l: PlanLine) => number): Col[] {
       { h: 'Namings', r: true, cell: (l) => nodesOf(l), foot: (ls) => sum(ls, nodesOf) },
     ];
     case 'TV': case 'Rádio': return [
-      { h: media === 'TV' ? 'Canal · Formato' : 'Estação · Formato', cell: support }, { h: 'Dur.', r: true, cell: (l) => (l.duration ? `${l.duration}s` : '—') },
+      { h: media === 'TV' ? 'Canal' : 'Estação', cell: vehicle }, { h: 'Formato', cell: formatCell }, { h: 'Dur.', r: true, cell: (l) => (l.duration ? `${l.duration}s` : '—') },
       { h: 'Target', cell: (l) => TARGETS.find((x) => x.id === l.breakPlan?.target)?.label ?? <span className="muted">sem plano de breaks</span> },
       { h: 'Período', cell: period },
       { h: 'Spots', r: true, cell: (l) => fmt(l.values.insertions, 'int'), foot: (ls) => fmt(sum(ls, (l) => l.values.insertions), 'int') },
@@ -57,7 +60,7 @@ function columnsFor(media: string, nodesOf: (l: PlanLine) => number): Col[] {
       money('Bruto', (l) => l.values.gross), money('Líquido', (l) => l.values.net, true),
     ];
     default: return [
-      { h: 'Suporte · Formato', cell: support }, { h: p.placementLabel ?? 'Posição', cell: (l) => l.placement || <span className="muted">—</span> },
+      { h: 'Suporte', cell: vehicle }, { h: 'Formato', cell: formatCell }, { h: p.placementLabel ?? 'Posição', cell: (l) => l.placement || <span className="muted">—</span> },
       { h: 'Período', cell: period },
       { h: p.unitLabel, r: true, cell: (l) => fmt(l.values.insertions, 'int'), foot: (ls) => fmt(sum(ls, (l) => l.values.insertions), 'int') },
       { h: p.unitPriceLabel, r: true, cell: (l) => eur(l.values.unitPrice) },
@@ -106,7 +109,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
         <button role="tab" aria-selected={media === 'all'} className={media === 'all' ? 'on' : ''} onClick={() => setMedia('all')}>Plano total</button>
         {ALL_MEDIA.map((m) => (
           <button key={m} role="tab" aria-selected={media === m} className={(media === m ? 'on' : '') + (count(m) ? '' : ' empty')} onClick={() => setMedia(m)}>
-            {m}
+            <i className="dot" style={{ background: mediaColor(m) }} />{m}
           </button>
         ))}
       </div>
@@ -127,6 +130,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
 
       {bcOpen && (media === 'TV' || media === 'Rádio') && <BroadcastPlanner campaign={campaign} media={media} onClose={() => setBcOpen(false)} />}
       {(media === 'TV' || media === 'Rádio') && shown.length > 0 && view === 'form' && <BroadcastSummary campaign={campaign} lines={shown} media={media} />}
+      {media !== 'all' && media !== 'TV' && media !== 'Rádio' && shown.length > 0 && view === 'form' && <MediaSummary media={media} lines={shown} />}
       {showFlow && shown.length > 0 && <PlanFlowchart campaign={campaign} lines={shown} selectedId={selected?.id} onSelect={select} />}
 
       {view === 'grid' ? <Planner embedded media={media === 'all' ? undefined : media} /> : shown.length === 0 ? (
@@ -176,7 +180,6 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
             <div className="card" id="insertion-editor" style={{ minWidth: 0, scrollMarginTop: 12 }}>
               <div className="card-h">
                 <div style={{ minWidth: 0 }}>
-                  <div className="small muted">A editar inserção {shown.indexOf(selected) + 1} de {shown.length} · {selected.media} · {selected.supplier}</div>
                   <h2 style={{ fontSize: 15 }}>{selected.platform} — {selected.format}</h2>
                 </div>
                 <div className="right">

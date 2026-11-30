@@ -31,7 +31,64 @@ export interface Client {
   code: string; // short code used in namings
   sector: string;
   brands: string[];
+  // ---- client file (ficha de cliente): billing data, contacts and fees ----
+  legalName?: string;
+  nif?: string;
+  billingAddress?: string;
+  billingEmail?: string;
+  /** Payment terms in days. */
+  paymentDays?: number;
+  /** Invoices need the client's purchase order number. */
+  poRequired?: boolean;
+  /** Agency person responsible for the client. */
+  accountOwnerId?: string;
+  contractStart?: string;
+  contractEnd?: string;
+  contacts?: ClientContact[];
+  fees?: FeeRule[];
+  clientNotes?: string;
 }
+
+export interface ClientContact { id: string; name: string; role: string; email: string; phone?: string }
+
+/**
+ * How the agency is paid by the client.
+ * - commission: % of the net media of the chosen media (all media when empty), billed monthly with the media
+ * - techPct: % of the technology / other costs (ad serving, verification…)
+ * - retainer: fixed amount per month while the fee is valid
+ * - campaign: fixed amount per campaign, billed in the month the campaign starts
+ */
+export type FeeKind = 'commission' | 'techPct' | 'retainer' | 'campaign';
+
+export interface FeeRule {
+  id: string;
+  kind: FeeKind;
+  label: string;
+  pct?: number;
+  amount?: number;
+  media?: string[];
+  start?: string;
+  end?: string;
+}
+
+/** Delivered (real) figures of an insertion, entered while the campaign runs. */
+export interface LineActuals {
+  spend?: number;
+  impressions?: number;
+  clicks?: number;
+  views?: number;
+  leads?: number;
+  conversions?: number;
+  grp?: number;
+  insertions?: number;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export type BillingStatus = 'Por faturar' | 'Faturado' | 'Pago';
+
+/** Status of one billing item (items themselves are computed from the plan and the client's fees). */
+export interface BillingRecord { status: Exclude<BillingStatus, 'Por faturar'>; invoice?: string; date?: string; by?: string }
 
 export interface Campaign {
   id: string;
@@ -182,6 +239,8 @@ export interface PlanLine {
   placement?: string;
   /** TV/Radio: spots placed break by break (Yumi-style). Key: `${breakId}|${YYYY-MM-DD}` → number of spots. */
   breakPlan?: BreakPlan;
+  /** Delivered figures (acompanhamento). */
+  actual?: LineActuals;
   /** Collaboration: who changed this insertion last. */
   updatedBy?: string;
   updatedAt?: string;
