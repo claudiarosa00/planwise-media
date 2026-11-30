@@ -99,7 +99,6 @@ export default function Reports() {
             </div>
             <div className="small" style={{ marginTop: 14, color: 'var(--ink-2)', display: 'grid', gap: 4 }}>
               <span><b>Meios:</b> {[...new Set(lines.map((l) => l.media))].join(', ') || '—'}</span>
-              <span><b>Suportes:</b> {[...new Set(lines.map((l) => l.platform))].join(', ') || '—'}</span>
             </div>
           </div>
           <div className="exec-stats">
