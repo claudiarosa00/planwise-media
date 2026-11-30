@@ -27,7 +27,7 @@ npm run check          # testes do motor de cálculo, namings e exportação Exc
 **Construtor da campanha** (4 passos)
 1. *Dados gerais*: cliente, marca, nome, código, datas, budget, objetivo, funil, temas, racional, URL de destino e notas (segmentações, audiências e canais escolhem-se dentro de cada meio). Ao lado fica o resumo do plano (investimento face ao budget, impressões, cliques, views, leads/conversões, mix Branding/Performance). Mostra o padrão do naming da campanha: os campos já definidos aparecem a negrito e os que cada inserção preenche aparecem como marcadores.
 2. *Inserções / formatos*: tabela das inserções já adicionadas no topo, flowchart sob pedido e, por baixo, o formulário completo da inserção selecionada (estratégia, segmentação, criatividades, custos, métricas com Manual/Auto) e os namings gerados para essa inserção. Há também uma vista em grelha para edição rápida.
-3. *Namings*: toda a estrutura Campaign › Ad Group › Ad em árvore ou tabela, com validação, edição individual e exportação.
+3. *Namings*: toda a estrutura Campaign › Ad Group › Ad em árvore ou tabela, com validação e exportação. Os namings não se editam à mão (ver abaixo).
 4. *Resumo & exportação*: vista executiva, flowchart e exportação Excel / JSON / ficheiros de troca.
 
 Branding ou Performance escolhe-se em cada inserção; a campanha mostra o mix que resulta das suas inserções.
@@ -145,7 +145,7 @@ As métricas mostradas dependem do tipo de compra, do formato (vídeo) e do tipo
 
 **Namings.** Uma Campaign agrupa as linhas cujos campos de nível campanha dão o mesmo
 resultado; cada segmento de uma linha gera um Ad Group; cada criatividade × versão gera um Ad.
-As edições manuais ficam guardadas pelo ID estável do nó, por isso sobrevivem a alterações do plano.
+Os namings são sempre gerados: não há edição manual, para evitar erros humanos e garantir que todos os nomes seguem a mesma estrutura. Para mudar um nome altera-se a origem: os campos da campanha ou da inserção, as abreviaturas ou as regras de naming (Settings). Edições manuais guardadas por versões anteriores são descartadas ao abrir.
 
 **Integrações.** A UI só conhece o modelo canónico. Cada sistema externo tem um adaptador
 (`integrations/adapters.ts`) que converte de/para o seu formato. Nesta fase existem ficheiros de
@@ -161,7 +161,7 @@ CSV); Yumi (TV/Rádio) fica previsto como importação. Passar de ficheiros a AP
   VTR, CVR, CPM, CPC, CPV, CPL e CPA, subtotais por meio com `SUBTOTAL(9,…)`, total geral, filtros
   automáticos e painéis fixos.
 - **Flowchart**: calendário semanal de ativação.
-- **Namings**: Campaign / Ad Group / Ad com origem (gerado/editado) e validação.
+- **Namings**: Campaign / Ad Group / Ad e namings offline, todos gerados pelas regras, com validação.
 
 ## Qualidade: acessibilidade e responsividade
 
@@ -171,7 +171,7 @@ CSV); Yumi (TV/Rádio) fica previsto como importação. Passar de ficheiros a AP
   - Todos os botões de ícone e campos têm nome acessível.
   - Linhas de tabela clicáveis e cabeçalhos ordenáveis funcionam por teclado (Tab + Enter), com foco visível.
 - **Responsividade:** sem scroll horizontal da página a 1440, 1024 e 390 px. No telemóvel há um seletor de cliente na barra superior, e o planeador de TV/Rádio reorganiza o cabeçalho, os KPIs e o rodapé.
-- **Dados:** o estado persiste ao recarregar (IndexedDB). O backup JSON inclui clientes, campanhas, inserções, negociações, audiências, equipa, settings e namings editados, e a importação recusa ficheiros não reconhecidos ou inconsistentes.
+- **Dados:** o estado persiste ao recarregar (IndexedDB). O backup JSON inclui clientes, campanhas, inserções, negociações, audiências, equipa e settings, e a importação recusa ficheiros não reconhecidos ou inconsistentes.
 
 ## Limitações desta versão
 

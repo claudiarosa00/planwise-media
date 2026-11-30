@@ -27,7 +27,6 @@ interface State {
   campaigns: Campaign[];
   lines: PlanLine[];
   settings: Settings;
-  overrides: Record<string, string>; // naming node id -> manual name
   activeClientId: string;
   activeCampaignId: string;
   filters: Filters;
@@ -65,10 +64,8 @@ interface State {
   duplicateLine: (id: string) => string;
   deleteLines: (ids: string[]) => void;
 
-  setOverride: (nodeId: string, name: string | undefined) => void;
-  clearOverrides: (campaignId?: string) => void;
   setSettings: (s: Settings) => void;
-  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings' | 'overrides'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users'>>) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users'>>) => void;
   resetDemo: () => void;
 }
 
@@ -93,7 +90,6 @@ function initialData() {
     negotiations: seedNegotiations(p.clients.map((c) => c.id)),
     clients: p.clients, campaigns: p.campaigns, lines: p.lines,
     settings: { ...structuredClone(defaultSettings), abbreviations },
-    overrides: {} as Record<string, string>,
     activeClientId: p.clients[0].id, activeCampaignId: 'cmp_vela5g',
   };
 }
@@ -260,24 +256,12 @@ export const useStore = create<State>()(
       },
       deleteLines: (ids) => set((s) => ({ lines: s.lines.filter((l) => !ids.includes(l.id)) })),
 
-      setOverride: (nodeId, name) => set((s) => {
-        const overrides = { ...s.overrides };
-        if (name === undefined || name === '') delete overrides[nodeId];
-        else overrides[nodeId] = name;
-        return { overrides };
-      }),
-      clearOverrides: (campaignId) => set((s) => {
-        if (!campaignId) return { overrides: {} };
-        const lineIds = new Set(s.lines.filter((l) => l.campaignId === campaignId).map((l) => l.id));
-        const keep = Object.fromEntries(Object.entries(s.overrides).filter(([k]) => !(k.startsWith(`c:${campaignId}:`) || [...lineIds].some((id) => k.includes(`:${id}:`)))));
-        return { overrides: keep };
-      }),
       setSettings: (settings) => set({ settings }),
       importState: (d) => set((s) => {
         const n = ensureNumbers({ clients: d.clients ?? s.clients, campaigns: d.campaigns });
         const clients = n.clients;
         return {
-          clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings), overrides: d.overrides ?? {},
+          clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings),
           negotiations: d.negotiations ?? s.negotiations, audiences: d.audiences ?? s.audiences,
           users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
@@ -291,13 +275,14 @@ export const useStore = create<State>()(
       storage: idbStorage(),
       // data saved before numbering existed gets numbers on load
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<State>;
+        // manual naming edits from older versions are discarded: namings are always generated
+        const { overrides: _legacy, ...p } = (persisted ?? {}) as Partial<State> & { overrides?: unknown };
         const merged = ensureNumbers({ ...current, ...p } as State);
         return { ...merged, negotiations: p.negotiations?.length ? p.negotiations : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: p.users?.length ? p.users : current.users, currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,
-        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, overrides: s.overrides,
+        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings,
         activeClientId: s.activeClientId, activeCampaignId: s.activeCampaignId,
       }) as unknown as State,
     },

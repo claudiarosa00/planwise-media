@@ -95,7 +95,7 @@ export interface ExportOptions {
   media?: string[];
 }
 
-export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], settings: Settings, overrides: Record<string, string>, opts: ExportOptions = {}) {
+export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], settings: Settings, opts: ExportOptions = {}) {
   const lines = opts.media?.length ? allLines.filter((l) => opts.media!.includes(l.media)) : allLines;
   const wb = new ExcelJS.Workbook();
   wb.creator = settings.agency;
@@ -107,7 +107,7 @@ export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], se
   const detail = buildDetail(wb, campaign, lines);
   buildSummary(summary, campaign, lines, detail);
   // one detailed sheet per medium, each with that medium's own metrics
-  const tree = buildNamingTree(campaign, lines, settings, overrides);
+  const tree = buildNamingTree(campaign, lines, settings);
   const nodeById = new Map(tree.nodes.map((n) => [n.id, n]));
   const offlineName = (l: PlanLine) => { const n = nodeById.get(`o:${l.id}`); return n ? finalName(n) : ''; };
   for (const m of MEDIA_ORDER) {
@@ -115,14 +115,14 @@ export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], se
     if (ls.length) buildMediaSheet(wb, campaign, m, ls, m === 'Digital' ? undefined : offlineName);
   }
   buildFlowchart(wb, campaign, lines);
-  if (lines.length) buildNamings(wb, campaign, lines, settings, overrides);
+  if (lines.length) buildNamings(wb, campaign, lines, settings);
   // enforce the workbook font on every cell, keeping size/colour/weight
   wb.eachSheet((ws) => ws.eachRow({ includeEmpty: false }, (row) => row.eachCell({ includeEmpty: true }, (cell) => { cell.font = { ...(cell.font ?? {}), name: FONT }; })));
   return wb;
 }
 
-export async function workbookBytes(campaign: Campaign, lines: PlanLine[], settings: Settings, overrides: Record<string, string>, opts: ExportOptions = {}) {
-  const wb = await buildWorkbook(campaign, lines, settings, overrides, opts);
+export async function workbookBytes(campaign: Campaign, lines: PlanLine[], settings: Settings, opts: ExportOptions = {}) {
+  const wb = await buildWorkbook(campaign, lines, settings, opts);
   const buf = await wb.xlsx.writeBuffer();
   return new Uint8Array(buf as ArrayBuffer);
 }
@@ -669,15 +669,15 @@ const minDate = (ls: PlanLine[]) => ls.reduce((m, l) => (l.start < m ? l.start :
 const maxDate = (ls: PlanLine[]) => ls.reduce((m, l) => (l.end > m ? l.end : m), '0000-01-01');
 function mondayUTC(d: Date) { const day = (d.getUTCDay() + 6) % 7; return new Date(d.getTime() - day * 86400000); }
 
-function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[], settings: Settings, overrides: Record<string, string>) {
+function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[], settings: Settings) {
   const ws = wb.addWorksheet(lines.some((l) => l.media === 'Digital') ? 'Namings & UTMs' : 'Namings', { views: [{ state: 'frozen', ySplit: 4, xSplit: 3, showGridLines: false }], properties: { tabColor: { argb: 'FF7A5AF8' } } });
-  ws.columns = [{ width: 52 }, { width: 44 }, { width: 40 }, { width: 18 }, { width: 16 }, { width: 14 }, ...UTM_PARAMS.map(() => ({ width: 22 })), { width: 70 }, { width: 10 }, { width: 36 }];
+  ws.columns = [{ width: 52 }, { width: 44 }, { width: 40 }, { width: 18 }, { width: 16 }, { width: 14 }, ...UTM_PARAMS.map(() => ({ width: 22 })), { width: 70 }, { width: 36 }];
   title(ws, campaign, 'Nomenclaturas e UTMs para implementação', 8);
-  const tree = buildNamingTree(campaign, lines, settings, overrides);
+  const tree = buildNamingTree(campaign, lines, settings);
   const issuesBy = new Map<string, string[]>();
   tree.issues.forEach((i) => issuesBy.set(i.nodeId, [...(issuesBy.get(i.nodeId) ?? []), i.message]));
   const utmBy = new Map(buildUtms(campaign, lines, tree, settings).map((u) => [u.adId, u]));
-  const heads = [LEVEL_LABELS.campaign, LEVEL_LABELS.adgroup, LEVEL_LABELS.ad, 'Plataforma', 'Formato', 'Tema', ...UTM_PARAMS, 'URL final com UTMs', 'Origem', 'Validação'];
+  const heads = [LEVEL_LABELS.campaign, LEVEL_LABELS.adgroup, LEVEL_LABELS.ad, 'Plataforma', 'Formato', 'Tema', ...UTM_PARAMS, 'URL final com UTMs', 'Validação'];
   heads.forEach((h, i) => {
     const c = ws.getCell(4, i + 1);
     c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: C.white } }; c.fill = fill(C.strat);
@@ -691,7 +691,7 @@ function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[
         const u = utmBy.get(a.id);
         if (u) msgs.push(...u.issues);
         const vals = [finalName(c), finalName(g), finalName(a), line?.platform ?? '', line?.format ?? '', u?.theme ?? '', ...UTM_PARAMS.map((p) => u?.params[p] ?? ''), u?.url ?? '',
-          c.override || g.override || a.override ? 'Editado' : 'Gerado', msgs.length ? [...new Set(msgs)].join(' · ') : 'OK'];
+          msgs.length ? [...new Set(msgs)].join(' · ') : 'OK'];
         vals.forEach((v, i) => {
           const cell = ws.getCell(r, i + 1);
           cell.value = v;
@@ -707,7 +707,7 @@ function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[
   // Offline media: insertion (order) names and their pieces
   if (tree.byLevel.offline.length) {
     r += 2;
-    const oh = [LEVEL_LABELS.offline, LEVEL_LABELS.offlinePiece, 'Meio', 'Suporte', 'Formato', 'Duração', 'Origem', 'Validação'];
+    const oh = [LEVEL_LABELS.offline, LEVEL_LABELS.offlinePiece, 'Meio', 'Suporte', 'Formato', 'Duração', 'Validação'];
     oh.forEach((h, i) => { const c = ws.getCell(r, i + 1); c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: C.white } }; c.fill = fill('FFB54708'); });
     r++;
     for (const o of tree.byLevel.offline) {
@@ -716,7 +716,7 @@ function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[
       for (const p of kids.length ? kids : [undefined]) {
         const msgs = [...(issuesBy.get(o.id) ?? []), ...(p ? issuesBy.get(p.id) ?? [] : [])];
         const vals = [finalName(o), p ? finalName(p) : '', line?.media ?? '', line?.platform ?? '', line?.format ?? '', line?.duration ? `${line.duration}s` : '',
-          o.override || p?.override ? 'Editado' : 'Gerado', msgs.length ? [...new Set(msgs)].join(' · ') : 'OK'];
+          msgs.length ? [...new Set(msgs)].join(' · ') : 'OK'];
         vals.forEach((v, i) => { const cell = ws.getCell(r, i + 1); cell.value = v; cell.font = { name: FONT, size: 9, color: { argb: i === vals.length - 1 && msgs.length ? 'FFB42318' : C.ink } }; cell.border = { bottom: thin }; });
         r++;
       }

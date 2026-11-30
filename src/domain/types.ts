@@ -216,12 +216,11 @@ export interface NamingTemplate {
 }
 
 export interface NamingNode {
-  id: string; // stable id, used to keep manual overrides
+  id: string; // stable id
   level: NamingLevel;
   parentId?: string;
   lineIds: string[];
   generated: string;
-  override?: string;
   context: Partial<Record<NamingField, string>>;
 }
 

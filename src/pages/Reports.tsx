@@ -54,12 +54,11 @@ export default function Reports() {
   const campaigns = useStore((s) => s.campaigns);
   const allLines = useStore((s) => s.lines);
   const settings = useStore((s) => s.settings);
-  const overrides = useStore((s) => s.overrides);
   const clients = useStore((s) => s.clients);
   const negotiations = useStore((s) => s.negotiations);
   const audiences = useStore((s) => s.audiences);
   const users = useStore((s) => s.users);
-  const state = { campaigns, lines: allLines, settings, overrides, clients, negotiations, audiences, users };
+  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users };
   const importState = useStore((s) => s.importState);
   const notify = useStore((s) => s.notify);
   const [importErr, setImportErr] = useState('');
@@ -136,7 +135,7 @@ export default function Reports() {
               </div>
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
                 <div className="row"><FileJson size={18} color="var(--accent)" /><b>Plano completo (JSON)</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
-                <span className="small muted">Backup completo: clientes, campanhas, inserções, negociações, audiências, equipa, settings e namings editados. Pode ser reimportado aqui.</span>
+                <span className="small muted">Backup completo: clientes, campanhas, inserções, negociações, audiências, equipa, settings e regras. Pode ser reimportado aqui.</span>
                 <div className="row">
                   <button className="btn sm" onClick={async () => say(await saveFile('plano_completo.json', exportPlanJSON(state), 'application/json'), 'Plano')}>Exportar</button>
                   <button className="btn sm" onClick={() => fileRef.current?.click()}><Upload size={13} />Importar</button>
@@ -154,7 +153,7 @@ export default function Reports() {
                   <div className="row"><FileText size={18} color="var(--ink-3)" /><b>{a.name}</b><span className="pill neutral" style={{ marginLeft: 'auto' }}>Integração futura</span></div>
                   <span className="small muted">{a.description}</span>
                   {a.toPayload
-                    ? <button className="btn sm" style={{ justifySelf: 'start' }} onClick={async () => { const p = a.toPayload!({ campaign, lines, settings: state.settings, overrides: state.overrides }); say(await saveFile(p.filename, p.content, p.mime), a.name); }}>Pré-visualizar ficheiro de troca</button>
+                    ? <button className="btn sm" style={{ justifySelf: 'start' }} onClick={async () => { const p = a.toPayload!({ campaign, lines, settings: state.settings }); say(await saveFile(p.filename, p.content, p.mime), a.name); }}>Pré-visualizar ficheiro de troca</button>
                     : <span className="small muted">Importação {a.direction === 'import' ? 'de ficheiro' : ''} prevista para a fase 2.</span>}
                 </div>
               ))}

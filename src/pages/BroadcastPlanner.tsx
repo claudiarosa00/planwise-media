@@ -735,7 +735,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
           </>
         ) : (
           <>
-            <span className="small muted">{step === 'ranking' ? 'Escolha os breaks na tabela ou no mapa; depois abra o calendário (ou insira já N spots por dia nos dias escolhidos).' : step === 'calendar' ? 'Escreva o nº de spots em cada célula para o spot em edição (↑/↓ soma ou tira 1).' : 'Resumo de custos e métricas do plano.'} CPR = líquido ÷ GRP (com bónus) · CPM = líquido por mil contactos.</span>
+            {step !== 'summary' && <span className="small muted">{step === 'ranking' ? 'Escolha os breaks na tabela ou no mapa; depois abra o calendário (ou insira já N spots por dia nos dias escolhidos).' : 'Escreva o nº de spots em cada célula para o spot em edição (↑/↓ soma ou tira 1).'}</span>}
             <div className="row" style={{ marginLeft: 'auto' }}>
               <button className="btn" onClick={onClose}>Cancelar</button>
               <button className="btn primary" onClick={apply}><Check size={14} />Aplicar ao plano ({byStation.filter((x) => x.s.spots).length} {media === 'TV' ? 'canais' : 'rádios'})</button>

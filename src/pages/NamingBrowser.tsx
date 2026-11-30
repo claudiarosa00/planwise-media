@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, ClipboardCopy, Pencil, RotateCcw, Search } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, ChevronRight, ClipboardCopy, Search } from 'lucide-react';
 import { useStore } from '../store/store';
 import { buildNamingTree, finalName, type NamingTree } from '../engine/naming';
 import type { Campaign, NamingNode } from '../domain/types';
@@ -12,11 +12,10 @@ type Issue = { severity: string; message: string };
 export function useCampaignTree(campaign: Campaign | undefined) {
   const lines = useStore((s) => s.lines);
   const settings = useStore((s) => s.settings);
-  const overrides = useStore((s) => s.overrides);
   return useMemo(() => {
     if (!campaign) return null;
-    return buildNamingTree(campaign, lines.filter((l) => l.campaignId === campaign.id), settings, overrides);
-  }, [campaign, lines, settings, overrides]);
+    return buildNamingTree(campaign, lines.filter((l) => l.campaignId === campaign.id), settings);
+  }, [campaign, lines, settings]);
 }
 
 export function issuesByNode(tree: NamingTree) {
@@ -25,25 +24,18 @@ export function issuesByNode(tree: NamingTree) {
   return m;
 }
 
-function NodeRow({ node, issues, editing, onEdit, onSave, onReset, meta }: {
-  node: NamingNode; issues: Issue[]; editing: boolean; onEdit: () => void; onSave: (v: string) => void; onReset: () => void; meta?: string;
-}) {
-  const [text, setText] = useState(finalName(node));
+/** One generated name. Namings are read-only: they always come from the naming rules. */
+function NodeRow({ node, issues, meta }: { node: NamingNode; issues: Issue[]; meta?: string }) {
   const notify = useStore((s) => s.notify);
   const sev = issues.some((i) => i.severity === 'error') ? 'error' : issues.length ? 'warning' : null;
   return (
     <div className="tree-node">
       <span className={'lvl ' + node.level}>{({ campaign: 'CMP', adgroup: 'ADG', ad: 'AD', offline: 'OFF', offlinePiece: 'PEÇA' } as Record<string, string>)[node.level]}</span>
-      {editing
-        ? <input autoFocus value={text} aria-label="Editar naming" onChange={(e) => setText(e.target.value)} onBlur={() => onSave(text)}
-            onKeyDown={(e) => { if (e.key === 'Enter') onSave(text); if (e.key === 'Escape') onSave(finalName(node)); }} />
-        : <span className={'name' + (node.override ? ' edited' : '')} title={finalName(node)} onDoubleClick={() => { setText(finalName(node)); onEdit(); }}>{finalName(node) || <em className="muted">(vazio)</em>}</span>}
+      <span className="name" title={finalName(node)}>{finalName(node) || <em className="muted">(vazio)</em>}</span>
       {sev && <span className={'issue-ico ' + sev} title={issues.map((i) => i.message).join('\n')}>{sev === 'error' ? <AlertCircle size={14} /> : <AlertTriangle size={14} />}</span>}
       {meta && <span className="small muted" style={{ fontFamily: 'var(--f-body)', flex: 'none' }}>{meta}</span>}
       <span className="tools">
-        <button className="btn icon ghost" style={{ width: 24, height: 24 }} title="Editar" aria-label="Editar naming" onClick={() => { setText(finalName(node)); onEdit(); }}><Pencil size={12} /></button>
         <button className="btn icon ghost" style={{ width: 24, height: 24 }} title="Copiar" aria-label="Copiar naming" onClick={async () => { if (await copyText(finalName(node))) notify('Naming copiado'); }}><ClipboardCopy size={12} /></button>
-        {node.override && <button className="btn icon ghost" style={{ width: 24, height: 24 }} title="Repor gerado" aria-label="Repor naming gerado" onClick={onReset}><RotateCcw size={12} /></button>}
       </span>
     </div>
   );
@@ -54,9 +46,7 @@ function NodeRow({ node, issues, editing, onEdit, onSave, onReset, meta }: {
  * (its platform campaign, its ad groups and ads).
  */
 export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }: { tree: NamingTree; lineId?: string; maxHeight?: number; toolbar?: boolean }) {
-  const setOverride = useStore((s) => s.setOverride);
   const lines = useStore((s) => s.lines);
-  const [editing, setEditing] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [onlyIssues, setOnlyIssues] = useState(false);
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -78,7 +68,6 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
   const matches = (n: NamingNode): boolean => selfMatch(n) || kidsOf(n).some(matches);
   const roots = [...tree.byLevel.campaign, ...tree.byLevel.offline].filter(inScope);
 
-  const save = (n: NamingNode, v: string) => { setOverride(n.id, v === n.generated ? undefined : v); setEditing(null); };
   const renderNode = (n: NamingNode): JSX.Element | null => {
     if (!matches(n)) return null;
     const kids = kidsOf(n);
@@ -93,8 +82,7 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
                 <ChevronRight size={13} style={{ transform: isCol ? 'none' : 'rotate(90deg)', transition: 'transform .12s' }} /></button>
             : <span style={{ width: 20, flex: 'none' }} />}
           <div style={{ flex: 1, minWidth: 0 }}>
-            <NodeRow node={n} issues={issues.get(n.id) ?? []} editing={editing === n.id} onEdit={() => setEditing(n.id)} meta={meta}
-              onSave={(v) => save(n, v)} onReset={() => setOverride(n.id, undefined)} />
+            <NodeRow node={n} issues={issues.get(n.id) ?? []} meta={meta} />
           </div>
         </div>
         {kids.length > 0 && !isCol && <div className="tree-children">{kids.map(renderNode)}</div>}
@@ -106,7 +94,6 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
   const offRows = roots.filter((r) => r.level === 'offline').flatMap((o) => { const k = kidsOf(o); return k.length ? k.map((p) => ({ o, p: p as NamingNode | undefined })) : [{ o, p: undefined as NamingNode | undefined }]; })
     .filter(({ o, p }) => (!q || [o, p].some((n) => n && finalName(n).toLowerCase().includes(q.toLowerCase()))) && (!onlyIssues || [o, p].some((n) => n && issues.has(n.id))));
   const visibleFlat = flat.filter(({ c, g, a }) => (!q || [c, g, a].some((n) => finalName(n).toLowerCase().includes(q.toLowerCase()))) && (!onlyIssues || [c, g, a].some((n) => issues.has(n.id))));
-  const cellStyle = (n: NamingNode) => ({ color: n.override ? 'var(--warn)' : undefined });
 
   return (
     <div className="stack" style={{ gap: 10 }}>
@@ -166,9 +153,9 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
                   return (
                     <tr key={a.id}>
                       {!lineId && <td className="muted" style={{ fontFamily: 'var(--f-body)' }}>{lineLabel(a.lineIds[0])}</td>}
-                      <td className="mono" style={cellStyle(c)}>{finalName(c)}</td>
-                      <td className="mono" style={cellStyle(g)}>{finalName(g)}</td>
-                      <td className="mono" style={cellStyle(a)}>{finalName(a)}</td>
+                      <td className="mono">{finalName(c)}</td>
+                      <td className="mono">{finalName(g)}</td>
+                      <td className="mono">{finalName(a)}</td>
                       <td>{bad ? <span className="issue-ico error"><AlertCircle size={14} /></span> : <span style={{ color: 'var(--good)', display: 'grid' }}><CheckCircle2 size={14} /></span>}</td>
                     </tr>
                   );
@@ -182,8 +169,8 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
                     return (
                       <tr key={p?.id ?? o.id}>
                         {!lineId && <td className="muted" style={{ fontFamily: 'var(--f-body)' }}>{lineLabel(o.lineIds[0])}</td>}
-                        <td className="mono" style={cellStyle(o)}>{finalName(o)}</td>
-                        <td className="mono" style={p ? cellStyle(p) : undefined}>{p ? finalName(p) : <span className="muted">sem peças</span>}</td>
+                        <td className="mono">{finalName(o)}</td>
+                        <td className="mono">{p ? finalName(p) : <span className="muted">sem peças</span>}</td>
                         <td>{bad ? <span className="issue-ico error"><AlertCircle size={14} /></span> : <span style={{ color: 'var(--good)', display: 'grid' }}><CheckCircle2 size={14} /></span>}</td>
                       </tr>
                     );
@@ -192,7 +179,7 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
               )}
             </div>
           )}
-      <p className="small muted" style={{ margin: 0 }}>Duplo clique (ou lápis) para editar um naming. As edições ficam a laranja e mantêm-se quando o plano muda.</p>
+      <p className="small muted" style={{ margin: 0 }}>Os namings são sempre gerados pelas regras e não se editam à mão, para que sigam todos a mesma estrutura. Para mudar um nome, altere os campos da campanha ou da inserção (ou as regras em Settings › Regras de naming).</p>
     </div>
   );
 }

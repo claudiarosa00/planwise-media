@@ -1,4 +1,4 @@
-import { ClipboardCopy, Download, RotateCcw, Settings2 } from 'lucide-react';
+import { ClipboardCopy, Download, Settings2 } from 'lucide-react';
 import { useStore } from '../store/store';
 import { finalName, toTSV, type NamingTree } from '../engine/naming';
 import { copyText, saveFile } from '../export/download';
@@ -8,13 +8,10 @@ import type { Campaign, PlanLine } from '../domain/types';
 
 export default function CampaignNamings({ campaign, lines, tree }: { campaign: Campaign; lines: PlanLine[]; tree: NamingTree }) {
   const settings = useStore((s) => s.settings);
-  const overrides = useStore((s) => s.overrides);
-  const clear = useStore((s) => s.clearOverrides);
   const notify = useStore((s) => s.notify);
   const go = useStore((s) => s.go);
   const errors = new Set(tree.issues.filter((i) => i.severity === 'error').map((i) => i.nodeId)).size;
   const warnings = new Set(tree.issues.filter((i) => i.severity === 'warning').map((i) => i.nodeId)).size;
-  const edited = tree.nodes.filter((n) => n.override).length;
   const d2020 = ADAPTERS.find((a) => a.id === 'digital2020')!;
   const rows = toTSV(tree).split('\n').length - 1;
 
@@ -34,7 +31,7 @@ export default function CampaignNamings({ campaign, lines, tree }: { campaign: C
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 10 }}>
               <div><div className="small muted">Erros</div><div style={{ font: '800 19px var(--f-display)', color: errors ? 'var(--bad)' : 'var(--ink)' }}>{errors}</div></div>
               <div><div className="small muted">Alertas</div><div style={{ font: '800 19px var(--f-display)', color: warnings ? 'var(--warn)' : 'var(--ink)' }}>{warnings}</div></div>
-              <div><div className="small muted">Editados</div><div style={{ font: '800 19px var(--f-display)' }}>{edited}</div></div>
+              <div><div className="small muted">Namings</div><div style={{ font: '800 19px var(--f-display)' }}>{tree.nodes.length}</div></div>
             </div>
             {tree.issues.length > 0 && (
               <div className="stack" style={{ gap: 6, maxHeight: 260, overflow: 'auto' }}>
@@ -46,7 +43,7 @@ export default function CampaignNamings({ campaign, lines, tree }: { campaign: C
                 ))}
               </div>
             )}
-            {edited > 0 && <button className="btn sm" style={{ justifySelf: 'start' }} onClick={() => clear(campaign.id)}><RotateCcw size={13} />Repor edições desta campanha</button>}
+            <span className="small muted">Os namings não se editam à mão: são sempre gerados pelas regras (Settings › Regras de naming). Para corrigir um nome, altere os campos da campanha ou da inserção.</span>
           </div>
         </div>
         <div className="card">
@@ -54,7 +51,7 @@ export default function CampaignNamings({ campaign, lines, tree }: { campaign: C
           <div className="card-b stack" style={{ gap: 8 }}>
             <button className="btn" onClick={async () => notify((await copyText(toTSV(tree))) ? `${rows} linhas copiadas para colar no Excel` : 'Não foi possível copiar. Use a exportação.')}><ClipboardCopy size={14} />Copiar tabela de namings (digital e offline)</button>
             <button className="btn" onClick={async () => {
-              const p = d2020.toPayload!({ campaign, lines, settings, overrides });
+              const p = d2020.toPayload!({ campaign, lines, settings });
               const r = await saveFile(p.filename, p.content, p.mime);
               notify(r === 'saved' ? 'Estrutura exportada' : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
             }}><Download size={14} />Estrutura para Digital2020 (JSON)</button>

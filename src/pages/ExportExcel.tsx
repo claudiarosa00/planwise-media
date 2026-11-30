@@ -10,7 +10,6 @@ import type { Campaign, PlanLine } from '../domain/types';
 /** Excel export with a choice of media: the whole plan or any combination of media. */
 export default function ExportExcel({ campaign, lines, small = false }: { campaign: Campaign; lines: PlanLine[]; small?: boolean }) {
   const settings = useStore((s) => s.settings);
-  const overrides = useStore((s) => s.overrides);
   const notify = useStore((s) => s.notify);
   const present = ALL_MEDIA.filter((m) => lines.some((l) => l.media === m));
   const [open, setOpen] = useState(false);
@@ -26,7 +25,7 @@ export default function ExportExcel({ campaign, lines, small = false }: { campai
     setBusy(true);
     try {
       const { workbookBytes } = await import('../export/excel');
-      const bytes = await workbookBytes(campaign, lines, settings, overrides, { media: all ? undefined : sel });
+      const bytes = await workbookBytes(campaign, lines, settings, { media: all ? undefined : sel });
       const suffix = all ? 'Plano_Total' : sel.join('_').normalize('NFD').replace(/[̀-ͯ]/g, '');
       const r = await saveFile(`${campaign.number ?? ''}_${campaign.code}_${suffix}_${new Date().toISOString().slice(0, 10)}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
       notify(r === 'saved' ? `Excel exportado (${all ? 'plano total' : sel.join(', ')})` : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');

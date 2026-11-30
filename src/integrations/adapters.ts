@@ -23,7 +23,6 @@ export interface ExportContext {
   campaign: Campaign;
   lines: PlanLine[];
   settings: Settings;
-  overrides: Record<string, string>;
 }
 
 const csv = (rows: (string | number)[][]) =>
@@ -37,8 +36,8 @@ export const ADAPTERS: IntegrationAdapter[] = [
   {
     id: 'digital2020', name: 'Digital2020', direction: 'export', status: 'planned',
     description: 'Envio da estrutura Campaign › Ad Group › Ad com namings, substituindo a clonagem manual de campanhas.',
-    toPayload: ({ campaign, lines, settings, overrides }) => {
-      const tree = buildNamingTree(campaign, lines, settings, overrides);
+    toPayload: ({ campaign, lines, settings }) => {
+      const tree = buildNamingTree(campaign, lines, settings);
       const utm = new Map(buildUtms(campaign, lines, tree, settings).map((u) => [u.adId, u]));
       const payload = {
         schema: 'digital2020.naming.v0',
@@ -75,7 +74,7 @@ export const ADAPTERS: IntegrationAdapter[] = [
 ];
 
 export interface PlanBackup {
-  campaigns: Campaign[]; lines: PlanLine[]; settings: Settings; overrides: Record<string, string>;
+  campaigns: Campaign[]; lines: PlanLine[]; settings: Settings;
   clients?: Client[]; negotiations?: Negotiation[]; audiences?: Audience[]; users?: User[];
 }
 
@@ -91,7 +90,7 @@ export function parsePlanJSON(text: string) {
   }
   const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : undefined);
   const backup: PlanBackup = {
-    campaigns: d.campaigns as Campaign[], lines: d.lines as PlanLine[], settings: d.settings as Settings, overrides: (d.overrides ?? {}) as Record<string, string>,
+    campaigns: d.campaigns as Campaign[], lines: d.lines as PlanLine[], settings: d.settings as Settings,
     clients: arr<Client>(d.clients), negotiations: arr<Negotiation>(d.negotiations), audiences: arr<Audience>(d.audiences), users: arr<User>(d.users),
   };
   const lineless = backup.lines.filter((l) => !backup.campaigns.some((c) => c.id === l.campaignId)).length;

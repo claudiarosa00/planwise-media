@@ -244,7 +244,6 @@ td.cell-editing { box-shadow: inset 0 0 0 2px var(--accent); background: var(--s
 .lvl.adgroup { background: var(--accent-soft); color: var(--accent); }
 .lvl.ad { background: var(--surface-3); color: var(--ink-2); }
 .tree-node .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
-.tree-node .name.edited { color: var(--warn); }
 .tree-node input { flex: 1; font: inherit; height: 26px; border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px; background: var(--surface); min-width: 0; }
 .tree-node .tools { display: flex; gap: 2px; opacity: 0; }
 .tree-node:hover .tools, .tree-node:focus-within .tools { opacity: 1; }

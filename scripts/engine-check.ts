@@ -38,13 +38,13 @@ for (const l of sampleLines) {
 ok(sampleLines.every((l) => solve(l).warnings.every((x) => x.severity !== 'error')), 'sample lines have no errors');
 
 const c = sampleCampaigns[0];
-const tree = buildNamingTree(c, sampleLines.filter((l) => l.campaignId === c.id), defaultSettings, {});
+const tree = buildNamingTree(c, sampleLines.filter((l) => l.campaignId === c.id), defaultSettings);
 console.log('     namings', tree.byLevel.campaign.length, tree.byLevel.adgroup.length, tree.byLevel.ad.length, 'issues', tree.issues.length);
 console.log(toTSV(tree).split('\n').slice(0, 6).join('\n'));
 tree.issues.slice(0, 5).forEach((i) => console.log('     issue', i.severity, i.message));
 ok(tree.byLevel.ad.length >= tree.byLevel.adgroup.length && tree.byLevel.adgroup.length >= tree.byLevel.campaign.length, 'one-to-many hierarchy');
 
-const bytes = await workbookBytes(c, sampleLines.filter((l) => l.campaignId === c.id), defaultSettings, {});
+const bytes = await workbookBytes(c, sampleLines.filter((l) => l.campaignId === c.id), defaultSettings);
 writeFileSync(process.argv[2] ?? 'sample-export.xlsx', bytes);
 ok(bytes.length > 5000, `excel written (${bytes.length} bytes)`);
 if (fails) { console.log(fails, 'failure(s)'); process.exit(1); }

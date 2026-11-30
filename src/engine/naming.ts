@@ -99,7 +99,6 @@ export function buildNamingTree(
   campaign: Campaign,
   lines: PlanLine[],
   settings: Settings,
-  overrides: Record<string, string>,
 ): NamingTree {
   const { templates, abbreviations: dict } = settings;
   const nodes: NamingNode[] = [];
@@ -114,7 +113,7 @@ export function buildNamingTree(
     const cKey = `c:${campaign.id}:${cr.name}`;
     let cNode = campaignNodes.get(cKey);
     if (!cNode) {
-      cNode = { id: cKey, level: 'campaign', lineIds: [], generated: cr.name, context: ctx, override: overrides[cKey] };
+      cNode = { id: cKey, level: 'campaign', lineIds: [], generated: cr.name, context: ctx };
       campaignNodes.set(cKey, cNode);
       nodes.push(cNode);
       missingByNode.set(cKey, cr.missing);
@@ -126,7 +125,7 @@ export function buildNamingTree(
       const gctx = { ...ctx, segment: seg };
       const gr = render(templates.adgroup, gctx, dict);
       const gId = `g:${l.id}:${seg}`;
-      const gNode: NamingNode = { id: gId, level: 'adgroup', parentId: cNode.id, lineIds: [l.id], generated: gr.name, context: gctx, override: overrides[gId] };
+      const gNode: NamingNode = { id: gId, level: 'adgroup', parentId: cNode.id, lineIds: [l.id], generated: gr.name, context: gctx };
       nodes.push(gNode);
       missingByNode.set(gId, gr.missing);
 
@@ -139,7 +138,7 @@ export function buildNamingTree(
           const actx = { ...gctx, creative: cr2, version: `V${v}`, theme: th };
           const ar = render(templates.ad, actx, dict);
           const aId = `a:${l.id}:${seg}:${cr2}:${v}` + (themes.length > 1 ? `:${th}` : '');
-          nodes.push({ id: aId, level: 'ad', parentId: gId, lineIds: [l.id], generated: ar.name, context: actx, override: overrides[aId] });
+          nodes.push({ id: aId, level: 'ad', parentId: gId, lineIds: [l.id], generated: ar.name, context: actx });
           missingByNode.set(aId, ar.missing);
           }
         }
@@ -153,14 +152,14 @@ export function buildNamingTree(
     const ctx = baseContext(campaign, l);
     const r = render(templates.offline, ctx, dict);
     const oId = `o:${l.id}`;
-    nodes.push({ id: oId, level: 'offline', lineIds: [l.id], generated: r.name, context: ctx, override: overrides[oId] });
+    nodes.push({ id: oId, level: 'offline', lineIds: [l.id], generated: r.name, context: ctx });
     missingByNode.set(oId, r.missing);
     for (const cr of l.creatives) {
       for (let v = 1; v <= Math.max(1, l.versions); v++) {
         const pctx = { ...ctx, creative: cr, version: `V${v}` };
         const pr = render(templates.offlinePiece, pctx, dict);
         const pId = `op:${l.id}:${cr}:${v}`;
-        nodes.push({ id: pId, level: 'offlinePiece', parentId: oId, lineIds: [l.id], generated: pr.name, context: pctx, override: overrides[pId] });
+        nodes.push({ id: pId, level: 'offlinePiece', parentId: oId, lineIds: [l.id], generated: pr.name, context: pctx });
         missingByNode.set(pId, pr.missing);
       }
     }
@@ -178,17 +177,11 @@ export function buildNamingTree(
     const t = templates[n.level];
     const name = finalName(n);
     const missing = missingByNode.get(n.id) ?? [];
-    if (!n.override && missing.length) {
+    if (missing.length) {
       issues.push({ nodeId: n.id, severity: 'error', message: `Campos em falta: ${missing.map((m) => FIELD_LABELS[m]).join(', ')}` });
     }
     if (!name.trim()) issues.push({ nodeId: n.id, severity: 'error', message: 'Naming vazio.' });
     if (name.length > t.maxLength) issues.push({ nodeId: n.id, severity: 'warning', message: `Excede ${t.maxLength} caracteres (${name.length}).` });
-    if (n.override && /[^A-Za-z0-9_\-+.&|]/.test(n.override)) {
-      issues.push({ nodeId: n.id, severity: 'warning', message: 'Edição manual contém espaços, acentos ou caracteres especiais.' });
-    }
-    if (n.override && t.separator && n.override.split(t.separator).length !== n.generated.split(t.separator).length) {
-      issues.push({ nodeId: n.id, severity: 'warning', message: 'Edição manual não segue a estrutura do template (nº de blocos diferente).' });
-    }
   }
   // Duplicates: a name must be unique among its siblings (same parent). Campaign names are
   // global siblings. The same ad name under different ad groups is normal and not flagged.
@@ -207,7 +200,8 @@ export function buildNamingTree(
   return { nodes, byLevel, children, issues };
 }
 
-export const finalName = (n: NamingNode) => n.override ?? n.generated;
+/** Namings are always generated from the rules: there is no manual editing, so every name follows the template. */
+export const finalName = (n: NamingNode) => n.generated;
 
 /** Tab-separated export (Campaign / Ad Group / Ad per row) for pasting into spreadsheets or bulk upload sheets. */
 export function toTSV(tree: NamingTree): string {
