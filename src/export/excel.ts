@@ -2,7 +2,7 @@ import { mediaFlow } from '../domain/media';
 import ExcelJS from 'exceljs';
 import type { Audience, Campaign, PlanLine, Settings } from '../domain/types';
 import { segmentDescription } from '../domain/segmentation';
-import { campaignReport, ratios, RKEYS, type RKey } from '../domain/reporting';
+import { breakdown, campaignReport, dimensionsFor, MEDIA_KPIS, ratios, RKEYS, type RKey } from '../domain/reporting';
 import { aggregate } from '../engine/calc';
 import { campaignMix } from '../domain/mix';
 import { buildNamingTree, finalName, LEVEL_LABELS } from '../engine/naming';
@@ -665,6 +665,43 @@ export async function reportWorkbookBytes(campaign: Campaign, lines: PlanLine[],
       r++;
     }
     ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: Math.max(6, r - 1), column: 10 + ks.length * 2 } };
+  }
+
+  // 4 · Detail of each medium by every dimension (format, theme, segment, creative, spot, daypart…)
+  for (const m of rep.byMedia) {
+    const col = MEDIA_TAB[m.media] ?? C.accent;
+    const ks = (MEDIA_KPIS[m.media] ?? []).filter((k) => m.planned[k] > 0);
+    const ws = wb.addWorksheet(`Detalhe ${m.media}`, { views: [{ showGridLines: false }], properties: { tabColor: { argb: col } } });
+    ws.columns = [{ width: 34 }, { width: 10 }, { width: 14 }, { width: 14 }, { width: 14 }, { width: 11 }, ...ks.flatMap(() => [{ width: 13 }, { width: 13 }])];
+    title(ws, campaign, `Reporting · detalhe de ${m.media}`, 6 + ks.length * 2);
+    let r = 5;
+    for (const dim of dimensionsFor(m.media)) {
+      const rows = breakdown(m.lines, dim);
+      if (rows.length < 1) continue;
+      const span = 6 + ks.length * 2;
+      ws.mergeCells(r, 1, r, span);
+      const h = ws.getCell(r, 1);
+      h.value = `POR ${dim.label.toUpperCase()}${dim.allocated ? '  ·  real repartido pelo peso no plano' : ''}`;
+      h.font = { name: FONT, bold: true, size: 10, color: { argb: col } };
+      for (let i = 1; i <= span; i++) { ws.getCell(r, i).fill = fill(tint(col)); ws.getCell(r, i).border = { bottom: { style: 'medium', color: { argb: col } } }; }
+      r++;
+      headRow(ws, r, [dim.label, 'Inserções', 'Planeado', 'Esperado à data', 'Real', 'Execução', ...ks.flatMap((k) => [`${RKEYS.find((x) => x.k === k)!.label} plan.`, `${RKEYS.find((x) => x.k === k)!.label} real`])], col);
+      ws.getRow(r).height = 28;
+      r++;
+      const first = r;
+      for (const row of rows) {
+        const vals: ExcelJS.CellValue[] = [row.value, row.lines, row.planned.spend, row.expected.spend, row.real.spend, { formula: `IFERROR(E${r}/C${r},"")` } as ExcelJS.CellFormulaValue, ...ks.flatMap((k) => [row.planned[k], row.real[k]])];
+        vals.forEach((v, i) => {
+          const c = ws.getCell(r, i + 1); c.value = v; c.border = { bottom: thin }; c.font = { name: FONT, size: 10, bold: i === 0 || i === 4 };
+          if (i >= 2 && i <= 4) c.numFmt = EUR; else if (i === 5) c.numFmt = '0.0%'; else if (i > 5) c.numFmt = ks[Math.floor((i - 6) / 2)] === 'grp' ? DEC : INT;
+        });
+        r++;
+      }
+      const tot: ExcelJS.CellValue[] = ['Total', null, { formula: `SUM(C${first}:C${r - 1})` } as ExcelJS.CellFormulaValue, { formula: `SUM(D${first}:D${r - 1})` } as ExcelJS.CellFormulaValue, { formula: `SUM(E${first}:E${r - 1})` } as ExcelJS.CellFormulaValue, { formula: `IFERROR(E${r}/C${r},"")` } as ExcelJS.CellFormulaValue,
+        ...ks.flatMap((_, j) => [6 + j * 2 + 1, 6 + j * 2 + 2].map((cc) => ({ formula: `SUM(${colLetter(cc)}${first}:${colLetter(cc)}${r - 1})` } as ExcelJS.CellFormulaValue)))];
+      tot.forEach((v, i) => { const c = ws.getCell(r, i + 1); c.value = v; c.font = { name: FONT, size: 10, bold: true }; c.fill = fill(C.total); if (i >= 2 && i <= 4) c.numFmt = EUR; else if (i === 5) c.numFmt = '0.0%'; else if (i > 5) c.numFmt = ks[Math.floor((i - 6) / 2)] === 'grp' ? DEC : INT; });
+      r += 3;
+    }
   }
 
   wb.eachSheet((ws) => { ws.views = (ws.views?.length ? ws.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 }; });

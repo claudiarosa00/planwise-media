@@ -1,6 +1,7 @@
 import type { PlanLine } from './types';
 import { ALL_MEDIA } from './media';
 import { pacing, type Pacing } from './billing';
+import { breaksFor, durationIndex, ratingOf } from './audiences';
 
 /**
  * Campaign reporting: planned (estimated in the plan) vs. real (delivered, entered in the
@@ -80,3 +81,83 @@ export function campaignReport(lines: PlanLine[], day: string) {
 
 /** Delivery of real vs. a reference (planned or expected to date), as a share. */
 export const delivery = (real: number, ref: number) => (ref ? real / ref : undefined);
+
+// ---------- detail by dimension (format, theme, spot, daypart…) ----------
+
+
+export interface Dimension {
+  key: string;
+  label: string;
+  /** Below insertion level: real figures are split by the weight in the plan. */
+  allocated?: boolean;
+  /** Values of a line in this dimension, with their weight (summing to 1). */
+  of: (l: PlanLine) => { k: string; w: number }[];
+}
+
+const one = (k: string | undefined) => [{ k: k || '—', w: 1 }];
+const even = (ks: string[]) => (ks.length ? ks.map((k) => ({ k, w: 1 / ks.length })) : one('—'));
+
+/** GRP weights of a TV/radio line by spot (copy) or by daypart, from its break plan. */
+function breakWeights(l: PlanLine, by: 'copy' | 'daypart') {
+  const plan = l.breakPlan;
+  if (!plan) return one(by === 'copy' ? l.format : l.placement);
+  const cat = new Map(breaksFor(l.platform, l.media).map((b) => [b.id, b]));
+  const m = new Map<string, number>();
+  let tot = 0;
+  for (const [key, n] of Object.entries(plan.spots)) {
+    if (!n) continue;
+    const [id, date, copyId] = key.split('|');
+    const b = cat.get(id);
+    if (!b) continue;
+    const copy = plan.copies?.find((c) => c.id === copyId);
+    const w = ratingOf(b, plan.target, date) * n * durationIndex(copy?.duration ?? l.duration ?? 30);
+    const k = by === 'copy' ? (copy ? `${copy.name} · ${copy.duration}"` : l.format) : b.daypart;
+    m.set(k, (m.get(k) ?? 0) + w); tot += w;
+  }
+  return tot ? [...m].map(([k, w]) => ({ k, w: w / tot })) : one(l.format);
+}
+
+export function dimensionsFor(media: string): Dimension[] {
+  const themes = (l: PlanLine) => even(l.themes?.length ? l.themes : l.theme ? [l.theme] : []);
+  if (media === 'Digital') return [
+    { key: 'platform', label: 'Plataforma', of: (l) => one(l.platform) },
+    { key: 'format', label: 'Formato', of: (l) => one(`${l.format} · ${l.platform}`) },
+    { key: 'channel', label: 'Canal', of: (l) => one(l.channel) },
+    { key: 'theme', label: 'Tema', allocated: true, of: themes },
+    { key: 'segment', label: 'Segmentação', allocated: true, of: (l) => even(l.segments) },
+    { key: 'creative', label: 'Criatividade', allocated: true, of: (l) => even(l.creatives) },
+    { key: 'funnel', label: 'Fase do funil', of: (l) => one(l.funnel) },
+    { key: 'type', label: 'Branding / Performance', of: (l) => one(l.campaignType) },
+    { key: 'buy', label: 'Tipo de compra', of: (l) => one(l.buyType) },
+  ];
+  if (media === 'TV' || media === 'Rádio') return [
+    { key: 'platform', label: media === 'TV' ? 'Canal' : 'Estação', of: (l) => one(l.platform) },
+    { key: 'copy', label: 'Spot', allocated: true, of: (l) => breakWeights(l, 'copy') },
+    { key: 'daypart', label: 'Faixa horária', allocated: true, of: (l) => breakWeights(l, 'daypart') },
+    { key: 'supplier', label: 'Grupo', of: (l) => one(l.supplier) },
+    { key: 'theme', label: 'Tema', allocated: true, of: themes },
+  ];
+  return [
+    { key: 'platform', label: 'Suporte', of: (l) => one(l.platform) },
+    { key: 'format', label: 'Formato', of: (l) => one(l.format) },
+    { key: 'placement', label: media === 'Exterior' ? 'Local / circuito' : media === 'Imprensa' ? 'Secção / posição' : 'Sessão / posição', of: (l) => one(l.placement) },
+    { key: 'creative', label: 'Criatividade', allocated: true, of: (l) => even(l.creatives) },
+    { key: 'theme', label: 'Tema', allocated: true, of: themes },
+  ];
+}
+
+export interface BreakdownRow { value: string; lines: number; planned: Figures; real: Figures; expected: Figures }
+
+/** Planned, expected and real figures of a medium split by one dimension. */
+export function breakdown(lines: LineReport[], dim: Dimension): BreakdownRow[] {
+  const m = new Map<string, BreakdownRow>();
+  for (const r of lines) {
+    for (const { k, w } of dim.of(r.line)) {
+      const row = m.get(k) ?? { value: k, lines: 0, planned: zero(), real: zero(), expected: zero() };
+      row.lines++;
+      for (const key of Object.keys(row.planned) as RKey[]) { row.planned[key] += r.planned[key] * w; row.real[key] += r.real[key] * w; row.expected[key] += r.expected[key] * w; }
+      m.set(k, row);
+    }
+  }
+  return [...m.values()].sort((a, b) => b.planned.spend - a.planned.spend);
+}

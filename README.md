@@ -134,9 +134,22 @@ No passo Resumo & exportação há três exportações:
   - Indicadores principais com o real, o planeado e o esperado à data.
   - Investimento por meio (planeado, esperado e real), custos unitários planeados vs reais (CPM, CTR, CPC, CPL, CPA, CPP) e execução por meio com alertas de ritmo.
   - Tabela para introduzir os valores reais de cada inserção; alerta abaixo de 90% ou acima de 110% do ritmo.
-  - Exporta para Excel (resumo, por meio, por inserção) e PowerPoint para enviar ao cliente.
+  - Detalhe por meio: cada meio pode ver-se por suporte, formato, canal, tema, segmentação, criatividade, fase do funil, Branding/Performance e tipo de compra (Digital); por canal/estação, spot, faixa horária, grupo e tema (TV e Rádio); por suporte, formato, local/posição, criatividade e tema (restantes). Abaixo do nível da inserção (tema, segmentação, criatividade, spot, faixa horária) o real é repartido pelo peso de cada valor no plano (no caso dos spots e faixas, pelo GRP do plano de breaks).
+  - Exporta para Excel (resumo, por meio, por inserção e uma folha de detalhe por meio) e PowerPoint (resumo, cada meio e diapositivos de detalhe com gráficos) para enviar ao cliente.
 - **Cores por meio:** cada meio tem uma cor fixa (Digital azul, TV laranja, Rádio roxo, Imprensa verde, Exterior âmbar, Cinema rosa), usada nos gráficos, flowcharts, separadores, Excel e PowerPoint.
 - **Big numbers por meio:** cada separador de meio das inserções mostra os números essenciais desse meio no topo.
+
+## Gestão de campanhas (tarefas)
+
+O menu lateral tem "Gestão de campanhas", ao estilo Jira / ClickUp / Asana.
+- **Tarefas:** cada tarefa tem chave (ex.: `GVL-12`), campanha, estado (A fazer, Em curso, Em revisão, Concluído), prioridade, tipo (Briefing, Planeamento, Aprovação, Negociação, Criatividades, Implementação, Otimização, Reporting, Faturação), meio, responsável, início, prazo, checklist e comentários.
+- **Vistas:**
+  - Quadro Kanban com arrastar e largar (no teclado: Alt + setas).
+  - Lista com mudança rápida de estado.
+  - Cronograma semanal com a linha de hoje e as tarefas atrasadas assinaladas.
+- **Filtros e indicadores:** filtros por campanha, responsável, prioridade, "só as minhas" e pesquisa; indicadores de tarefas em aberto, atrasadas, a vencer em 7 dias e concluídas.
+- **Fluxo-tipo:** "Gerar fluxo-tipo" cria as tarefas habituais de uma campanha (briefing, plano, aprovação, reservas por meio, criatividades, implementação digital, arranque, otimização, reportings e faturação), com prazos relativos às datas da campanha e responsáveis atribuídos pela função de cada pessoa.
+- **Na campanha:** o cabeçalho de cada campanha tem o botão "Tarefas", que abre as tarefas dessa campanha.
 
 ## Perfis de acesso
 
@@ -151,7 +164,7 @@ Qualquer pessoa pode editar qualquer meio. O utilizador ativo escolhe-se no fund
 
 ## Dados de exemplo
 
-Os dados de exemplo são 3 clientes fictícios (Grupo Vela, Nortiva Seguros, Fresko Alimentar) com 7 campanhas, todas com Digital, TV, Rádio, Imprensa, Exterior e, em várias, Cinema. O estado fica guardado no IndexedDB do browser, com gravação diferida. Em produção, isto passa para uma API com paginação e filtros do lado do servidor; a UI já trabalha por cliente e por campanha.
+Os dados de exemplo são 3 clientes fictícios (Grupo Vela, Nortiva Seguros, Fresko Alimentar) com 7 campanhas (a "Vela Empresas Natal 2026", a decorrer, é uma campanha grande com vários spots, temas, formatos e suportes em todos os meios), todas com Digital, TV, Rádio, Imprensa, Exterior e, em várias, Cinema. O estado fica guardado no IndexedDB do browser, com gravação diferida. Em produção, isto passa para uma API com paginação e filtros do lado do servidor; a UI já trabalha por cliente e por campanha.
 
 ## Arquitetura
 

@@ -83,11 +83,14 @@ const THEMES = ['Tecnologia', 'Lifestyle', 'Desporto', 'Atualidade', 'Entretenim
 interface CampaignSpec {
   clientId: string; brand: string; name: string; code: string; objective: string; funnel: FunnelStage[]; budget: number;
   start: string; end: string; status: CampaignStatus; tv: string[]; radio: string[]; press: string; outdoor: string; cinema: boolean; digital: number; perf: boolean;
+  /** Several spots per channel, two themes per format and extra press/outdoor insertions. */
+  big?: boolean;
 }
 
 const SPECS: CampaignSpec[] = [
-  { clientId: 'cli_vela', brand: 'Vela Empresas', name: 'Vela Empresas Natal 2026', code: 'NAT26', objective: 'Notoriedade', funnel: ['Awareness', 'Consideration'], budget: 260000,
-    start: '2026-11-16', end: '2026-12-31', status: 'Em curso', tv: ['SIC', 'RTP1'], radio: ['TSF'], press: 'JN', outdoor: 'Rede Mupis Porto', cinema: false, digital: 4, perf: false },
+  // a large campaign running now: every medium, several spots, themes and formats (used to demo reporting)
+  { clientId: 'cli_vela', brand: 'Vela Empresas', name: 'Vela Empresas Natal 2026', code: 'NAT26', objective: 'Notoriedade', funnel: ['Awareness', 'Consideration', 'Conversion'], budget: 720000,
+    start: '2026-11-16', end: '2026-12-31', status: 'Em curso', tv: ['SIC', 'TVI', 'RTP1'], radio: ['TSF', 'RFM', 'Rádio Comercial'], press: 'JN', outdoor: 'Rede Mupis Porto', cinema: true, digital: 10, perf: true, big: true },
   { clientId: 'cli_nortiva', brand: 'Nortiva Auto', name: 'Seguro Auto Primavera 2027', code: 'AUTO27', objective: 'Geração de leads', funnel: ['Awareness', 'Consideration', 'Conversion'], budget: 380000,
     start: '2027-03-15', end: '2027-05-15', status: 'Aprovada', tv: ['TVI', 'SIC', 'CNN Portugal'], radio: ['Rádio Comercial', 'RFM'], press: 'Expresso', outdoor: 'Abrigos Nacional', cinema: true, digital: 5, perf: true },
   { clientId: 'cli_nortiva', brand: 'Nortiva Saúde', name: 'Nortiva Saúde Institucional 2026', code: 'SAUDE26', objective: 'Notoriedade', funnel: ['Awareness'], budget: 210000,
@@ -101,7 +104,7 @@ const SPECS: CampaignSpec[] = [
 const SUPPLIER: Record<string, string> = {
   SIC: 'Impresa', 'SIC Notícias': 'Impresa', TVI: 'Media Capital', 'CNN Portugal': 'Media Capital', RTP1: 'RTP', RFM: 'Grupo Renascença', Renascença: 'Grupo Renascença', 'Mega Hits': 'Grupo Renascença',
   'Rádio Comercial': 'Media Capital', 'Antena 1': 'RTP', TSF: 'Global Media', JN: 'Global Media', DN: 'Global Media', Expresso: 'Impresa', 'Rede Mupis Lisboa': 'JCDecaux', 'Rede Mupis Porto': 'JCDecaux',
-  'Abrigos Nacional': 'JCDecaux', 'Outdoors Nacional': 'Dreammedia',
+  'Abrigos Nacional': 'JCDecaux', 'Outdoors Nacional': 'Dreammedia', 'Rede DOOH Lisboa/Porto': 'Dreammedia',
 };
 
 export function generatePortfolio() {
@@ -120,8 +123,9 @@ export function generatePortfolio() {
       const v = a.v(r);
       const gross = Math.round(share(0.3 / sp.digital) / (1 - (v.discountPct ?? 0) / 100) / 100) * 100;
       out.push(mk(id, { media: a.media, channel: a.channel, supplier: a.supplier, platform: a.platform, format: a.format, funnel: a.funnel, objective: a.objective,
-        buyType: a.buyType as BuyType, campaignType: a.campaignType ?? 'Branding', theme: THEMES[(i + k) % THEMES.length], segments: [SEGMENTS[(i + k) % SEGMENTS.length]],
-        audienceType: a.audienceType, creatives: a.creatives, start: sp.start, end: sp.end, v: { ...v, gross } }));
+        buyType: a.buyType as BuyType, campaignType: a.campaignType ?? 'Branding', theme: THEMES[(i + k) % THEMES.length], segments: sp.big ? [SEGMENTS[(i + k) % SEGMENTS.length], SEGMENTS[(i + k + 4) % SEGMENTS.length]] : [SEGMENTS[(i + k) % SEGMENTS.length]],
+        audienceType: a.audienceType, creatives: sp.big ? [...a.creatives, ...a.creatives.map((c) => `${c}-Oferta`)] : a.creatives, start: sp.start, end: sp.end, v: { ...v, gross },
+        ...(sp.big ? { themes: [THEMES[(i + k) % THEMES.length], THEMES[(i + k + 3) % THEMES.length]] } : {}) }));
     }
     // TV and radio: one insertion per channel, planned by breaks
     const broadcast = (media: 'TV' | 'Rádio', stations: string[], pct: number) => stations.forEach((st, k) => {
@@ -131,14 +135,23 @@ export function generatePortfolio() {
         funnel: 'Awareness', objective: sp.objective, buyType: media === 'TV' ? 'CPP' : 'Por inserção', theme: THEMES[(i + k) % THEMES.length], segments: [], audienceType: 'Broad',
         creatives: [`Spot${dur}s`], start: sp.start, end: sp.end, v: media === 'TV' ? { gross: 100000, discountPct: disc, cpp: 300, reachPct: 50 } : { discountPct: disc, insertions: 100, unitPrice: 150 } });
       const net = share(pct / stations.length) * (k === 0 ? 1.2 : 0.8);
-      out.push(withBreakPlan(base, { ...suggestBreakPlan(base, 'A25-54', net, disc), bonusPct: media === 'TV' ? 8 : 12 }, disc));
+      const plan = { ...suggestBreakPlan(base, 'A25-54', net, disc), bonusPct: media === 'TV' ? 8 : 12 };
+      if (sp.big) {
+        // three spots of the campaign rotating over the breaks
+        const copies = media === 'TV'
+          ? [{ id: 's1', name: 'Natal Empresas · Hero', duration: 30 }, { id: 's2', name: 'Oferta 5G Empresas', duration: 20 }, { id: 's3', name: 'Lembrete fim de ano', duration: 10 }]
+          : [{ id: 's1', name: 'Natal Empresas · Rádio', duration: 30 }, { id: 's2', name: 'Oferta Fibra Empresas', duration: 20 }, { id: 's3', name: 'Lembrete fim de ano', duration: 15 }];
+        plan.spots = Object.fromEntries(Object.entries(plan.spots).map(([key, n], j) => [`${key}|${copies[j % 5 < 3 ? 0 : j % 5 === 3 ? 1 : 2].id}`, n]));
+        Object.assign(plan, { copies });
+      }
+      out.push(withBreakPlan(base, plan, disc));
     });
     broadcast('TV', sp.tv, 0.38);
     broadcast('Rádio', sp.radio, 0.1);
     // press, outdoor, cinema
     const offline = (media: string, platform: string, format: string, unitPrice: number, disc: number, pct: number, creatives: string[]) => {
       const net = share(pct);
-      out.push(mk(id, { media, channel: media === 'Imprensa' ? 'Diários' : media === 'Exterior' ? (platform.startsWith('Outdoors') ? 'Grandes formatos' : 'Mupis') : 'Pré-sessão',
+      out.push(mk(id, { media, channel: media === 'Imprensa' ? 'Diários' : media === 'Exterior' ? (platform.startsWith('Outdoors') ? 'Grandes formatos' : platform.includes('DOOH') ? 'DOOH' : 'Mupis') : 'Pré-sessão',
         supplier: media === 'Cinema' ? 'NOS Audiovisuais' : SUPPLIER[platform], platform, format, funnel: 'Awareness', objective: sp.objective, buyType: 'Por inserção',
         theme: THEMES[i % THEMES.length], segments: [], audienceType: 'Broad', creatives, start: sp.start, end: sp.end,
         v: { discountPct: disc, unitPrice, insertions: Math.max(1, Math.round(net / (unitPrice * (1 - disc / 100) || 1) * (1 - disc / 100))) } }));
@@ -146,6 +159,11 @@ export function generatePortfolio() {
     offline('Imprensa', sp.press, 'Página inteira', 6800, 40, 0.06, ['Anuncio-Pagina']);
     offline('Exterior', sp.outdoor, sp.outdoor.startsWith('Outdoors') ? 'Outdoor 8x3' : 'Mupi 120x176', sp.outdoor.startsWith('Outdoors') ? 450 : 85, 35, 0.1, ['Cartaz-1']);
     if (sp.cinema) offline('Cinema', 'NOS Cinemas', 'Spot cinema 30s', 7500, 30, 0.04, ['Cinema30s']);
+    if (sp.big) {
+      offline('Imprensa', 'Expresso', 'Meia página', 4200, 40, 0.03, ['Anuncio-Meia-Pagina']);
+      offline('Exterior', 'Rede DOOH Lisboa/Porto', 'DOOH Spot 10s', 95, 25, 0.05, ['DOOH10s', 'DOOH10s-Oferta']);
+      offline('Exterior', 'Abrigos Nacional', 'Abrigo 120x176', 70, 35, 0.04, ['Cartaz-Natal']);
+    }
     const platforms = [...new Set(out.map((l) => l.platform))];
     campaigns.push({
       id, number: 0, clientId: client.id, client: client.name, brand: sp.brand, name: sp.name, code: sp.code, year: Number(sp.start.slice(0, 4)),

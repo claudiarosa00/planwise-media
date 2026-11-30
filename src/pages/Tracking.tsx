@@ -4,7 +4,7 @@ import { FileSpreadsheet, Loader2, Presentation } from 'lucide-react';
 import { useStore } from '../store/store';
 import { today, type Pacing } from '../domain/billing';
 import { mediaColor } from '../domain/media';
-import { campaignReport, delivery, MEDIA_KPIS, RKEYS, ratios, type Figures, type RKey } from '../domain/reporting';
+import { breakdown, campaignReport, delivery, dimensionsFor, MEDIA_KPIS, RKEYS, ratios, type Figures, type RKey } from '../domain/reporting';
 import { saveFile } from '../export/download';
 import { compact, compactEur, eur, fmt, parseNum, shortDate } from '../ui/format';
 import type { Campaign, LineActuals, PlanLine } from '../domain/types';
@@ -162,6 +162,8 @@ export default function Tracking({ campaign, lines }: { campaign: Campaign; line
         </div>
       </div>
 
+      <MediaDetail rep={rep} />
+
       <div className="card">
         <div className="card-h"><h2>Valores reais por inserção</h2><span className="sub">relatórios das plataformas, Yumi e certificados dos fornecedores</span></div>
         <div className="card-b stack" style={{ gap: 10 }}>
@@ -205,6 +207,68 @@ function LineTable({ lines, kpis, onSet }: { lines: ReturnType<typeof campaignRe
           </tr>
         ))}</tbody>
       </table>
+    </div>
+  );
+}
+
+/** Detail of one medium by a dimension: vehicle, format, theme, segment, creative, spot, daypart… */
+function MediaDetail({ rep }: { rep: ReturnType<typeof campaignReport> }) {
+  const [media, setMedia] = useState(rep.byMedia[0]?.media ?? 'Digital');
+  const [dimKey, setDimKey] = useState('');
+  const mr = rep.byMedia.find((m) => m.media === media) ?? rep.byMedia[0];
+  if (!mr) return null;
+  const dims = dimensionsFor(mr.media);
+  const dim = dims.find((d) => d.key === dimKey) ?? dims[0];
+  const rows = breakdown(mr.lines, dim);
+  const kpis = (MEDIA_KPIS[mr.media] ?? []).filter((k) => mr.planned[k] > 0);
+  const col = mediaColor(mr.media);
+  const bc = mr.media === 'TV' || mr.media === 'Rádio';
+  const chart = rows.slice(0, 10).map((r) => ({ name: r.value.length > 28 ? r.value.slice(0, 27) + '…' : r.value, Planeado: Math.round(r.planned.spend), Real: Math.round(r.real.spend) }));
+  const unit = (f: Figures) => { const r = ratios(f); return mr.media === 'Digital' ? `CPM ${fmt(r.cpm, 'money')} · CTR ${fmt(r.ctr, 'pct')}${r.cpl ? ` · CPL ${fmt(r.cpl, 'money')}` : ''}` : bc ? `CPP ${fmt(r.cpp, 'money')}` : r.cpm ? `CPM ${fmt(r.cpm, 'money')}` : ''; };
+  return (
+    <div className="card">
+      <div className="card-h"><h2>Detalhe por meio</h2><span className="sub">planeado vs real por {dim.label.toLowerCase()}</span></div>
+      <div className="card-b stack" style={{ gap: 12 }}>
+        <div className="media-tabs" role="tablist" aria-label="Meio do detalhe">
+          {rep.byMedia.map((m) => <button key={m.media} role="tab" aria-selected={m.media === mr.media} className={m.media === mr.media ? 'on' : ''} onClick={() => { setMedia(m.media); setDimKey(''); }}><i className="dot" style={{ background: mediaColor(m.media) }} />{m.media}</button>)}
+        </div>
+        <div className="row">
+          <span className="small muted">Ver por</span>
+          <div className="seg" role="group" aria-label="Dimensão">{dims.map((d) => <button key={d.key} className={d.key === dim.key ? 'on' : ''} onClick={() => setDimKey(d.key)}>{d.label}</button>)}</div>
+        </div>
+        <div className="grid">
+          <div className="span-5" style={{ height: Math.max(220, chart.length * 34 + 40) }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chart} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }} barGap={1} barCategoryGap={8}>
+                <CartesianGrid horizontal={false} />
+                <XAxis type="number" tickLine={false} axisLine={false} tickFormatter={(v) => compactEur(v)} />
+                <YAxis type="category" dataKey="name" width={150} tickLine={false} axisLine={false} tick={{ fontSize: 11 }} />
+                <Tooltip cursor={{ fill: 'var(--surface-2)' }} formatter={(v: number) => eur(v)} contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 6, fontSize: 12 }} />
+                <Bar dataKey="Planeado" fill="var(--line-strong)" radius={[0, 3, 3, 0]} isAnimationActive={false} />
+                <Bar dataKey="Real" fill={col} radius={[0, 3, 3, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="span-7" style={{ minWidth: 0 }}>
+            <div className="tbl-wrap" tabIndex={0} role="region" aria-label={`Detalhe de ${mr.media} por ${dim.label}`} style={{ boxShadow: 'none', maxHeight: 420 }}>
+              <table className="tbl">
+                <thead><tr><th>{dim.label}</th><th className="r">Planeado</th><th className="r">Real</th><th style={{ minWidth: 120 }}>Execução</th>{kpis.map((k) => <th key={k} className="r">{LABEL[k]}<div className="small muted" style={{ fontWeight: 500 }}>real / plano</div></th>)}<th>Custos reais</th></tr></thead>
+                <tbody>{rows.map((r) => (
+                  <tr key={r.value}>
+                    <td><b style={{ fontWeight: 600 }}>{r.value}</b><div className="small muted">{r.lines} {r.lines === 1 ? 'inserção' : 'inserções'}</div></td>
+                    <td className="r">{eur(r.planned.spend)}</td>
+                    <td className="r"><b>{eur(r.real.spend)}</b></td>
+                    <td><Progress real={r.real.spend} planned={r.planned.spend} expected={r.expected.spend} color={col} /><span className="small muted">{pctTxt(delivery(r.real.spend, r.planned.spend))}</span></td>
+                    {kpis.map((k) => <td key={k} className="r">{val(k, r.real[k])}<div className="small muted">{val(k, r.planned[k])}</div></td>)}
+                    <td className="small">{unit(r.real)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+            {dim.allocated && <p className="small muted" style={{ margin: '6px 0 0' }}>Os valores reais entram por inserção; por {dim.label.toLowerCase()} são repartidos pelo peso de cada uma no plano{bc && (dim.key === 'copy' || dim.key === 'daypart') ? ' (GRP de cada spot / faixa no plano de breaks)' : ''}.</p>}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

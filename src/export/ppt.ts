@@ -5,7 +5,7 @@ import { ALL_MEDIA, MEDIA_COLOR, mediaFlow, profileOf } from '../domain/media';
 import { breakTotals, combinedReach } from '../domain/audiences';
 import { segmentDescription } from '../domain/segmentation';
 import { campaignMix } from '../domain/mix';
-import { campaignReport, delivery, MEDIA_KPIS, ratios, RKEYS, type RKey } from '../domain/reporting';
+import { breakdown, campaignReport, delivery, dimensionsFor, MEDIA_KPIS, ratios, RKEYS, type RKey } from '../domain/reporting';
 
 /**
  * Client-facing PowerPoint decks (16:9), light and airy, with each medium's fixed colour:
@@ -395,6 +395,27 @@ export async function reportDeckBytes(ctx: PptContext, day: string): Promise<Uin
     }
     s.addTable(rows, { x: M + 5.25, y, w: W - 2 * M - 5.25, colW: fitCols(kk ? [1.6, 1.75, 1.05, 1.05, 0.7, 1.0, 0.95] : [1.9, 2.0, 1.15, 1.15, 0.75, 0.95], W - 2 * M - 5.25), fontFace: FONT, fontSize: 10, rowH: 0.38, border: { type: 'solid', color: C.line, pt: 0.5 }, valign: 'middle', autoPage: false });
     if (m.lines.length > 9) s.addText(`+ ${m.lines.length - 9} inserções no ficheiro Excel de reporting`, { x: M + 5.25, y: H - 0.85, w: 6, h: 0.3, fontFace: FONT, fontSize: 9, color: C.soft });
+
+    // detail slides: three dimensions per slide (format, theme, segment, creative, spot, daypart…)
+    const dims = dimensionsFor(m.media).filter((d) => d.key !== 'platform' && breakdown(m.lines, d).length > 1);
+    for (let p0 = 0; p0 < dims.length; p0 += 3) {
+      const group = dims.slice(p0, p0 + 3);
+      const sd = content(`${m.media} · detalhe`, group.map((d) => d.label).join(' · '), col);
+      const gap = 0.25, w = (W - 2 * M - gap * 2) / 3;
+      group.forEach((d, i) => {
+        const x = M + i * (w + gap), rows = breakdown(m.lines, d);
+        panel(sd, x, 1.45, w, 5.4, `Por ${d.label.toLowerCase()}`);
+        const top = rows.slice(0, 7).reverse();
+        sd.addChart(pptx.ChartType.bar, [
+          { name: 'Planeado', labels: top.map((r) => (r.value.length > 22 ? r.value.slice(0, 21) + '…' : r.value)), values: top.map((r) => Math.round(r.planned.spend)) },
+          { name: 'Real', labels: top.map((r) => (r.value.length > 22 ? r.value.slice(0, 21) + '…' : r.value)), values: top.map((r) => Math.round(r.real.spend)) },
+        ], { x: x + 0.05, y: 1.8, w: w - 0.1, h: 2.5, barDir: 'bar', barGrouping: 'clustered', chartColors: [C.grey, col], barGapWidthPct: 40, ...chartText, valAxisHidden: true, valGridLine: { style: 'none' }, catAxisLabelFontSize: 8, showLegend: false });
+        const tr: PptxGenJS.TableRow[] = [[hcell(d.label, col), hcell('Real', col, 'right'), hcell('Exec.', col, 'right')],
+          ...rows.slice(0, 6).map((r) => [cell(r.value.length > 26 ? r.value.slice(0, 25) + '…' : r.value), cell(eur(r.real.spend), 'right', true), cell(shareTxt(r.real.spend, r.planned.spend), 'right')])];
+        sd.addTable(tr, { x: x + 0.15, y: 4.4, w: w - 0.3, colW: fitCols([2.1, 1.1, 0.7], w - 0.3), fontFace: FONT, fontSize: 9, rowH: 0.3, border: { type: 'solid', color: C.line, pt: 0.5 }, valign: 'middle', autoPage: false });
+        if (d.allocated) sd.addText('real repartido pelo peso no plano', { x: x + 0.15, y: 6.55, w: w - 0.3, h: 0.25, fontFace: FONT, fontSize: 8, italic: true, color: C.soft });
+      });
+    }
   }
 
   D.closing('Próximo reporting com os dados atualizados das plataformas e dos fornecedores.');
