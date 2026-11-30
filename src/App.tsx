@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, Radar, ServerCog, Users } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
 import { hashToPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import ClientDashboard from './pages/ClientDashboard';
@@ -12,6 +12,7 @@ import Tasks from './pages/Tasks';
 import MediaSpace from './pages/MediaSpace';
 import AdOpsSpace from './pages/AdOpsSpace';
 import FinanceSpace from './pages/FinanceSpace';
+import Miner from './pages/Miner';
 import { spacesFor, type Space } from './domain/teams';
 import Billing from './pages/Billing';
 import type { Campaign } from './domain/types';
@@ -173,7 +174,7 @@ function UserSwitcher() {
   );
 }
 
-const SPACE_ICON: Record<Space, typeof BarChart3> = { clients: Users, media: Megaphone, adops: Radar, finance: Landmark, it: ServerCog };
+const SPACE_ICON: Record<Space, typeof BarChart3> = { clients: Users, media: Megaphone, adops: Radar, finance: Landmark, miner: Pickaxe, it: ServerCog };
 
 /** Team spaces: each person sees the spaces of their team (the client view is for everyone). */
 function SpaceSwitcher() {
@@ -192,12 +193,12 @@ function SpaceSwitcher() {
 function TeamNav() {
   const space = useStore((s) => s.space);
   const setSpace = useStore((s) => s.setSpace);
-  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', finance: 'Finance', it: 'IT · estrutura e acessos' }[space];
+  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', finance: 'Finance & Value', miner: 'Miner', it: 'IT · estrutura e acessos' }[space];
   return (
     <div className="team-nav">
       <div className="nav-label">{label}</div>
       <button className="nav-item active" onClick={() => setSpace(space)}><BarChart3 size={15} />{space === 'it' ? 'Estrutura, regras e equipa' : 'Visão geral'}</button>
-      <p className="small team-hint">{space === 'media' ? 'Todas as campanhas da agência, carga da equipa, as minhas tarefas e alertas.' : space === 'adops' ? 'Campanhas digitais para trafficar e validação dos valores digitais para faturação.' : space === 'finance' ? 'Faturação e pedidos de compra de todos os clientes.' : 'Clientes, regras de naming e UTM, listas, fórmulas, utilizadores e acessos.'}</p>
+      <p className="small team-hint">{space === 'media' ? 'Todas as campanhas da agência, carga da equipa, as minhas tarefas e alertas.' : space === 'adops' ? 'Campanhas digitais para trafficar e validação dos valores digitais para faturação.' : space === 'finance' ? 'Value, faturação e pedidos de compra de todos os clientes, ou de um só.' : space === 'miner' ? 'Todos os investimentos de todos os clientes, em tabela: agrupe, filtre e exporte.' : 'Clientes, regras de naming e UTM, listas, fórmulas, utilizadores e acessos.'}</p>
     </div>
   );
 }
@@ -285,6 +286,7 @@ export default function App() {
           {page === 'team-adops' && (allowed('adops') ? <AdOpsSpace /> : <NoAccess />)}
           {page === 'team-finance' && (allowed('finance') ? <FinanceSpace /> : <NoAccess />)}
           {page === 'team-it' && (allowed('it') ? <Settings /> : <NoAccess />)}
+          {page === 'miner' && (allowed('miner') ? <Miner /> : <NoAccess />)}
           {page === 'client-file' && <ClientFile />}
           {page === 'billing' && <Billing />}
           {page === 'settings' && <Settings />}

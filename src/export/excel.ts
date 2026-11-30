@@ -8,6 +8,7 @@ import { campaignMix } from '../domain/mix';
 import { buildNamingTree, finalName, LEVEL_LABELS } from '../engine/naming';
 import { breakTotals, TARGETS } from '../domain/audiences';
 import { breakRows, broadcastEval } from '../domain/broadcastEval';
+import { DIMS, group, MEASURES, measure, sum, type Group, type MinerDim, type MinerMeasure, type MinerRow } from '../domain/miner';
 import { MEDIA_COLOR, profileOf } from '../domain/media';
 import { buildUtms, UTM_PARAMS } from '../engine/utm';
 
@@ -805,6 +806,82 @@ export async function reportWorkbookBytes(campaign: Campaign, lines: PlanLine[],
 
   wb.eachSheet((ws) => { ws.views = (ws.views?.length ? ws.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 }; });
   wb.eachSheet((ws) => ws.eachRow({ includeEmpty: false }, (row) => row.eachCell({ includeEmpty: true }, (cell) => { cell.font = { ...(cell.font ?? {}), name: FONT }; })));
+  const buf = await wb.xlsx.writeBuffer();
+  return new Uint8Array(buf as ArrayBuffer);
+}
+
+// =====================================================================================
+// Miner export: the grouped view and every filtered row
+// =====================================================================================
+
+export async function minerWorkbookBytes(rows: MinerRow[], dims: MinerDim[], cols: MinerMeasure[], agency: string, filters: Partial<Record<MinerDim, string[]>>) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = agency; wb.created = new Date();
+  const fmtOf = (k: MinerMeasure) => { const m = MEASURES.find((x) => x.k === k)!; return m.kind === 'money' ? (k === 'cpm' || k === 'cpp' ? EUR2 : EUR) : m.kind === 'pct' ? '0.0' : m.kind === 'dec' ? DEC : INT; };
+  const banner = (ws: ExcelJS.Worksheet, titleText: string, span: number) => {
+    ws.mergeCells(1, 1, 1, span);
+    const t = ws.getCell(1, 1);
+    t.value = { richText: [{ text: 'MINER   ', font: { name: FONT, size: 10, bold: true, color: { argb: C.accent } } }, { text: titleText, font: { name: FONT, size: 16, bold: true, color: { argb: C.strat } } }] };
+    ws.getRow(1).height = 32;
+    for (let c = 1; c <= span; c++) { ws.getCell(1, c).fill = fill(C.banner); ws.getCell(2, c).fill = fill(C.banner); ws.getCell(3, c).fill = fill(C.accent); }
+    ws.mergeCells(2, 1, 2, span);
+    const f = Object.entries(filters).filter(([, v]) => v?.length).map(([k, v]) => `${DIMS.find((d) => d.k === k)?.label}: ${v!.join(', ')}`).join('  |  ');
+    ws.getCell(2, 1).value = `${agency}  |  extraído a ${new Date().toLocaleDateString('pt-PT')}  |  ${rows.length} linhas${f ? '  |  ' + f : ''}`;
+    ws.getCell(2, 1).font = { name: FONT, size: 9.5, color: { argb: C.bannerSoft } };
+    ws.getRow(3).height = 4;
+  };
+  const head = (ws: ExcelJS.Worksheet, r: number, hs: string[]) => hs.forEach((h, i) => { const c = ws.getCell(r, i + 1); c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: C.strat } }; c.fill = fill(C.accentSoft); c.border = { bottom: { style: 'medium', color: { argb: C.accent } } }; c.alignment = { wrapText: true, vertical: 'middle', horizontal: i < (dims.length || 1) ? 'left' : 'right' }; });
+
+  // 1 · grouped
+  if (dims.length) {
+    const ws = wb.addWorksheet('Agrupado', { views: [{ state: 'frozen', ySplit: 5, showGridLines: false }] });
+    ws.columns = [...dims.map(() => ({ width: 24 })), ...cols.map(() => ({ width: 16 }))];
+    banner(ws, `Investimentos por ${dims.map((d) => DIMS.find((x) => x.k === d)!.label.toLowerCase()).join(' › ')}`, dims.length + cols.length);
+    head(ws, 5, [...dims.map((d) => DIMS.find((x) => x.k === d)!.label), ...cols.map((c) => MEASURES.find((m) => m.k === c)!.label)]);
+    ws.getRow(5).height = 30;
+    let r = 6;
+    const write = (gs: Group[]) => {
+      for (const g of [...gs].sort((a, b) => b.agg.total - a.agg.total || b.agg.net - a.agg.net)) {
+        ws.getCell(r, g.depth + 1).value = g.label;
+        cols.forEach((c, i) => { const cell = ws.getCell(r, dims.length + 1 + i); cell.value = measure(g.agg, c) ?? null; cell.numFmt = fmtOf(c); });
+        for (let c = 1; c <= dims.length + cols.length; c++) {
+          const cell = ws.getCell(r, c);
+          cell.font = { name: FONT, size: 10, bold: g.depth === 0 || (c === g.depth + 1) };
+          if (g.depth === 0) cell.fill = fill('FFF4F6FB');
+          cell.border = { bottom: thin };
+        }
+        r++;
+        write(g.children);
+      }
+    };
+    write(group(rows, dims));
+    const t = sum(rows);
+    ws.getCell(r, 1).value = 'Total';
+    cols.forEach((c, i) => { const cell = ws.getCell(r, dims.length + 1 + i); cell.value = measure(t, c) ?? null; cell.numFmt = fmtOf(c); });
+    for (let c = 1; c <= dims.length + cols.length; c++) { const cell = ws.getCell(r, c); cell.font = { name: FONT, size: 10, bold: true }; cell.fill = fill(C.total); cell.border = { top: { style: 'medium', color: { argb: C.ink } } }; }
+  }
+
+  // 2 · every row (flat, ready for pivot tables)
+  {
+    const ws = wb.addWorksheet('Dados', { views: [{ state: 'frozen', ySplit: 5, xSplit: 3, showGridLines: false }] });
+    const ms: (keyof MinerRow)[] = ['gross', 'net', 'tech', 'fee', 'total', 'real', 'impressions', 'clicks', 'views', 'leads', 'grp', 'insertions'];
+    const msLabel: Record<string, string> = { gross: 'Valor de tabela', net: 'Investimento negociado', tech: 'Custos técnicos', fee: 'Fee da agência', total: 'Total', real: 'Executado (real)', impressions: 'Impressões', clicks: 'Cliques', views: 'Views', leads: 'Leads', grp: 'GRP', insertions: 'Inserções / spots' };
+    const dimCols: (keyof MinerRow)[] = ['year', 'month', 'clientNo', 'client', 'brand', 'campaignNo', 'campaign', 'campaignStatus', 'media', 'channel', 'supplier', 'vehicle', 'format', 'funnel', 'type', 'buyType', 'kind'];
+    const dimLabel: Record<string, string> = { clientNo: 'Nº cliente', campaignNo: 'Nº campanha', ...Object.fromEntries(DIMS.map((d) => [d.k, d.label])) };
+    ws.columns = [...dimCols.map((k) => ({ width: k === 'campaign' || k === 'client' || k === 'vehicle' || k === 'format' ? 24 : 12 })), ...ms.map(() => ({ width: 15 }))];
+    banner(ws, 'Todos os investimentos', dimCols.length + ms.length);
+    const savedDims = dims; dims = [] as MinerDim[];
+    head(ws, 5, [...dimCols.map((k) => dimLabel[k] ?? String(k)), ...ms.map((k) => msLabel[k])]);
+    dims = savedDims;
+    ws.getRow(5).height = 30;
+    rows.forEach((row, i) => {
+      const r = 6 + i;
+      dimCols.forEach((k, j) => { const c = ws.getCell(r, j + 1); c.value = k === 'year' || k === 'clientNo' || k === 'campaignNo' ? Number(row[k]) || null : (row[k] as string); c.font = { name: FONT, size: 9.5 }; });
+      ms.forEach((k, j) => { const c = ws.getCell(r, dimCols.length + j + 1); c.value = Math.round((row[k] as number) * 100) / 100; c.numFmt = k === 'grp' ? DEC : ['impressions', 'clicks', 'views', 'leads', 'insertions'].includes(k) ? INT : EUR; c.font = { name: FONT, size: 9.5 }; });
+    });
+    ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: Math.max(6, 5 + rows.length), column: dimCols.length + ms.length } };
+  }
+  wb.eachSheet((ws) => { ws.views = (ws.views?.length ? ws.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; });
   const buf = await wb.xlsx.writeBuffer();
   return new Uint8Array(buf as ArrayBuffer);
 }

@@ -15,11 +15,11 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'miner' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -268,7 +268,7 @@ export const useStore = create<State>()(
         return created.length;
       },
       setSpace: (space) => {
-        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'finance' ? 'team-finance' : space === 'it' ? 'team-it' : 'client-dashboard';
+        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'it' ? 'team-it' : 'client-dashboard';
         set({ space, page }); setHash(page);
       },
       upsertPO: (po) => set((s) => ({ pos: s.pos.some((x) => x.id === po.id) ? s.pos.map((x) => (x.id === po.id ? po : x)) : [...s.pos, po] })),

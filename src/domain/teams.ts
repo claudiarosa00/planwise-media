@@ -2,13 +2,14 @@ import type { Campaign, Client, PlanLine, POStatus, PurchaseOrder, Team, Traffic
 
 /** Teams, spaces and what each team can do. */
 
-export type Space = 'clients' | 'media' | 'adops' | 'finance' | 'it';
+export type Space = 'clients' | 'media' | 'adops' | 'finance' | 'miner' | 'it';
 
 export const SPACES: { id: Space; label: string; teams: Team[] }[] = [
   { id: 'clients', label: 'Clientes', teams: ['Media', 'AdOps', 'Finance', 'IT', 'Direção'] },
   { id: 'media', label: 'Media', teams: ['Media', 'Direção', 'IT'] },
   { id: 'adops', label: 'Programmatic & AdOps', teams: ['AdOps', 'Media', 'Direção', 'IT'] },
-  { id: 'finance', label: 'Finance', teams: ['Finance', 'Direção', 'IT'] },
+  { id: 'finance', label: 'Finance & Value', teams: ['Finance', 'Direção', 'IT'] },
+  { id: 'miner', label: 'Miner', teams: ['Media', 'AdOps', 'Finance', 'Direção', 'IT'] },
   { id: 'it', label: 'IT', teams: ['IT', 'Direção'] },
 ];
 
