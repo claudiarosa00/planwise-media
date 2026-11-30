@@ -113,7 +113,28 @@ Cada anúncio (criatividade × versão × tema) gera os parâmetros utm_source, 
 
 ## Exportação
 
-Pode exportar o plano total ou só os meios que escolher. O livro inclui o resumo executivo, uma folha detalhada por meio com as métricas desse meio (TV e Rádio com o detalhe spot a spot), o flowchart e, quando há Digital, a folha "Namings & UTMs".
+No passo Resumo & exportação há três exportações:
+- **Excel:** o plano total ou só os meios escolhidos. Inclui o resumo executivo, uma folha detalhada por meio (TV e Rádio com o detalhe spot a spot; Digital com a descrição das segmentações em linguagem clara), o flowchart por meio e, quando há Digital, a folha "Namings & UTMs".
+- **JSON:** backup completo, que pode ser reimportado (só pela equipa de IT).
+- **PowerPoint:** apresentação para o cliente (16:9) com capa, objetivos e racional, o plano em números, a distribuição por meio, o calendário de ativação, um diapositivo por meio e as audiências digitais explicadas.
+
+## Plataforma 360º
+
+- **Ficha de cliente** (menu lateral):
+  - Dados de faturação (denominação social, NIF, morada, email, prazo de pagamento, PO), contactos e account responsável.
+  - Estrutura de fees: comissão sobre media por meio, fee sobre custos técnicos, fee mensal fixo e fee por campanha, com validade.
+  - Reporting planeado / executado / faturado, por campanha e por mês.
+  - É gerida por accounts, financeiro e direção; os outros perfis veem-na em leitura.
+- **Faturação** (menu lateral):
+  - Os itens são gerados a partir do plano: o media líquido e os custos técnicos de cada inserção repartem-se pelos dias de cada mês, e os fees aplicam-se por cima.
+  - Cada item fica Por faturar, Faturado (com nº de fatura) ou Pago.
+  - Pode filtrar-se por ano, campanha e estado, e exportar um CSV para o 360.
+  - Só o financeiro e a direção marcam faturas.
+- **Acompanhamento** (5.º passo da campanha):
+  - Valores reais por inserção: investimento e os KPIs de cada meio (impressões, cliques, GRP, spots…).
+  - Execução e ritmo face ao tempo decorrido, com alerta abaixo de 90% ou acima de 110%.
+- **Cores por meio:** cada meio tem uma cor fixa (Digital azul, TV laranja, Rádio roxo, Imprensa verde, Exterior âmbar, Cinema rosa), usada nos gráficos, flowcharts, separadores, Excel e PowerPoint.
+- **Big numbers por meio:** cada separador de meio das inserções mostra os números essenciais desse meio no topo.
 
 ## Perfis de acesso
 
@@ -184,5 +205,5 @@ CSV); Yumi (TV/Rádio) fica previsto como importação. Passar de ficheiros a AP
 ## Limitações desta versão
 
 - Sem backend nem autenticação: os dados ficam no browser (usar o JSON para mover planos).
-- Sem integrações reais com Digital2020, 360 ou Yumi.
+- Sem integrações reais com Digital2020, 360 ou Yumi (a faturação exporta CSV para o 360).
 - Os dados de exemplo usam um cliente fictício.

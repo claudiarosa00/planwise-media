@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { FileJson, FileSpreadsheet, FileText, Upload } from 'lucide-react';
+import { FileJson, FileSpreadsheet, Upload, Loader2, Presentation } from 'lucide-react';
 import { useActive, useIsAdmin, useStore } from '../store/store';
 import { aggregate, mondayOf } from '../engine/calc';
 import { compact, eur, fmt, int, longDate, shortDate } from '../ui/format';
@@ -9,7 +9,7 @@ import { mediaColor, mediaFlow } from '../domain/media';
 import { saveFile } from '../export/download';
 import ExportExcel from './ExportExcel';
 import { campaignMix } from '../domain/mix';
-import { ADAPTERS, exportPlanJSON, parsePlanJSON } from '../integrations/adapters';
+import { exportPlanJSON, parsePlanJSON } from '../integrations/adapters';
 import type { PlanLine } from '../domain/types';
 
 /** Weekly activation calendar with one row per medium (insertions of the same medium merged). */
@@ -67,6 +67,7 @@ export default function Reports() {
   const admin = useIsAdmin();
   const notify = useStore((s) => s.notify);
   const [importErr, setImportErr] = useState('');
+  const [pptBusy, setPptBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const t = useMemo(() => aggregate(lines), [lines]);
   if (!campaign) return null;
@@ -81,7 +82,6 @@ export default function Reports() {
   return (
     <>
       <div className="row" style={{ marginBottom: 12 }}>
-        <span className="small muted">Vista executiva para apresentar o plano ao cliente ou à equipa, e exportação para Excel e outros sistemas.</span>
         <div style={{ marginLeft: 'auto' }}>
           <ExportExcel campaign={campaign} lines={lines} />
         </div>
@@ -129,12 +129,12 @@ export default function Reports() {
         </div>
 
         <div className="card">
-          <div className="card-h"><h2>Exportações e integrações</h2><span className="sub">a arquitetura separa o modelo de dados dos formatos externos</span></div>
+          <div className="card-h"><h2>Exportações</h2></div>
           <div className="card-b">
             <div className="grid">
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
                 <div className="row"><FileSpreadsheet size={18} color="var(--good)" /><b>Excel do plano</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
-                <span className="small muted">Resumo executivo, plano detalhado com fórmulas e subtotais, flowchart semanal e namings. Filtros e painéis fixos.</span>
+                <span className="small muted">Resumo executivo, uma folha detalhada por meio com fórmulas, flowchart por meio e namings. Para trabalhar e validar o plano.</span>
                 <div style={{ justifySelf: 'start' }}><ExportExcel campaign={campaign} lines={lines} small /></div>
               </div>
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
@@ -152,15 +152,20 @@ export default function Reports() {
                 </div>
                 {importErr && <span className="small" style={{ color: 'var(--bad)' }}>{importErr}</span>}
               </div>
-              {ADAPTERS.filter((a) => a.id !== 'json').map((a) => (
-                <div key={a.id} className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px dashed var(--line-strong)', borderRadius: 8 }}>
-                  <div className="row"><FileText size={18} color="var(--ink-3)" /><b>{a.name}</b><span className="pill neutral" style={{ marginLeft: 'auto' }}>Integração futura</span></div>
-                  <span className="small muted">{a.description}</span>
-                  {a.toPayload
-                    ? <button className="btn sm" style={{ justifySelf: 'start' }} onClick={async () => { const p = a.toPayload!({ campaign, lines, settings: state.settings }); say(await saveFile(p.filename, p.content, p.mime), a.name); }}>Pré-visualizar ficheiro de troca</button>
-                    : <span className="small muted">Importação {a.direction === 'import' ? 'de ficheiro' : ''} prevista para a fase 2.</span>}
-                </div>
-              ))}
+              <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
+                <div className="row"><Presentation size={18} color="var(--s2)" /><b>Apresentação (PowerPoint)</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
+                <span className="small muted">Apresentação para o cliente: capa, objetivos e racional, o plano em números, distribuição por meio, calendário, um diapositivo por meio e as audiências digitais explicadas.</span>
+                <button className="btn sm primary" style={{ justifySelf: 'start' }} disabled={!lines.length || pptBusy} onClick={async () => {
+                  setPptBusy(true);
+                  try {
+                    const { planDeckBytes } = await import('../export/ppt');
+                    const st = useStore.getState();
+                    const client = st.clients.find((x) => x.id === campaign.clientId);
+                    const bytes = await planDeckBytes({ campaign, client, lines, settings, audiences: st.audiences.filter((a) => a.clientId === campaign.clientId), owner: st.users.find((u) => u.id === client?.accountOwnerId) });
+                    say(await saveFile(`${campaign.number ?? ''}_${campaign.code}_Apresentacao_${new Date().toISOString().slice(0, 10)}.pptx`, bytes, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'), 'Apresentação');
+                  } finally { setPptBusy(false); }
+                }}>{pptBusy ? <Loader2 size={13} className="spin" /> : <Presentation size={13} />}Exportar PowerPoint</button>
+              </div>
             </div>
           </div>
         </div>
