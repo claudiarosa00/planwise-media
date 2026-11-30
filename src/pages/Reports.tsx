@@ -63,7 +63,9 @@ export default function Reports() {
   const users = useStore((s) => s.users);
   const billing = useStore((s) => s.billing);
   const tasks = useStore((s) => s.tasks);
-  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users, billing, tasks };
+  const pos = useStore((s) => s.pos);
+  const adopsValidated = useStore((s) => s.adopsValidated);
+  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users, billing, tasks, pos, adopsValidated };
   const importState = useStore((s) => s.importState);
   const admin = useIsAdmin();
   const notify = useStore((s) => s.notify);

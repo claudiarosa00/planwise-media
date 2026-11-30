@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Task, Audience, BillingRecord, BreakPlan, BroadcastPlanMeta, BuyType, Campaign, Negotiation, Client, Filters, LineActuals, MetricKey, PlanLine, Settings, User } from '../domain/types';
+import type { PurchaseOrder, TrafficInfo, Task, Audience, BillingRecord, BreakPlan, BroadcastPlanMeta, BuyType, Campaign, Negotiation, Client, Filters, LineActuals, MetricKey, PlanLine, Settings, User } from '../domain/types';
 import { sampleClientFile, sampleFees, seedActuals, seedBillingRecords, today as todayIso } from '../domain/billing';
 import { campaignWorkflow, nextKey, seedTasks } from '../domain/tasks';
+import { sampleCostCenters, samplePOs, sampleTraffic, spacesFor, type Space } from '../domain/teams';
 import { defaultSettings, newLine, sampleUsers, uid } from '../domain/sampleData';
 import { generatePortfolio } from '../domain/generate';
 import { changeBuyType, editValue, recalc, toggleManual } from '../engine/calc';
@@ -14,11 +15,11 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -33,6 +34,11 @@ interface State {
   /** Billing status per billing item key (items are computed by domain/billing.ts). */
   billing: Record<string, BillingRecord>;
   tasks: Task[];
+  pos: PurchaseOrder[];
+  /** Digital billing items validated by Programmatic & AdOps (key → who/when). */
+  adopsValidated: Record<string, { by: string; at: string }>;
+  /** Space (team area) shown in the sidebar. */
+  space: Space;
   /** Campaign the tasks page is filtered to ('' = all the client's tasks). */
   taskCampaignFilter: string;
   activeClientId: string;
@@ -68,6 +74,12 @@ interface State {
   /** Creates the standard workflow tasks of a campaign; returns how many were created. */
   createWorkflow: (campaignId: string) => number;
   openTasks: (campaignId?: string) => void;
+  setSpace: (s: Space) => void;
+  upsertPO: (p: PurchaseOrder) => void;
+  deletePO: (id: string) => void;
+  setTraffic: (campaignId: string, patch: Partial<TrafficInfo>, logText?: string) => void;
+  toggleTrafficLine: (campaignId: string, lineId: string) => void;
+  setAdopsValidation: (keys: string[], on: boolean) => void;
   createCampaign: () => string;
   updateCampaign: (id: string, patch: Partial<Campaign>) => void;
   deleteCampaign: (id: string) => void;
@@ -84,7 +96,7 @@ interface State {
   deleteLines: (ids: string[]) => void;
 
   setSettings: (s: Settings) => void;
-  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing' | 'tasks'>>) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing' | 'tasks' | 'pos' | 'adopsValidated'>>) => void;
   resetDemo: () => void;
 }
 
@@ -103,7 +115,7 @@ const withAdmin = (users: User[]) => (users.some((u) => u.access === 'admin') ? 
 /** Client file (billing data, contacts, fees): accounts, finance, management and IT. */
 export const canManageClient = (s: Pick<State, 'users' | 'currentUserId'>) => {
   const u = s.users.find((x) => x.id === s.currentUserId);
-  return u?.access === 'admin' || ['Account', 'Financeiro', 'Direção', 'Equipa IT'].includes(u?.role ?? '');
+  return u?.access === 'admin' || ['Account', 'Team Leader', 'Financeiro', 'Direção', 'Equipa IT'].includes(u?.role ?? '');
 };
 /** Invoicing (mark items invoiced / paid): finance, management and IT. */
 export const canBill = (s: Pick<State, 'users' | 'currentUserId'>) => {
@@ -114,7 +126,11 @@ export const useCanManageClient = () => useStore((s) => canManageClient(s));
 export const useCanBill = () => useStore((s) => canBill(s));
 
 // Example client files and fees for the demo clients; saved clients without a file get them too.
-const withClientFile = (cs: Client[]) => cs.map((c) => ({ ...(sampleClientFile[c.id] ?? {}), fees: c.fees ?? sampleFees(c.id), ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)) } as Client));
+const withClientFile = (cs: Client[]) => cs.map((c) => ({ ...(sampleClientFile[c.id] ?? {}), fees: c.fees ?? sampleFees(c.id), costCenters: c.costCenters ?? sampleCostCenters[c.id], ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)) } as Client));
+
+// Data saved before the team spaces: add the team leader and AdOps people of the demo.
+const withSampleTeam = (users: User[]) => [...users, ...sampleUsers.filter((u) => ['usr_sara', 'usr_bruno', 'usr_carla'].includes(u.id) && !users.some((x) => x.id === u.id))];
+const withTraffic = (cs: Campaign[], ls: PlanLine[], users: User[]) => cs.map((c) => (c.traffic ? c : { ...c, traffic: sampleTraffic(c, ls, todayIso(), users.find((u) => u.role === 'Programmatic & AdOps')) }));
 
 export const emptyFilters: Filters = { year: [], status: [], media: [], channel: [], platform: [], campaignType: [] };
 
@@ -135,9 +151,10 @@ function initialData() {
     users: sampleUsers, currentUserId: sampleUsers[0].id,
     audiences: p.clients.flatMap((c) => starterAudiences(c.id)),
     negotiations: seedNegotiations(p.clients.map((c) => c.id)),
-    clients: withClientFile(p.clients), campaigns: p.campaigns, lines: seedActuals(p.lines),
+    clients: withClientFile(p.clients), campaigns: withTraffic(p.campaigns, p.lines, sampleUsers), lines: seedActuals(p.lines),
     billing: seedBillingRecords(withClientFile(p.clients), p.campaigns, seedActuals(p.lines)),
     tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '',
+    pos: samplePOs(withClientFile(p.clients), p.campaigns, p.lines), adopsValidated: {}, space: 'clients' as Space,
     settings: { ...structuredClone(defaultSettings), abbreviations },
     activeClientId: p.clients[0].id, activeCampaignId: 'cmp_vela5g',
   };
@@ -192,7 +209,11 @@ export const useStore = create<State>()(
         audiences: s.audiences.filter((a) => a.id !== id),
         lines: s.lines.map((l) => (l.targeting?.audienceIds.includes(id) ? { ...l, targeting: { ...l.targeting, audienceIds: l.targeting.audienceIds.filter((x) => x !== id) } } : l)),
       })),
-      setCurrentUser: (currentUserId) => set({ currentUserId }),
+      setCurrentUser: (currentUserId) => set((s) => {
+        // a person only sees the spaces of their team: fall back to the client view
+        const ok = spacesFor(s.users.find((u) => u.id === currentUserId)).some((x) => x.id === s.space);
+        return ok ? { currentUserId } : { currentUserId, space: 'clients', page: 'client-dashboard' };
+      }),
       upsertUser: (u) => { if (denied(get())) return; set((s) => ({ users: s.users.some((x) => x.id === u.id) ? s.users.map((x) => (x.id === u.id ? u : x)) : [...s.users, u] })); },
       go: (page) => { set({ page }); setHash(page); },
       setActiveClient: (activeClientId) => { set({ activeClientId, activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters }); setHash('client-dashboard'); },
@@ -246,6 +267,34 @@ export const useStore = create<State>()(
         set({ tasks: all });
         return created.length;
       },
+      setSpace: (space) => {
+        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'finance' ? 'team-finance' : space === 'it' ? 'team-it' : 'client-dashboard';
+        set({ space, page }); setHash(page);
+      },
+      upsertPO: (po) => set((s) => ({ pos: s.pos.some((x) => x.id === po.id) ? s.pos.map((x) => (x.id === po.id ? po : x)) : [...s.pos, po] })),
+      deletePO: (id) => set((s) => ({ pos: s.pos.filter((x) => x.id !== id) })),
+      setTraffic: (campaignId, patch, logText) => set((s) => ({
+        campaigns: s.campaigns.map((c) => {
+          if (c.id !== campaignId) return c;
+          const cur = c.traffic ?? { status: 'Em planeamento' as const, log: [] };
+          const log = logText ? [...cur.log, { at: new Date().toISOString(), by: s.currentUserId, text: logText }] : cur.log;
+          return { ...c, traffic: { ...cur, ...patch, log } };
+        }),
+      })),
+      toggleTrafficLine: (campaignId, lineId) => set((s) => ({
+        campaigns: s.campaigns.map((c) => {
+          if (c.id !== campaignId) return c;
+          const cur = c.traffic ?? { status: 'Em planeamento' as const, log: [] };
+          const done = new Set(cur.doneLineIds ?? []);
+          if (done.has(lineId)) done.delete(lineId); else done.add(lineId);
+          return { ...c, traffic: { ...cur, doneLineIds: [...done] } };
+        }),
+      })),
+      setAdopsValidation: (keys, on) => set((s) => {
+        const v = { ...s.adopsValidated };
+        for (const k of keys) { if (on) v[k] = { by: s.currentUserId, at: new Date().toISOString() }; else delete v[k]; }
+        return { adopsValidated: v };
+      }),
       openTasks: (campaignId) => { set({ page: 'tasks', taskCampaignFilter: campaignId ?? '' }); setHash('tasks'); },
       setActual: (lineId, patch) => set((s) => ({
         lines: s.lines.map((l) => (l.id === lineId ? { ...l, actual: { ...(l.actual ?? {}), ...patch, updatedAt: new Date().toISOString(), updatedBy: s.currentUserId } } : l)),
@@ -362,7 +411,7 @@ export const useStore = create<State>()(
         const clients = n.clients;
         return {
           clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings),
-          billing: d.billing ?? s.billing, tasks: d.tasks ?? s.tasks,
+          billing: d.billing ?? s.billing, tasks: d.tasks ?? s.tasks, pos: d.pos ?? s.pos, adopsValidated: d.adopsValidated ?? s.adopsValidated,
           negotiations: d.negotiations ? migrateNegotiations(d.negotiations, mergeSettings(d.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : s.negotiations, audiences: d.audiences ?? s.audiences,
           users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
@@ -384,11 +433,16 @@ export const useStore = create<State>()(
         if (p.lines?.length && !p.lines.some((l) => l.actual)) merged.lines = seedActuals(merged.lines);
         if (!p.billing) merged.billing = seedBillingRecords(merged.clients, merged.campaigns, merged.lines);
         if (!p.tasks) merged.tasks = seedTasks(merged.clients, merged.campaigns, merged.lines, merged.users, todayIso());
+        merged.users = withSampleTeam(merged.users);
+        if (!p.pos) merged.pos = samplePOs(merged.clients, merged.campaigns, merged.lines);
+        if (!p.adopsValidated) merged.adopsValidated = {};
+        if (!merged.campaigns.some((c) => c.traffic)) merged.campaigns = withTraffic(merged.campaigns, merged.lines, merged.users);
+        if (!spacesFor(merged.users.find((u) => u.id === merged.currentUserId)).some((x) => x.id === merged.space)) merged.space = 'clients';
         return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,
-        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing, tasks: s.tasks,
+        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing, tasks: s.tasks, pos: s.pos, adopsValidated: s.adopsValidated, space: s.space,
         activeClientId: s.activeClientId, activeCampaignId: s.activeCampaignId,
       }) as unknown as State,
     },

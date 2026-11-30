@@ -308,6 +308,9 @@ export const sampleUsers: User[] = [
   { id: 'usr_joao', name: 'João Pereira', initials: 'JP', role: 'Negociação', media: ['TV', 'Rádio'] },
   { id: 'usr_ines', name: 'Inês Ferreira', initials: 'IF', role: 'Financeiro', media: [] },
   { id: 'usr_pedro', name: 'Pedro Almeida', initials: 'PA', role: 'Research', media: [] },
+  { id: 'usr_sara', name: 'Sara Nunes', initials: 'SN', role: 'Team Leader', media: ['Digital', 'TV', 'Rádio'] },
+  { id: 'usr_bruno', name: 'Bruno Lima', initials: 'BL', role: 'Programmatic & AdOps', media: ['Digital'] },
+  { id: 'usr_carla', name: 'Carla Dias', initials: 'CD', role: 'Programmatic & AdOps', media: ['Digital'] },
   { id: 'usr_it', name: 'Equipa IT', initials: 'IT', role: 'Equipa IT', access: 'admin', media: [] },
 ];
 

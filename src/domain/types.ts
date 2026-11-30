@@ -45,6 +45,7 @@ export interface Client {
   contractStart?: string;
   contractEnd?: string;
   contacts?: ClientContact[];
+  costCenters?: CostCenter[];
   fees?: FeeRule[];
   clientNotes?: string;
 }
@@ -88,7 +89,50 @@ export interface LineActuals {
 export type BillingStatus = 'Por faturar' | 'Faturado' | 'Pago';
 
 /** Status of one billing item (items themselves are computed from the plan and the client's fees). */
-export interface BillingRecord { status: Exclude<BillingStatus, 'Por faturar'>; invoice?: string; date?: string; by?: string }
+export interface BillingRecord { status: Exclude<BillingStatus, 'Por faturar'>; invoice?: string; date?: string; by?: string; /** Purchase order the item is invoiced against. */ poId?: string }
+
+/** Cost centre of a client (some clients split invoices by cost centre). */
+export interface CostCenter { id: string; code: string; name: string }
+
+export type POStatus = 'Pedida ao cliente' | 'Recebida' | 'Fechada' | 'Anulada';
+
+/**
+ * Purchase order (pedido de compra). The client sends its own PO number; on our side every PO
+ * follows one rule: a sequential reference (PO-CLIENTE-ANO-NNN) and a name built from the client,
+ * campaign, media and period, so everyone creates them the same way.
+ */
+export interface PurchaseOrder {
+  id: string;
+  clientId: string;
+  ref: string;
+  name: string;
+  clientPoNumber?: string;
+  campaignId?: string;
+  media: string[];
+  costCenterId?: string;
+  amount: number;
+  validFrom: string;
+  validTo: string;
+  status: POStatus;
+  notes?: string;
+  createdBy: string;
+  createdAt: string;
+}
+
+/** Trafficking of the digital part of a campaign by the Programmatic & AdOps team. */
+export type TrafficStatus = 'Em planeamento' | 'Para trafficar' | 'Em trafficking' | 'Live' | 'Terminada';
+export interface TrafficInfo {
+  status: TrafficStatus;
+  assigneeId?: string;
+  requestedAt?: string;
+  requestedBy?: string;
+  liveAt?: string;
+  materialsReceived?: boolean;
+  notes?: string;
+  /** Digital insertions already implemented in the platforms. */
+  doneLineIds?: string[];
+  log: { at: string; by: string; text: string }[];
+}
 
 export interface Campaign {
   id: string;
@@ -122,6 +166,8 @@ export interface Campaign {
   landingUrl?: string;
   /** Free-text insights on the campaign's performance (reporting), overall and per medium. */
   insights?: ReportInsights;
+  /** Digital trafficking by Programmatic & AdOps. */
+  traffic?: TrafficInfo;
 }
 
 export interface ReportInsights { general?: string; media?: Record<string, string>; updatedAt?: string; updatedBy?: string }
@@ -318,7 +364,10 @@ export interface Benchmark {
   cvr?: number;
 }
 
-export type UserRole = 'Media planner' | 'Account' | 'Negociação' | 'Financeiro' | 'Research' | 'Direção' | 'Equipa IT';
+export type UserRole = 'Media planner' | 'Account' | 'Team Leader' | 'Negociação' | 'Research' | 'Programmatic & AdOps' | 'Financeiro' | 'Direção' | 'Equipa IT';
+
+/** Agency teams; each has its own space in the platform. */
+export type Team = 'Media' | 'AdOps' | 'Finance' | 'IT' | 'Direção';
 
 /** admin: the IT team, who own the platform structure (clients, naming/UTM rules, lists, formulas, team). user: everyone else (campaigns, insertions, negotiations, audiences). */
 export type AccessLevel = 'admin' | 'user';

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, Radar, ServerCog, Users } from 'lucide-react';
 import { hashToPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import ClientDashboard from './pages/ClientDashboard';
@@ -9,6 +9,10 @@ import Settings from './pages/Settings';
 import Negotiations from './pages/Negotiations';
 import ClientFile from './pages/ClientFile';
 import Tasks from './pages/Tasks';
+import MediaSpace from './pages/MediaSpace';
+import AdOpsSpace from './pages/AdOpsSpace';
+import FinanceSpace from './pages/FinanceSpace';
+import { spacesFor, type Space } from './domain/teams';
 import Billing from './pages/Billing';
 import type { Campaign } from './domain/types';
 
@@ -169,9 +173,45 @@ function UserSwitcher() {
   );
 }
 
+const SPACE_ICON: Record<Space, typeof BarChart3> = { clients: Users, media: Megaphone, adops: Radar, finance: Landmark, it: ServerCog };
+
+/** Team spaces: each person sees the spaces of their team (the client view is for everyone). */
+function SpaceSwitcher() {
+  const space = useStore((s) => s.space);
+  const setSpace = useStore((s) => s.setSpace);
+  const me = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
+  const spaces = spacesFor(me);
+  if (spaces.length < 2) return null;
+  return (
+    <div className="space-switch" role="tablist" aria-label="Espaço de trabalho">
+      {spaces.map((s) => { const I = SPACE_ICON[s.id]; return <button key={s.id} role="tab" aria-selected={space === s.id} className={space === s.id ? 'on' : ''} onClick={() => setSpace(s.id)} title={s.label}><I size={13} /><span>{s.label}</span></button>; })}
+    </div>
+  );
+}
+
+function TeamNav() {
+  const space = useStore((s) => s.space);
+  const setSpace = useStore((s) => s.setSpace);
+  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', finance: 'Finance', it: 'IT · estrutura e acessos' }[space];
+  return (
+    <div className="team-nav">
+      <div className="nav-label">{label}</div>
+      <button className="nav-item active" onClick={() => setSpace(space)}><BarChart3 size={15} />{space === 'it' ? 'Estrutura, regras e equipa' : 'Visão geral'}</button>
+      <p className="small team-hint">{space === 'media' ? 'Todas as campanhas da agência, carga da equipa, as minhas tarefas e alertas.' : space === 'adops' ? 'Campanhas digitais para trafficar e validação dos valores digitais para faturação.' : space === 'finance' ? 'Faturação e pedidos de compra de todos os clientes.' : 'Clientes, regras de naming e UTM, listas, fórmulas, utilizadores e acessos.'}</p>
+    </div>
+  );
+}
+
+function NoAccess() {
+  return <div className="empty" style={{ paddingTop: 80 }}><h3>Sem acesso a este espaço</h3>Este espaço é da equipa responsável. Peça acesso à equipa de IT.</div>;
+}
+
 export default function App() {
   const page = useStore((s) => s.page);
   const go = useStore((s) => s.go);
+  const space = useStore((s) => s.space);
+  const meUser = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
+  const allowed = (sp: Space) => spacesFor(meUser).some((x) => x.id === sp);
   const activeCampaignId = useStore((s) => s.activeCampaignId);
   const activeClientId = useStore((s) => s.activeClientId);
   const clients = useStore((s) => s.clients);
@@ -201,6 +241,8 @@ export default function App() {
           <div className="brand-mark">P</div>
           <div className="brand-name">Planwise Media</div>
         </div>
+        <SpaceSwitcher />
+        {space === 'clients' ? <>
         <ClientSwitcher />
         <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Dashboard do cliente</button>
         <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
@@ -209,6 +251,7 @@ export default function App() {
         <button className={'nav-item' + (page === 'billing' ? ' active' : '')} onClick={() => go('billing')}><Receipt size={15} />Faturação</button>
         <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
         <CampaignList />
+        </> : <TeamNav />}
         <div className="side-foot">
           <UserSwitcher />
           <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
@@ -219,6 +262,7 @@ export default function App() {
       </nav>
       <div className="main">
         <nav className="mobile-nav" aria-label="Navegação">
+          {spacesFor(meUser).length > 1 && <select className="mobile-client" aria-label="Espaço de trabalho" value={space} onChange={(e) => useStore.getState().setSpace(e.target.value as Space)}>{spacesFor(meUser).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>}
           <select className="mobile-client" aria-label="Cliente" value={activeClientId} onChange={(e) => setActiveClient(e.target.value)}>
             {clients.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
           </select>
@@ -237,6 +281,10 @@ export default function App() {
           {page === 'campaign' && <CampaignWorkspace key={activeCampaignId} />}
           {page === 'negotiations' && <Negotiations />}
           {page === 'tasks' && <Tasks />}
+          {page === 'team-media' && (allowed('media') ? <MediaSpace /> : <NoAccess />)}
+          {page === 'team-adops' && (allowed('adops') ? <AdOpsSpace /> : <NoAccess />)}
+          {page === 'team-finance' && (allowed('finance') ? <FinanceSpace /> : <NoAccess />)}
+          {page === 'team-it' && (allowed('it') ? <Settings /> : <NoAccess />)}
           {page === 'client-file' && <ClientFile />}
           {page === 'billing' && <Billing />}
           {page === 'settings' && <Settings />}

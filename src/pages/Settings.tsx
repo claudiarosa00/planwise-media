@@ -128,7 +128,7 @@ export default function Settings() {
                   <td><input className="input" style={{ height: 28 }} aria-label="Nome" value={u.name} onChange={(e) => upsertUser({ ...u, name: e.target.value })} /></td>
                   <td><input className="input" style={{ height: 28, width: 64 }} aria-label="Iniciais" value={u.initials} maxLength={3} onChange={(e) => upsertUser({ ...u, initials: e.target.value.toUpperCase() })} /></td>
                   <td><select className="select" style={{ height: 28 }} aria-label="Função" value={u.role ?? ''} onChange={(e) => upsertUser({ ...u, role: (e.target.value || undefined) as UserRole | undefined })}>
-                    <option value="">—</option>{(['Media planner', 'Account', 'Negociação', 'Financeiro', 'Research', 'Direção', 'Equipa IT'] as UserRole[]).map((r) => <option key={r}>{r}</option>)}
+                    <option value="">—</option>{(['Media planner', 'Account', 'Team Leader', 'Negociação', 'Research', 'Programmatic & AdOps', 'Financeiro', 'Direção', 'Equipa IT'] as UserRole[]).map((r) => <option key={r}>{r}</option>)}
                   </select></td>
                   <td><select className="select" style={{ height: 28 }} aria-label={`Acesso de ${u.name}`} value={u.access ?? 'user'} onChange={(e) => {
                     const access = e.target.value as AccessLevel;

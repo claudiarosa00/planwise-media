@@ -151,6 +151,30 @@ O menu lateral tem "Gestão de campanhas", ao estilo Jira / ClickUp / Asana.
 - **Fluxo-tipo:** "Gerar fluxo-tipo" cria as tarefas habituais de uma campanha (briefing, plano, aprovação, reservas por meio, criatividades, implementação digital, arranque, otimização, reportings e faturação), com prazos relativos às datas da campanha e responsáveis atribuídos pela função de cada pessoa.
 - **Na campanha:** o cabeçalho de cada campanha tem o botão "Tarefas", que abre as tarefas dessa campanha.
 
+## Espaços por equipa
+
+O menu lateral começa com um seletor de espaço. Cada pessoa vê os espaços da sua equipa (definida pela função em Settings › Equipa):
+
+| Espaço | Para quem | O que tem |
+|---|---|---|
+| **Clientes** | todos | a vista por cliente: dashboard, campanhas, gestão de campanhas, ficha de cliente, faturação/POs e negociações |
+| **Media** | media planners, accounts, team leaders, negociação, research | pipeline de todas as campanhas da agência por estado, carga de trabalho da equipa, as minhas tarefas em todos os clientes e alertas de ritmo |
+| **Programmatic & AdOps** | AdOps (e Media em consulta) | trafficking das campanhas digitais (Em planeamento → Para trafficar → Em trafficking → Live → Terminada), checklist de implementação por inserção, namings e URLs com UTMs para copiar, e validação dos valores digitais antes da faturação |
+| **Finance** | só Finance (e direção/IT) | faturação de todos os clientes, pedidos de compra e resumo por cliente |
+| **IT** | equipa de IT | estrutura, regras, listas, fórmulas, utilizadores e acessos |
+
+- **Fluxo com a AdOps:** quando o media planner recebe os materiais, carrega em "Materiais recebidos · enviar para AdOps" no cabeçalho da campanha. A campanha passa para a fila da AdOps, que a implementa e a marca como Live quando todas as inserções digitais estão feitas. O estado aparece no cabeçalho da campanha e no pipeline de Media.
+- **Faturação:** só é visível para Finance. Na ficha de cliente, os valores faturados e pagos ficam escondidos para as outras equipas.
+
+## Pedidos de compra e centros de custo
+
+Na Faturação de cada cliente há o separador **Pedidos de compra**, onde as equipas de Media criam as POs do seu cliente. O cliente envia o número da PO; do nosso lado cada PO segue sempre a mesma regra:
+- **Referência interna sequencial:** `PO-{CLIENTE}-{ANO}-{NNN}`.
+- **Nome gerado:** `{CLIENTE}_{CAMPANHA}_{MEIOS}_{PERÍODO}_{CENTRO DE CUSTO}`, por exemplo `GVL_NAT26_TODOS_202611-202612_CC130`.
+- **Validação:** valor, validade, centro de custo (obrigatório quando o cliente tem centros de custo), nº da PO do cliente quando a PO está recebida, e nº do cliente sem repetições.
+- **Na faturação:** a equipa de Finance associa cada fatura a uma PO (é obrigatório para clientes que exigem PO), e o saldo da PO atualiza-se.
+- **Centros de custo:** definem-se na ficha de cliente › Dados de faturação.
+
 ## Perfis de acesso
 
 - **Administrador (equipa de IT):** é o único perfil que altera a estrutura da plataforma: clientes e marcas, regras de naming e de UTM, meios/canais/formatos, abreviaturas, métricas e fórmulas, benchmarks, equipa (funções e acessos) e dados (repor e importar backups).

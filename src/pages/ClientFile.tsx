@@ -4,9 +4,10 @@ import { useCanManageClient, useClient, useStore } from '../store/store';
 import { billingItems, billingTotals, FEE_KINDS, feeKindLabel, monthsBetween, pacing, today } from '../domain/billing';
 import { ALL_MEDIA } from '../domain/media';
 import { uid } from '../domain/sampleData';
+import { canSeeBilling } from '../domain/teams';
 import { eur, fmt, monthLabel } from '../ui/format';
 import { Field } from '../ui/common';
-import type { Client, ClientContact, FeeKind, FeeRule } from '../domain/types';
+import type { Client, ClientContact, CostCenter, FeeKind, FeeRule } from '../domain/types';
 
 type Tab = 'data' | 'contacts' | 'fees' | 'reporting';
 
@@ -58,6 +59,7 @@ export default function ClientFile() {
             </div>
           </div>
         )}
+        {tab === 'data' && <CostCenters items={client.costCenters ?? []} onChange={(costCenters) => u({ costCenters })} />}
         {tab === 'contacts' && <Contacts contacts={client.contacts ?? []} onChange={(contacts) => u({ contacts })} />}
       </fieldset>
       {tab === 'reporting' && <Reporting items={items} />}
@@ -66,6 +68,7 @@ export default function ClientFile() {
 }
 
 function Fees({ client, onChange, items }: { client: Client; onChange: (f: FeeRule[]) => void; items: ReturnType<typeof billingItems> }) {
+  const fin = useStore((st) => canSeeBilling(st.users.find((x) => x.id === st.currentUserId)));
   const fees = client.fees ?? [];
   const set = (id: string, p: Partial<FeeRule>) => onChange(fees.map((f) => (f.id === id ? { ...f, ...p } : f)));
   const add = (kind: FeeKind) => onChange([...fees, { id: uid('fee'), kind, label: feeKindLabel(kind), ...(kind === 'commission' || kind === 'techPct' ? { pct: 5 } : { amount: 1000 }), start: today().slice(0, 8) + '01' }]);
@@ -77,7 +80,7 @@ function Fees({ client, onChange, items }: { client: Client; onChange: (f: FeeRu
         <div className="kpi hero"><div className="k">Fees (todas as campanhas)</div><div className="v">{eur(t.fees)}</div><div className="d">{t.media ? fmt((t.fees / t.media) * 100, 'pct') : '—'} do media líquido</div></div>
         <div className="kpi"><div className="k">Media líquido</div><div className="v">{eur(t.media)}</div><div className="d">custos técnicos {eur(t.tech)}</div></div>
         <div className="kpi"><div className="k">Total a faturar</div><div className="v">{eur(t.total)}</div><div className="d">sem IVA</div></div>
-        <div className="kpi"><div className="k">Fees já faturados</div><div className="v">{eur(items.filter((i) => i.kind === 'fee' && i.status !== 'Por faturar').reduce((a, i) => a + i.amount, 0))}</div><div className="d">por faturar {eur(items.filter((i) => i.kind === 'fee' && i.status === 'Por faturar').reduce((a, i) => a + i.amount, 0))}</div></div>
+        {fin && <div className="kpi"><div className="k">Fees já faturados</div><div className="v">{eur(items.filter((i) => i.kind === 'fee' && i.status !== 'Por faturar').reduce((a, i) => a + i.amount, 0))}</div><div className="d">por faturar {eur(items.filter((i) => i.kind === 'fee' && i.status === 'Por faturar').reduce((a, i) => a + i.amount, 0))}</div></div>}
       </div>
       <div className="card">
         <div className="card-h"><h2>Estrutura de fees</h2><span className="sub">aplicada automaticamente na faturação de todas as campanhas do cliente</span></div>
@@ -122,6 +125,31 @@ function Fees({ client, onChange, items }: { client: Client; onChange: (f: FeeRu
   );
 }
 
+function CostCenters({ items, onChange }: { items: CostCenter[]; onChange: (c: CostCenter[]) => void }) {
+  const set = (id: string, p: Partial<CostCenter>) => onChange(items.map((c) => (c.id === id ? { ...c, ...p } : c)));
+  return (
+    <div className="card" style={{ maxWidth: 980, marginTop: 16 }}>
+      <div className="card-h"><h2>Centros de custo</h2><span className="sub">quando existem, cada pedido de compra tem de indicar o seu centro de custo</span></div>
+      <div className="card-b stack">
+        <table className="tbl">
+          <thead><tr><th>Código</th><th>Designação</th><th><span className="sr-only">Ações</span></th></tr></thead>
+          <tbody>
+            {items.map((c) => (
+              <tr key={c.id}>
+                <td style={{ width: 180 }}><input className="input mono" style={{ height: 28 }} aria-label="Código do centro de custo" value={c.code} onChange={(e) => set(c.id, { code: e.target.value.toUpperCase() })} /></td>
+                <td><input className="input" style={{ height: 28 }} aria-label="Designação do centro de custo" value={c.name} onChange={(e) => set(c.id, { name: e.target.value })} /></td>
+                <td style={{ width: 40 }}><button type="button" className="btn icon ghost" aria-label={`Remover ${c.code}`} onClick={() => onChange(items.filter((x) => x.id !== c.id))}><Trash2 size={14} /></button></td>
+              </tr>
+            ))}
+            {items.length === 0 && <tr><td colSpan={3} className="muted small">Este cliente não usa centros de custo.</td></tr>}
+          </tbody>
+        </table>
+        <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={() => onChange([...items, { id: uid('cc'), code: '', name: '' }])}><Plus size={13} />Adicionar centro de custo</button>
+      </div>
+    </div>
+  );
+}
+
 function Contacts({ contacts, onChange }: { contacts: ClientContact[]; onChange: (c: ClientContact[]) => void }) {
   const set = (id: string, p: Partial<ClientContact>) => onChange(contacts.map((c) => (c.id === id ? { ...c, ...p } : c)));
   return (
@@ -152,6 +180,7 @@ function Contacts({ contacts, onChange }: { contacts: ClientContact[]; onChange:
 /** Planned vs. delivered vs. billed, per campaign and per month. */
 function Reporting({ items }: { items: ReturnType<typeof billingItems> }) {
   const { campaigns, lines } = useClient();
+  const fin = useStore((s) => canSeeBilling(s.users.find((u) => u.id === s.currentUserId)));
   const day = today();
   const rows = campaigns.map((c) => {
     const ls = lines.filter((l) => l.campaignId === c.id);
@@ -172,14 +201,14 @@ function Reporting({ items }: { items: ReturnType<typeof billingItems> }) {
         <div className="kpi hero"><div className="k">Planeado (media líq.)</div><div className="v">{eur(sum('planned'))}</div><div className="d">{campaigns.length} campanhas</div></div>
         <div className="kpi"><div className="k">Executado (real)</div><div className="v">{eur(sum('real'))}</div><div className="d">{sum('planned') ? fmt((sum('real') / sum('planned')) * 100, 'pct') : '—'} do planeado · esperado à data {eur(sum('expected'))}</div></div>
         <div className="kpi"><div className="k">Fees</div><div className="v">{eur(sum('fees') + client.fees)}</div><div className="d">inclui {eur(client.fees)} de fees mensais</div></div>
-        <div className="kpi"><div className="k">Faturado</div><div className="v">{eur(sum('billed') + client.billed)}</div><div className="d">pago {eur(sum('paid') + client.paid)}</div></div>
-        <div className="kpi"><div className="k">Por faturar</div><div className="v">{eur(sum('total') + client.total - sum('billed') - client.billed)}</div><div className="d">sem IVA</div></div>
+        {fin && <div className="kpi"><div className="k">Faturado</div><div className="v">{eur(sum('billed') + client.billed)}</div><div className="d">pago {eur(sum('paid') + client.paid)}</div></div>}
+        {fin && <div className="kpi"><div className="k">Por faturar</div><div className="v">{eur(sum('total') + client.total - sum('billed') - client.billed)}</div><div className="d">sem IVA</div></div>}
       </div>
       <div className="card">
         <div className="card-h"><h2>Por campanha</h2><span className="sub">planeado, executado (acompanhamento) e faturação</span></div>
         <div className="card-b" tabIndex={0} role="region" aria-label="Reporting por campanha" style={{ overflowX: 'auto' }}>
           <table className="tbl">
-            <thead><tr><th>Campanha</th><th>Estado</th><th className="r">Budget</th><th className="r">Planeado</th><th className="r">Executado</th><th className="r">Execução</th><th className="r">Fees</th><th className="r">Total a faturar</th><th className="r">Faturado</th><th className="r">Pago</th></tr></thead>
+            <thead><tr><th>Campanha</th><th>Estado</th><th className="r">Budget</th><th className="r">Planeado</th><th className="r">Executado</th><th className="r">Execução</th><th className="r">Fees</th><th className="r">Total a faturar</th>{fin && <><th className="r">Faturado</th><th className="r">Pago</th></>}</tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.c.id}>
@@ -191,15 +220,14 @@ function Reporting({ items }: { items: ReturnType<typeof billingItems> }) {
                   <td className="r">{r.planned && r.real ? fmt((r.real / r.planned) * 100, 'pct') : '—'}</td>
                   <td className="r">{eur(r.fees)}</td>
                   <td className="r">{eur(r.total)}</td>
-                  <td className="r">{eur(r.billed)}</td>
-                  <td className="r">{eur(r.paid)}</td>
+                  {fin && <><td className="r">{eur(r.billed)}</td><td className="r">{eur(r.paid)}</td></>}
                 </tr>
               ))}
               {client.total > 0 && (
-                <tr><td><b style={{ fontWeight: 600 }}>Fees mensais do cliente</b><div className="small muted">sem campanha associada</div></td><td /><td /><td /><td /><td /><td className="r">{eur(client.fees)}</td><td className="r">{eur(client.total)}</td><td className="r">{eur(client.billed)}</td><td className="r">{eur(client.paid)}</td></tr>
+                <tr><td><b style={{ fontWeight: 600 }}>Fees mensais do cliente</b><div className="small muted">sem campanha associada</div></td><td /><td /><td /><td /><td /><td className="r">{eur(client.fees)}</td><td className="r">{eur(client.total)}</td>{fin && <><td className="r">{eur(client.billed)}</td><td className="r">{eur(client.paid)}</td></>}</tr>
               )}
             </tbody>
-            <tfoot><tr><td>Total</td><td /><td className="r">{eur(campaigns.reduce((a, c) => a + c.budget, 0))}</td><td className="r">{eur(sum('planned'))}</td><td className="r">{eur(sum('real'))}</td><td className="r">{sum('planned') ? fmt((sum('real') / sum('planned')) * 100, 'pct') : '—'}</td><td className="r">{eur(sum('fees') + client.fees)}</td><td className="r">{eur(sum('total') + client.total)}</td><td className="r">{eur(sum('billed') + client.billed)}</td><td className="r">{eur(sum('paid') + client.paid)}</td></tr></tfoot>
+            <tfoot><tr><td>Total</td><td /><td className="r">{eur(campaigns.reduce((a, c) => a + c.budget, 0))}</td><td className="r">{eur(sum('planned'))}</td><td className="r">{eur(sum('real'))}</td><td className="r">{sum('planned') ? fmt((sum('real') / sum('planned')) * 100, 'pct') : '—'}</td><td className="r">{eur(sum('fees') + client.fees)}</td><td className="r">{eur(sum('total') + client.total)}</td>{fin && <><td className="r">{eur(sum('billed') + client.billed)}</td><td className="r">{eur(sum('paid') + client.paid)}</td></>}</tr></tfoot>
           </table>
         </div>
       </div>
@@ -207,9 +235,9 @@ function Reporting({ items }: { items: ReturnType<typeof billingItems> }) {
         <div className="card-h"><h2>Por mês</h2><span className="sub">faturação prevista (media pro rata aos dias de cada inserção + fees)</span></div>
         <div className="card-b" tabIndex={0} role="region" aria-label="Reporting por mês" style={{ overflowX: 'auto' }}>
           <table className="tbl">
-            <thead><tr><th>Mês</th><th className="r">Media</th><th className="r">Custos técnicos</th><th className="r">Fees</th><th className="r">Total</th><th className="r">Faturado</th><th className="r">Por faturar</th></tr></thead>
+            <thead><tr><th>Mês</th><th className="r">Media</th><th className="r">Custos técnicos</th><th className="r">Fees</th><th className="r">Total</th>{fin && <><th className="r">Faturado</th><th className="r">Por faturar</th></>}</tr></thead>
             <tbody>{byMonth.map((r) => (
-              <tr key={r.m}><td>{monthLabel(r.m)}</td><td className="r">{eur(r.media)}</td><td className="r">{eur(r.tech)}</td><td className="r">{eur(r.fees)}</td><td className="r"><b>{eur(r.total)}</b></td><td className="r">{eur(r.billed)}</td><td className="r">{eur(r.toBill)}</td></tr>
+              <tr key={r.m}><td>{monthLabel(r.m)}</td><td className="r">{eur(r.media)}</td><td className="r">{eur(r.tech)}</td><td className="r">{eur(r.fees)}</td><td className="r"><b>{eur(r.total)}</b></td>{fin && <><td className="r">{eur(r.billed)}</td><td className="r">{eur(r.toBill)}</td></>}</tr>
             ))}</tbody>
           </table>
         </div>
