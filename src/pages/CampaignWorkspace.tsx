@@ -23,7 +23,7 @@ export default function CampaignWorkspace() {
   const [insView, setInsView] = useState<'form' | 'grid'>('form');
 
   if (!campaign) {
-    return <div className="empty"><h4>Escolha uma campanha</h4><p>Selecione uma campanha na barra lateral ou crie uma nova.</p><button className="btn" onClick={() => go('client-campaigns')}>Ver campanhas do cliente</button></div>;
+    return <div className="empty"><h3>Escolha uma campanha</h3><p>Selecione uma campanha na barra lateral ou crie uma nova.</p><button className="btn" onClick={() => go('client-campaigns')}>Ver campanhas do cliente</button></div>;
   }
   const missing = campaignMissing(campaign);
   const nErr = tree ? new Set(tree.issues.filter((i) => i.severity === 'error').map((i) => i.nodeId)).size : 0;
@@ -41,7 +41,7 @@ export default function CampaignWorkspace() {
           <div className="crumbs small muted">
             <button className="link" onClick={() => go('client-campaigns')}>{campaign.client}</button> › {campaign.brand} · <b className="num" style={{ color: 'var(--ink-2)' }}>Nº {campaign.number}</b> · <span className="mono">{campaign.code || 'sem código'}</span>
           </div>
-          <h2>{campaign.name || 'Nova campanha'}</h2>
+          <h1>{campaign.name || 'Nova campanha'}</h1>
         </div>
         <div className="row" style={{ marginLeft: 'auto' }}>
           <TeamAvatars campaign={campaign} />

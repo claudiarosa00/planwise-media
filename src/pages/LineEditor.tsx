@@ -208,7 +208,7 @@ export default function LineEditor({ lineId, onClose }: { lineId: string; onClos
         <div className="drawer-h">
           <div style={{ minWidth: 0 }}>
             <div className="small muted">{line.media} · {line.channel} · {line.supplier}</div>
-            <h3>{line.platform} — {line.format}</h3>
+            <h2>{line.platform} — {line.format}</h2>
             <div className="row" style={{ marginTop: 6 }}>
               <span className="pill brand">{line.buyType}</span>
               <span className="pill neutral">{line.funnel}</span>

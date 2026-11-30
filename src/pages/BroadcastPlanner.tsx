@@ -263,7 +263,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
 
   const setupProblems = [!name.trim() && 'nome do plano', !stations.length && media === 'TV' ? 'canais' : !stations.length && 'rádios', !copies.length && 'pelo menos um spot', copies.some((c) => !c.name.trim() || !(c.duration > 0)) && 'nome e duração de cada spot', end < start && 'período'].filter(Boolean) as string[];
   const th = (k: keyof RankRow, label: string, title?: string) => (
-    <th className="r sortable" title={title} onClick={() => setRankSort((s) => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : (k === 'cpr' || k === 'cpm' || k === 'netPrice' ? 1 : -1) }))}>{label}{rankSort.k === k ? (rankSort.dir === 1 ? ' ▲' : ' ▼') : ''}</th>
+    <th className="r sortable" title={title} aria-sort={rankSort.k === k ? (rankSort.dir === 1 ? 'ascending' : 'descending') : 'none'}><button type="button" className="th-sort" onClick={() => setRankSort((s) => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : (k === 'cpr' || k === 'cpm' || k === 'netPrice' ? 1 : -1) }))}>{label}{rankSort.k === k ? (rankSort.dir === 1 ? ' ▲' : ' ▼') : ''}</button></th>
   );
 
   // scatter map: x = net CPR, y = Rat%
@@ -292,12 +292,12 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
         <table className="tbl bcp-compact">
           <thead>
             <tr className="bcp-weeks">
-              <th className="hs h1" /><th className="hs h2" /><th className="hs h3" /><th className="hs h4" />
+              <th className="hs h1" aria-hidden="true" /><th className="hs h2" aria-hidden="true" /><th className="hs h3" aria-hidden="true" /><th className="hs h4" aria-hidden="true" />
               {hWeeks.map((w, i) => <th key={i} colSpan={w.n} className="bcp-week">Semana -{3 - i} · {w.label}</th>)}
               <th colSpan={5} className="bcp-week">Médias (Rat% {TARGETS.find((t) => t.id === target)?.label})</th>
             </tr>
             <tr>
-              <th className="hs h1" style={{ width: 24 }} /><th className="hs h2">{media === 'TV' ? 'Canal' : 'Rádio'}</th><th className="hs h3">Hora</th><th className="hs h4">Break · programa</th>
+              <th className="hs h1" style={{ width: 24 }}><span className="sr-only">Selecionar</span></th><th className="hs h2">{media === 'TV' ? 'Canal' : 'Rádio'}</th><th className="hs h3">Hora</th><th className="hs h4">Break · programa</th>
               {hWindow.map((d) => { const w = dowOf(d); return <th key={d} className={'r hday' + (w === 0 || w === 6 ? ' we' : '')}><span>{WD[w]}</span>{d.slice(8, 10)}</th>; })}
               <th className="r">3 sem.</th><th className="r">WD</th><th className="r">WE</th><th className="r" title="Média dos dias escolhidos no filtro de dias">Dias filtro</th><th className="r" title="Variação entre a semana mais recente e a primeira">Tend.</th>
             </tr>
@@ -342,7 +342,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
       <header className="bcp-head">
         <div style={{ minWidth: 0 }}>
           <div className="small muted">{campaign.client} · {campaign.name} · audiências ilustrativas</div>
-          <h3>{name || `Plano de ${media}`}</h3>
+          <h2>{name || `Plano de ${media}`}</h2>
         </div>
         <nav className="bcp-steps" aria-label="Passos do planeamento">
           {([['setup', '1 · Configuração'], ['ranking', '2 · Ranking'], ['calendar', '3 · Calendário'], ['summary', '4 · Sumário']] as [Step, string][]).map(([k, l]) => (
@@ -409,7 +409,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                       <td><b>{sup}</b></td>
                       <td>{stations.filter((st) => supplierOf(st) === sup).join(', ')}</td>
                       <td>
-                        <select className="select" style={{ height: 26, minWidth: 220 }} value={negIds[sup] ?? ''} onChange={(e) => setNegIds((x) => ({ ...x, [sup]: e.target.value }))}>
+                        <select className="select" aria-label={`Negociação ${sup}`} style={{ height: 26, minWidth: 220 }} value={negIds[sup] ?? ''} onChange={(e) => setNegIds((x) => ({ ...x, [sup]: e.target.value }))}>
                           <option value="">Sem negociação (desconto de tabela)</option>
                           {opts.map((o) => <option key={o.id} value={o.id}>{o.year} · {o.status}{o.notes ? ` · ${o.notes.slice(0, 40)}` : ''}</option>)}
                         </select>
@@ -429,11 +429,11 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
             <section className="fsec sec-cost">
               <div className="section-t">Spots da campanha</div>
               <table className="tbl bcp-compact">
-                <thead><tr><th>Nome do spot</th><th className="r">Duração (s)</th><th className="r">Índice de preço</th><th /></tr></thead>
+                <thead><tr><th>Nome do spot</th><th className="r">Duração (s)</th><th className="r">Índice de preço</th><th><span className="sr-only">Ações</span></th></tr></thead>
                 <tbody>{copies.map((c) => (
                   <tr key={c.id}>
-                    <td><input className="input" style={{ height: 26 }} value={c.name} placeholder="Ex.: Hero 30s" onChange={(e) => setCopies((cs) => cs.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} /></td>
-                    <td className="r"><input className="input num" style={{ height: 26, width: 80, textAlign: 'right' }} type="number" min={5} max={120} value={c.duration} onChange={(e) => setCopies((cs) => cs.map((x) => (x.id === c.id ? { ...x, duration: Number(e.target.value) || 0 } : x)))} /></td>
+                    <td><input className="input" aria-label="Nome do spot" style={{ height: 26 }} value={c.name} placeholder="Ex.: Hero 30s" onChange={(e) => setCopies((cs) => cs.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} /></td>
+                    <td className="r"><input className="input num" style={{ height: 26, width: 80, textAlign: 'right' }} type="number" min={5} max={120} aria-label={`Duração de ${c.name || 'spot'} (segundos)`} value={c.duration} onChange={(e) => setCopies((cs) => cs.map((x) => (x.id === c.id ? { ...x, duration: Number(e.target.value) || 0 } : x)))} /></td>
                     <td className="r num">{n1(durationIndex(c.duration), 2)}</td>
                     <td><button className="btn icon ghost" disabled={copies.length === 1} aria-label="Remover spot" onClick={() => setCopies((cs) => cs.filter((x) => x.id !== c.id))}><Trash2 size={13} /></button></td>
                   </tr>
@@ -483,7 +483,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                     <th style={{ width: 24 }}><input type="checkbox" aria-label="Selecionar todos" checked={rankShown.length > 0 && rankShown.every((r) => selected.includes(r.b.id))} onChange={(e) => setSelected(e.target.checked ? rankShown.map((r) => r.b.id) : [])} /></th>
                     <th>#</th><th>{media === 'TV' ? 'Canal' : 'Rádio'}</th><th>Hora</th><th>Break · programa</th><th>Faixa</th>
                     {th('index', 'Índice', 'Eficiência: GRP por 1.000 € face ao melhor break (100)')}{th('rat', 'Rat%')}{th('ratU', 'Rat% I4+')}{th('share', 'Shr%')}{th('aud', '000')}{th('aff', 'Afin.')}
-                    {th('price', `Preço ${active?.duration}"`)}{th('disc', 'Desc.')}{th('netPrice', 'Líquido')}{th('cpr', 'CPR')}{th('cpm', 'CPM')}{th('planned', 'Planeados')}<th />
+                    {th('price', `Preço ${active?.duration}"`)}{th('disc', 'Desc.')}{th('netPrice', 'Líquido')}{th('cpr', 'CPR')}{th('cpm', 'CPM')}{th('planned', 'Planeados')}<th><span className="sr-only">Ações</span></th>
                   </tr></thead>
                   <tbody>{rankShown.map((r, i) => (
                     <tr key={r.b.id} className={selected.includes(r.b.id) ? 'row-on' : ''}>
@@ -515,7 +515,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
               </div>
               <aside className="bcp-rank-side">
                 <div className="card">
-                  <div className="card-h"><h3>Onde inserir</h3><span className="sub">Rat% × CPR líquido</span></div>
+                  <div className="card-h"><h2>Onde inserir</h2><span className="sub">Rat% × CPR líquido</span></div>
                   <div className="card-b">
                     <svg viewBox={`0 0 ${map.W} ${map.H}`} className="bcp-map" role="img" aria-label="Mapa de breaks: rating contra custo por ponto">
                       <rect x={map.L} y={map.T} width={map.sx(map.mx) - map.L} height={map.sy(map.my) - map.T} fill="var(--good-soft)" />
@@ -542,7 +542,7 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                   </div>
                 </div>
                 <div className="card">
-                  <div className="card-h"><h3>Top 5 por eficiência</h3></div>
+                  <div className="card-h"><h2>Top 5 por eficiência</h2></div>
                   <div className="card-b stack" style={{ gap: 4 }}>
                     {[...ranking].sort((a, b) => b.index - a.index).slice(0, 5).map((r) => (
                       <button key={r.b.id} className="list-btn" onClick={() => setSelected((s) => (s.includes(r.b.id) ? s : [...s, r.b.id]))}>
@@ -575,9 +575,9 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
               <table className="bp-grid bcp-grid bcp-cal">
                 <thead>
                 <tr className="bcp-weeks">
-                  <th className="bp-s g1" /><th className="bp-s g2" /><th className="bp-s g3" /><th className="bp-s g4" /><th className="bp-s g5" /><th className="bp-s g6" /><th className="bp-s g7" />
+                  <th className="bp-s g1" aria-hidden="true" /><th className="bp-s g2" aria-hidden="true" /><th className="bp-s g3" aria-hidden="true" /><th className="bp-s g4" aria-hidden="true" /><th className="bp-s g5" aria-hidden="true" /><th className="bp-s g6" aria-hidden="true" /><th className="bp-s g7" aria-hidden="true" />
                   {weeks.map((w) => <th key={w.start} colSpan={w.n} className="bcp-week">Semana {w.i} · {w.label}</th>)}
-                  <th colSpan={3} />
+                  <th colSpan={3} aria-hidden="true" />
                 </tr>
                 <tr>
                   <th className="bp-s g1">Hora</th><th className="bp-s g2">Break · programa</th><th className="bp-s g3 r">Rat%</th><th className="bp-s g4 r">Shr%</th><th className="bp-s g5 r">000</th><th className="bp-s g6 r">Afin.</th><th className="bp-s g7 r">Preço {active?.duration}"</th>
@@ -650,8 +650,8 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
             </div>
             {view === 'costs' && (
               <div className="bcp-sum">
-                <section className="card"><div className="card-h"><h3>Por {media === 'TV' ? 'canal' : 'rádio'}</h3><span className="sub">custos, audiências e cumprimento da negociação</span></div>
-                  <div className="card-b" style={{ overflowX: 'auto' }}><table className="tbl bcp-compact bcp-list">
+                <section className="card"><div className="card-h"><h2>Por {media === 'TV' ? 'canal' : 'rádio'}</h2><span className="sub">custos, audiências e cumprimento da negociação</span></div>
+                  <div className="card-b" tabIndex={0} role="region" aria-label="Tabela" style={{ overflowX: 'auto' }}><table className="tbl bcp-compact bcp-list">
                 <thead><tr>
                   <th>{media === 'TV' ? 'Canal' : 'Rádio'}</th><th>Fornecedor</th><th>Negociação</th><th className="r">Spots</th><th className="r">GRP pagos</th><th className="r">Bónus</th><th className="r">GRP</th><th className="r">GRP 30"</th>
                   <th className="r">Cob. 1+</th><th className="r">OTS</th><th className="r">Rat% méd.</th><th className="r">Shr% méd.</th><th className="r">Afin.</th><th className="r">% Prime</th><th className="r">Contactos (000)</th>
@@ -677,19 +677,19 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
                 </tr></tfoot>
               </table></div></section>
                 <div className="bcp-sum-grid">
-                  <section className="card"><div className="card-h"><h3>Por faixa horária</h3></div><div className="card-b">
+                  <section className="card"><div className="card-h"><h2>Por faixa horária</h2></div><div className="card-b">
                     <table className="tbl bcp-compact"><thead><tr><th>Faixa</th><th className="r">Spots</th><th className="r">GRP</th><th className="r">% GRP</th><th className="r">Líquido</th><th className="r">% invest.</th><th className="r">CPR</th></tr></thead>
                       <tbody>{groups((r) => r.b.daypart).map((g) => <tr key={g.k}><td><span className={'dp-tag dp-' + g.k.replace(/\W/g, '')}>{g.k}</span></td><td className="r">{g.spots}</td><td className="r">{n1(g.grp)}</td><td className="r">{tot.paid ? Math.round((g.grp / tot.paid) * 100) : 0}%</td><td className="r">{eur(g.net)}</td><td className="r">{tot.net ? Math.round((g.net / tot.net) * 100) : 0}%</td><td className="r">{g.grp ? eur(g.net / g.grp) : '—'}</td></tr>)}</tbody></table>
                   </div></section>
-                  <section className="card"><div className="card-h"><h3>Por semana</h3></div><div className="card-b">
+                  <section className="card"><div className="card-h"><h2>Por semana</h2></div><div className="card-b">
                     <table className="tbl bcp-compact"><thead><tr><th>Semana</th><th className="r">Spots</th><th className="r">GRP</th><th className="r">Cob. acumulada</th><th className="r">Líquido</th><th className="r">CPR</th></tr></thead>
                       <tbody>{weeks.map((w) => { const rs = rows.filter((r) => r.date >= w.start && r.date <= w.end); const sp = rs.reduce((a, r) => a + r.n, 0); const g = rs.reduce((a, r) => a + r.rat * r.n, 0); const nt = rs.reduce((a, r) => a + r.net, 0); const cum = rows.filter((r) => r.date <= w.end).reduce((a, r) => a + r.rat * r.n, 0); return <tr key={w.start}><td>Semana {w.i} <span className="muted">· {w.label}</span></td><td className="r">{sp}</td><td className="r">{n1(g)}</td><td className="r">{n1(reachFromGrp(cum, media))}%</td><td className="r">{eur(nt)}</td><td className="r">{g ? eur(nt / g) : '—'}</td></tr>; })}</tbody></table>
                   </div></section>
-                  <section className="card"><div className="card-h"><h3>Por spot</h3></div><div className="card-b">
+                  <section className="card"><div className="card-h"><h2>Por spot</h2></div><div className="card-b">
                     <table className="tbl bcp-compact"><thead><tr><th>Spot</th><th className="r">Dur.</th><th className="r">Spots</th><th className="r">GRP</th><th className="r">GRP 30"</th><th className="r">Líquido</th><th className="r">CPR</th></tr></thead>
                       <tbody>{copies.map((c) => { const rs = rows.filter((r) => r.copy.id === c.id); const g = rs.reduce((a, r) => a + r.rat * r.n, 0); const nt = rs.reduce((a, r) => a + r.net, 0); return <tr key={c.id}><td>{c.name}</td><td className="r">{c.duration}"</td><td className="r">{rs.reduce((a, r) => a + r.n, 0)}</td><td className="r">{n1(g)}</td><td className="r">{n1(g * c.duration / 30)}</td><td className="r">{eur(nt)}</td><td className="r">{g ? eur(nt / g) : '—'}</td></tr>; })}</tbody></table>
                   </div></section>
-                  <section className="card"><div className="card-h"><h3>Frequência</h3><span className="sub">cobertura por nº de contactos</span></div><div className="card-b">
+                  <section className="card"><div className="card-h"><h2>Frequência</h2><span className="sub">cobertura por nº de contactos</span></div><div className="card-b">
                     <div className="bc-freq">{frequencyDistribution(tot.reach, tot.grp).map((d) => <div key={d.k}><div className="bc-bar"><i style={{ height: `${Math.max(2, d.reach)}%` }} /></div><span className="num">{Math.round(d.reach)}%</span><small>{d.k}+</small></div>)}</div>
                   </div></section>
                 </div>

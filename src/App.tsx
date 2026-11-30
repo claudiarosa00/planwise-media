@@ -170,6 +170,9 @@ export default function App() {
   const page = useStore((s) => s.page);
   const go = useStore((s) => s.go);
   const activeCampaignId = useStore((s) => s.activeCampaignId);
+  const activeClientId = useStore((s) => s.activeClientId);
+  const clients = useStore((s) => s.clients);
+  const setActiveClient = useStore((s) => s.setActiveClient);
   const { campaigns } = useClient();
   const [hydrated, setHydrated] = useState(() => useStore.persist.hasHydrated());
   const side = useSidebarWidth();
@@ -184,7 +187,7 @@ export default function App() {
     return () => { unsub(); clearTimeout(t); window.removeEventListener('hashchange', fromHash); };
   }, []);
 
-  if (!hydrated) return <div className="empty" style={{ paddingTop: 120 }}><h4>A carregar o portefólio…</h4></div>;
+  if (!hydrated) return <div className="empty" style={{ paddingTop: 120 }}><h3>A carregar o portefólio…</h3></div>;
 
   return (
     <div className="app" style={{ ['--side-w' as string]: `${side.w}px` }}>
@@ -209,13 +212,16 @@ export default function App() {
         </div>
       </nav>
       <div className="main">
-        <div className="mobile-nav">
+        <nav className="mobile-nav" aria-label="Navegação">
+          <select className="mobile-client" aria-label="Cliente" value={activeClientId} onChange={(e) => setActiveClient(e.target.value)}>
+            {clients.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
+          </select>
           <button className={page === 'client-dashboard' ? 'active' : ''} onClick={() => go('client-dashboard')}>Dashboard</button>
           <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
           <button className={page === 'negotiations' ? 'active' : ''} onClick={() => go('negotiations')}>Negociações</button>
           {activeCampaignId && <button className={page === 'campaign' ? 'active' : ''} onClick={() => go('campaign')}>Campanha aberta</button>}
           <button className={page === 'settings' ? 'active' : ''} onClick={() => go('settings')}>Settings</button>
-        </div>
+        </nav>
         <main className="content">
           {page === 'client-dashboard' && <ClientDashboard />}
           {page === 'client-campaigns' && <ClientCampaigns />}

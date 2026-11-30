@@ -4,7 +4,7 @@ import { useClient, useStore } from '../store/store';
 import { negotiationUsage, RADIO_SUPPLIERS, TV_SUPPLIERS } from '../domain/negotiations';
 import { RADIO_STATIONS, TARGETS, TV_STATIONS } from '../domain/audiences';
 import { eur, fmt } from '../ui/format';
-import { ConfirmButton, Field } from '../ui/common';
+import { ConfirmButton, Field, rowKeys } from '../ui/common';
 import { uid } from '../domain/sampleData';
 import type { Negotiation, NegotiationStatus } from '../domain/types';
 
@@ -46,7 +46,7 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
       <div className="scrim" onClick={onClose} />
       <aside className="drawer" role="dialog" aria-label="Negociação">
         <div className="drawer-h">
-          <div><div className="small muted">{n.media} · {n.year}</div><h3>{n.supplier || 'Nova negociação'}</h3></div>
+          <div><div className="small muted">{n.media} · {n.year}</div><h2>{n.supplier || 'Nova negociação'}</h2></div>
           <button className="btn icon ghost" style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="drawer-b">
@@ -149,7 +149,7 @@ export default function Negotiations() {
   return (
     <>
       <div className="page-head">
-        <div><h2>Negociações TV & Rádio · {client.number} {client.name}</h2><p>Condições anuais com cada fornecedor. O investido é calculado a partir das inserções de TV e Rádio planeadas para este cliente no ano, e as condições são aplicadas no planeador de breaks.</p></div>
+        <div><h1>Negociações TV & Rádio · {client.number} {client.name}</h1><p>Condições anuais com cada fornecedor. O investido é calculado a partir das inserções de TV e Rádio planeadas para este cliente no ano, e as condições são aplicadas no planeador de breaks.</p></div>
         <div className="actions">
           <select className="select" style={{ width: 'auto' }} aria-label="Cliente" value={client.id} onChange={(e) => useStore.setState({ activeClientId: e.target.value, activeCampaignId: '' })}>
             {[...allClients].sort((a, b) => a.number - b.number).map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
@@ -178,7 +178,7 @@ export default function Negotiations() {
               const cppOk = n.cppGuaranteed === undefined || u.cpp === undefined || u.cpp <= n.cppGuaranteed;
               const shareOk = n.minSharePct === undefined || !u.mediaNet || u.share * 100 >= n.minSharePct;
               return (
-                <tr key={n.id} className="clickable" onClick={() => setEditing(structuredClone(n))}>
+                <tr key={n.id} className="clickable" onClick={() => setEditing(structuredClone(n))} {...rowKeys(() => setEditing(structuredClone(n)))}>
                   <td><b style={{ fontWeight: 600 }}>{n.supplier}</b>{n.notes && <div className="small muted" style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.notes}</div>}</td>
                   <td>{n.media}</td>
                   <td><span className={'pill ' + statusCls[n.status]}>{n.status}</span></td>
@@ -195,7 +195,7 @@ export default function Negotiations() {
                 </tr>
               );
             })}
-            {rows.length === 0 && <tr><td colSpan={10}><div className="empty"><h4>Sem acordos para {year}</h4>Crie o primeiro acordo com um canal ou grupo de rádio.</div></td></tr>}
+            {rows.length === 0 && <tr><td colSpan={10}><div className="empty"><h3>Sem acordos para {year}</h3>Crie o primeiro acordo com um canal ou grupo de rádio.</div></td></tr>}
           </tbody>
         </table>
       </div>

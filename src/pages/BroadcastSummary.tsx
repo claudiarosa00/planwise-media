@@ -34,7 +34,7 @@ export default function BroadcastSummary({ campaign, lines, media }: { campaign:
   return (
     <div className="card bc-summary">
       <div className="card-h">
-        <h3>Plano de {media} consolidado</h3>
+        <h2>Plano de {media} consolidado</h2>
         <span className="sub">{s.targets.map((t) => TARGETS.find((x) => x.id === t)?.label).join(', ') || 'sem target definido'} · cobertura combinada entre {media === 'TV' ? 'canais' : 'estações'}</span>
       </div>
       <div className="card-b bc-grid">

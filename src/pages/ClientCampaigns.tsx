@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, Copy, Plus, Search, Trash2 } from 'lucide-react';
 import { useClient, useStore } from '../store/store';
 import { eur, shortDate } from '../ui/format';
-import { ConfirmButton } from '../ui/common';
+import { ConfirmButton, rowKeys } from '../ui/common';
 import { ClientFilterBar, filterCampaigns } from './ClientDashboard';
 import type { Campaign } from '../domain/types';
 
@@ -52,8 +52,8 @@ export default function ClientCampaigns() {
   const pg = Math.min(page, pages - 1);
   const shown = rows.slice(pg * PAGE, pg * PAGE + PAGE);
   const th = (k: SortKey, label: string, r = false) => (
-    <th className={r ? 'r' : ''} style={{ cursor: 'pointer' }} onClick={() => setSort((s) => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : k === 'name' || k === 'brand' ? 1 : -1 }))} aria-sort={sort.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
-      {label}{sort.k === k && (sort.dir === 1 ? <ArrowUp size={11} style={{ verticalAlign: -1, marginLeft: 3 }} /> : <ArrowDown size={11} style={{ verticalAlign: -1, marginLeft: 3 }} />)}
+    <th className={r ? 'r' : ''} aria-sort={sort.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className="th-sort" onClick={() => setSort((s) => ({ k, dir: s.k === k ? (s.dir === 1 ? -1 : 1) : k === 'name' || k === 'brand' ? 1 : -1 }))}>{label}{sort.k === k && (sort.dir === 1 ? <ArrowUp size={11} style={{ verticalAlign: -1, marginLeft: 3 }} /> : <ArrowDown size={11} style={{ verticalAlign: -1, marginLeft: 3 }} />)}</button>
     </th>
   );
 
@@ -61,7 +61,7 @@ export default function ClientCampaigns() {
   return (
     <>
       <div className="page-head">
-        <div><h2>Campanhas · {client.name}</h2><p>{campaigns.length} campanhas no total. Clique numa linha para abrir o construtor da campanha.</p></div>
+        <div><h1>Campanhas · {client.name}</h1><p>{campaigns.length} campanhas no total. Clique numa linha para abrir o construtor da campanha.</p></div>
         <div className="actions"><button className="btn primary" onClick={createCampaign}><Plus size={15} />Nova campanha</button></div>
       </div>
       <div className="row" style={{ marginBottom: 10 }}>
@@ -73,13 +73,13 @@ export default function ClientCampaigns() {
       <ClientFilterBar campaigns={campaigns} lines={lines} />
       <div className="tbl-wrap">
         <table className="tbl">
-          <thead><tr>{th('number', 'Nº')}{th('name', 'Campanha')}<th>Código</th>{th('brand', 'Marca')}<th>Branding / Perf.</th>{th('status', 'Estado')}{th('start', 'Período')}{th('lines', 'Inserções', true)}{th('planned', 'Planeado', true)}{th('budget', 'Budget', true)}<th className="r">% budget</th><th /></tr></thead>
+          <thead><tr>{th('number', 'Nº')}{th('name', 'Campanha')}<th>Código</th>{th('brand', 'Marca')}<th>Branding / Perf.</th>{th('status', 'Estado')}{th('start', 'Período')}{th('lines', 'Inserções', true)}{th('planned', 'Planeado', true)}{th('budget', 'Budget', true)}<th className="r">% budget</th><th><span className="sr-only">Ações</span></th></tr></thead>
           <tbody>
             {shown.map((c) => {
               const s = stats.get(c.id);
               const use = c.budget ? (s?.planned ?? 0) / c.budget : 0;
               return (
-                <tr key={c.id} className="clickable" onClick={() => openCampaign(c.id, 'insertions')}>
+                <tr key={c.id} className="clickable" onClick={() => openCampaign(c.id, 'insertions')} {...rowKeys(() => openCampaign(c.id, 'insertions'))}>
                   <td className="num muted">{c.number}</td>
                   <td><b style={{ fontWeight: 600 }}>{c.name || <em className="muted">Sem nome</em>}</b></td>
                   <td className="mono small">{c.code}</td><td>{c.brand}</td>
@@ -97,7 +97,7 @@ export default function ClientCampaigns() {
                 </tr>
               );
             })}
-            {shown.length === 0 && <tr><td colSpan={12}><div className="empty"><h4>Sem campanhas</h4>Ajuste a pesquisa ou os filtros.</div></td></tr>}
+            {shown.length === 0 && <tr><td colSpan={12}><div className="empty"><h3>Sem campanhas</h3>Ajuste a pesquisa ou os filtros.</div></td></tr>}
           </tbody>
         </table>
       </div>

@@ -55,7 +55,7 @@ export default function AudienceBuilder({ clientId, initialType = 'Remarketing',
       <div className="scrim" onClick={onClose} style={{ zIndex: 90 }} />
       <div className="modal" role="dialog" aria-label="Criar audiência">
         <div className="drawer-h">
-          <div><div className="small muted">Nova audiência do cliente · segue a regra de nomenclatura</div><h3>Criar audiência</h3></div>
+          <div><div className="small muted">Nova audiência do cliente · segue a regra de nomenclatura</div><h2>Criar audiência</h2></div>
           <button className="btn icon ghost" style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="drawer-b">

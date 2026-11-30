@@ -3,7 +3,7 @@ import { AlertCircle, CalendarRange, CheckCircle2, Copy, LayoutList, Plus, Table
 import { useStore } from '../store/store';
 import { aggregate, solve } from '../engine/calc';
 import { compact, eur, fmt, shortDate } from '../ui/format';
-import { ConfirmButton } from '../ui/common';
+import { ConfirmButton, rowKeys } from '../ui/common';
 import { ALL_MEDIA, profileOf } from '../domain/media';
 import { breakTotals, isBreakMedia, TARGETS } from '../domain/audiences';
 import { InsertionForm } from './LineEditor';
@@ -132,7 +132,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
 
       {view === 'grid' ? <Planner embedded media={media === 'all' ? undefined : media} /> : shown.length === 0 ? (
         <div className="card"><div className="empty">
-          <h4>{media === 'all' ? 'Ainda sem inserções' : `Sem inserções de ${media}`}</h4>
+          <h3>{media === 'all' ? 'Ainda sem inserções' : `Sem inserções de ${media}`}</h3>
           <p>{media === 'all' ? 'Escolha um meio acima ou adicione a primeira inserção.' : isBreakMedia(media) ? `Adicione uma inserção de ${media} e planeie-a por breaks, com as audiências do target.` : `Adicione a primeira inserção de ${media}.`}</p>
           {media === 'TV' || media === 'Rádio'
             ? <button className="btn primary" onClick={() => setBcOpen(true)}><Tv size={15} />Planear {media} por break</button>
@@ -142,15 +142,15 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
         <>
           <div className="tbl-wrap ins-table">
             <table className="tbl">
-              <thead><tr><th style={{ width: 30 }}>#</th>{cols.map((c) => <th key={c.h} className={c.r ? 'r' : ''}>{c.h}</th>)}<th style={{ width: 30 }} /><th>Editado</th><th style={{ width: 70 }} /></tr></thead>
+              <thead><tr><th style={{ width: 30 }}>#</th>{cols.map((c) => <th key={c.h} className={c.r ? 'r' : ''}>{c.h}</th>)}<th style={{ width: 30 }}><span className="sr-only">Validação</span></th><th>Editado</th><th style={{ width: 70 }}><span className="sr-only">Ações</span></th></tr></thead>
               <tbody>
                 {shown.map((l, i) => {
                   const err = solve(l).warnings.some((w) => w.severity === 'error') || lineNodes(l).some((n) => namingErr.has(n.id));
                   return (
-                    <tr key={l.id} className={'clickable' + (selected?.id === l.id ? ' row-on' : '')} onClick={() => select(l.id)} aria-selected={selected?.id === l.id}>
+                    <tr key={l.id} className={'clickable' + (selected?.id === l.id ? ' row-on' : '')} onClick={() => select(l.id)} {...rowKeys(() => select(l.id))} aria-selected={selected?.id === l.id}>
                       <td className="muted num">{i + 1}</td>
                       {cols.map((c) => <td key={c.h} className={c.r ? 'r' : ''}>{c.cell(l)}</td>)}
-                      <td>{err ? <span className="issue-ico error" title="Erro de cálculo ou de naming"><AlertCircle size={14} /></span> : <span style={{ color: 'var(--good)', display: 'grid' }}><CheckCircle2 size={14} /></span>}</td>
+                      <td>{err ? <span className="issue-ico error" title="Erro de cálculo ou de naming" role="img" aria-label="Erro de cálculo ou de naming"><AlertCircle size={14} /></span> : <span style={{ color: 'var(--good)', display: 'grid' }} role="img" aria-label="Sem erros"><CheckCircle2 size={14} /></span>}</td>
                       <td><Editor l={l} users={users} me={me} /></td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <span className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
@@ -178,7 +178,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
               <div className="card-h">
                 <div style={{ minWidth: 0 }}>
                   <div className="small muted">A editar inserção {shown.indexOf(selected) + 1} de {shown.length} · {selected.media} · {selected.supplier}</div>
-                  <h3 style={{ fontSize: 15 }}>{selected.platform} — {selected.format}</h3>
+                  <h2 style={{ fontSize: 15 }}>{selected.platform} — {selected.format}</h2>
                 </div>
                 <div className="right">
                   <button className="btn sm" onClick={() => select(duplicate(selected.id))}><Copy size={13} />Duplicar</button>

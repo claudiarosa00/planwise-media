@@ -68,7 +68,7 @@ interface State {
   setOverride: (nodeId: string, name: string | undefined) => void;
   clearOverrides: (campaignId?: string) => void;
   setSettings: (s: Settings) => void;
-  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings' | 'overrides'> & { clients?: Client[] }) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings' | 'overrides'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users'>>) => void;
   resetDemo: () => void;
 }
 
@@ -277,7 +277,9 @@ export const useStore = create<State>()(
         const n = ensureNumbers({ clients: d.clients ?? s.clients, campaigns: d.campaigns });
         const clients = n.clients;
         return {
-          clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: d.settings, overrides: d.overrides ?? {},
+          clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings), overrides: d.overrides ?? {},
+          negotiations: d.negotiations ?? s.negotiations, audiences: d.audiences ?? s.audiences,
+          users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
         };
       }),

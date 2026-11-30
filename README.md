@@ -163,6 +163,16 @@ CSV); Yumi (TV/Rádio) fica previsto como importação. Passar de ficheiros a AP
 - **Flowchart**: calendário semanal de ativação.
 - **Namings**: Campaign / Ad Group / Ad com origem (gerado/editado) e validação.
 
+## Qualidade: acessibilidade e responsividade
+
+- **Acessibilidade (WCAG 2.1 AA):** 27 páginas e estados (dashboard, campanhas, negociações, todos os separadores de Settings, os 4 passos da campanha, cada meio e os 4 passos do planeador de TV/Rádio) passam no axe-core sem violações, em modo claro e escuro.
+  - Contraste AA no texto secundário e nas etiquetas de faixa horária.
+  - Hierarquia de títulos h1 › h2 › h3.
+  - Todos os botões de ícone e campos têm nome acessível.
+  - Linhas de tabela clicáveis e cabeçalhos ordenáveis funcionam por teclado (Tab + Enter), com foco visível.
+- **Responsividade:** sem scroll horizontal da página a 1440, 1024 e 390 px. No telemóvel há um seletor de cliente na barra superior, e o planeador de TV/Rádio reorganiza o cabeçalho, os KPIs e o rodapé.
+- **Dados:** o estado persiste ao recarregar (IndexedDB). O backup JSON inclui clientes, campanhas, inserções, negociações, audiências, equipa, settings e namings editados, e a importação recusa ficheiros não reconhecidos ou inconsistentes.
+
 ## Limitações desta versão
 
 - Sem backend nem autenticação: os dados ficam no browser (usar o JSON para mover planos).

@@ -4,7 +4,7 @@ import { applyFilters, useClient, useStore } from '../store/store';
 import { aggregate, spendOverTime } from '../engine/calc';
 import { compact, eur, fmt, int, shortDate } from '../ui/format';
 import { BarList, foldedColors, FunnelBars, SplitBar, TimeChart } from '../ui/charts';
-import { FUNNEL_ORDER, MultiSelect } from '../ui/common';
+import { FUNNEL_ORDER, MultiSelect, rowKeys } from '../ui/common';
 import type { Campaign, Filters, PlanLine } from '../domain/types';
 
 const STATUSES = ['Rascunho', 'Em aprovação', 'Aprovada', 'Em curso', 'Terminada'];
@@ -88,7 +88,7 @@ export default function ClientDashboard() {
       <div className="page-head">
         <div>
           <div className="small muted">{client.sector} · {client.brands.join(', ')}</div>
-          <h2>Dashboard {client.name}</h2>
+          <h1>Dashboard {client.name}</h1>
           <p>{cs.length} de {campaigns.length} campanhas · {ls.length} inserções incluídas pelos filtros.</p>
         </div>
         <div className="actions">
@@ -115,7 +115,7 @@ export default function ClientDashboard() {
       <div className="grid">
         <div className="card span-8">
           <div className="card-h">
-            <h3>Investimento mensal</h3><span className="sub">todas as campanhas filtradas</span>
+            <h2>Investimento mensal</h2><span className="sub">todas as campanhas filtradas</span>
             <div className="right"><div className="seg">
               {([['channel', 'Canal'], ['campaignType', 'Tipo'], ['brand', 'Marca']] as const).map(([k, l]) => <button key={k} className={timeBy === k ? 'on' : ''} onClick={() => setTimeBy(k)}>{l}</button>)}
             </div></div>
@@ -123,7 +123,7 @@ export default function ClientDashboard() {
           <div className="card-b"><TimeChart rows={rows as never} keys={visibleKeys} colorOf={colorOf} bucket="month" /></div>
         </div>
         <div className="card span-4">
-          <div className="card-h"><h3>Branding vs Performance</h3></div>
+          <div className="card-h"><h2>Branding vs Performance</h2></div>
           <div className="card-b" style={{ display: 'grid', gap: 20 }}>
             <SplitBar parts={[
               { label: 'Branding', value: ls.filter((l) => l.campaignType === 'Branding').reduce((a, l) => a + (l.values.total ?? 0), 0), color: 'var(--s1)' },
@@ -132,19 +132,19 @@ export default function ClientDashboard() {
             <div><div className="section-t">Por fase do funil</div><FunnelBars data={funnel} /></div>
           </div>
         </div>
-        <div className="card span-3"><div className="card-h"><h3>Por meio</h3></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.media)} format={(n) => compact(n) + ' €'} /></div></div>
-        <div className="card span-3"><div className="card-h"><h3>Por marca</h3></div><div className="card-b"><BarList data={sumBy(ls, (l) => campById.get(l.campaignId)?.brand ?? '')} format={(n) => compact(n) + ' €'} /></div></div>
-        <div className="card span-3"><div className="card-h"><h3>Por canal</h3></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.channel)} format={(n) => compact(n) + ' €'} /></div></div>
-        <div className="card span-3"><div className="card-h"><h3>Por plataforma</h3></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.platform).slice(0, 8)} total={t.total} format={(n) => compact(n) + ' €'} /></div></div>
+        <div className="card span-3"><div className="card-h"><h2>Por meio</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.media)} format={(n) => compact(n) + ' €'} /></div></div>
+        <div className="card span-3"><div className="card-h"><h2>Por marca</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => campById.get(l.campaignId)?.brand ?? '')} format={(n) => compact(n) + ' €'} /></div></div>
+        <div className="card span-3"><div className="card-h"><h2>Por canal</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.channel)} format={(n) => compact(n) + ' €'} /></div></div>
+        <div className="card span-3"><div className="card-h"><h2>Por plataforma</h2></div><div className="card-b"><BarList data={sumBy(ls, (l) => l.platform).slice(0, 8)} total={t.total} format={(n) => compact(n) + ' €'} /></div></div>
 
         <div className="card span-8">
-          <div className="card-h"><h3>Campanhas com maior investimento</h3><div className="right"><button className="btn sm" onClick={() => go('client-campaigns')}>Ver todas<ArrowRight size={13} /></button></div></div>
+          <div className="card-h"><h2>Campanhas com maior investimento</h2><div className="right"><button className="btn sm" onClick={() => go('client-campaigns')}>Ver todas<ArrowRight size={13} /></button></div></div>
           <div className="card-b">
             <div className="tbl-wrap" style={{ boxShadow: 'none' }}>
               <table className="tbl">
                 <thead><tr><th>Campanha</th><th>Estado</th><th>Período</th><th className="r">Planeado</th><th className="r">Budget</th></tr></thead>
                 <tbody>{top.map((c) => (
-                  <tr key={c.id} className="clickable" onClick={() => openCampaign(c.id, 'insertions')}>
+                  <tr key={c.id} className="clickable" onClick={() => openCampaign(c.id, 'insertions')} {...rowKeys(() => openCampaign(c.id, 'insertions'))}>
                     <td><b style={{ fontWeight: 600 }}>{c.name}</b><div className="small muted">{c.brand} · Nº {c.number}</div></td><td><span className={'pill ' + statusCls[c.status]}>{c.status}</span></td>
                     <td className="muted">{shortDate(c.start)} – {shortDate(c.end)} {c.year}</td><td className="r">{eur(byCampaign.get(c.id))}</td><td className="r muted">{eur(c.budget)}</td>
                   </tr>
@@ -154,7 +154,7 @@ export default function ClientDashboard() {
           </div>
         </div>
         <div className="card span-4">
-          <div className="card-h"><h3>Próximas campanhas</h3></div>
+          <div className="card-h"><h2>Próximas campanhas</h2></div>
           <div className="card-b stack" style={{ gap: 6 }}>
             {upcoming.length === 0 && <div className="small muted">Sem campanhas planeadas para os filtros atuais.</div>}
             {upcoming.map((c) => (

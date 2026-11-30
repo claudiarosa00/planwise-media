@@ -81,7 +81,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
       <header className="bp-head">
         <div style={{ minWidth: 0 }}>
           <div className="small muted">Planeador de breaks · {line.media} · audiências ilustrativas (substituíveis por importação Yumi)</div>
-          <h3>{line.platform} — {line.format}</h3>
+          <h2>{line.platform} — {line.format}</h2>
         </div>
         <div className="bp-controls">
           <label className="field"><span>Target</span>
@@ -135,7 +135,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
                   <span>{WD[dt.getDay()]}</span>{dt.getDate()}
                 </th>
               ); })}
-              <th className="r">Spots</th><th className="r">GRP</th><th />
+              <th className="r">Spots</th><th className="r">GRP</th><th><span className="sr-only">Ações</span></th>
             </tr>
           </thead>
           <tbody>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
 import { useStore } from '../store/store';
 import type { CampaignType, Filters, PlanLine } from '../domain/types';
@@ -64,7 +64,7 @@ export function FilterBar({ lines, right }: { lines: PlanLine[]; right?: ReactNo
   );
 }
 
-export function TagInput({ value, onChange, suggestions = [], placeholder }: { value: string[]; onChange: (v: string[]) => void; suggestions?: string[]; placeholder?: string }) {
+export function TagInput({ value, onChange, suggestions = [], placeholder, label }: { value: string[]; onChange: (v: string[]) => void; suggestions?: string[]; placeholder?: string; label?: string }) {
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const ref = useOutside<HTMLDivElement>(() => setOpen(false));
@@ -80,7 +80,7 @@ export function TagInput({ value, onChange, suggestions = [], placeholder }: { v
         {value.map((v) => (
           <span key={v} className="chip">{v}<button aria-label={`Remover ${v}`} onClick={() => onChange(value.filter((x) => x !== v))}><X size={12} /></button></span>
         ))}
-        <input value={text} placeholder={value.length ? '' : placeholder ?? 'Adicionar…'} onFocus={() => setOpen(true)}
+        <input value={text} aria-label={label ? `Adicionar a ${label}` : undefined} placeholder={value.length ? '' : placeholder ?? 'Adicionar…'} onFocus={() => setOpen(true)}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(text); }
@@ -128,14 +128,20 @@ export function Field({ label, hint, children, className }: { label: string; hin
 }
 
 /** Small confirm-in-place button (the viewer frame blocks window.confirm). */
-export function ConfirmButton({ onConfirm, children, label = 'Confirmar', className = 'btn sm danger' }: { onConfirm: () => void; children: ReactNode; label?: string; className?: string }) {
+export function ConfirmButton({ onConfirm, children, label = 'Confirmar', className = 'btn sm danger', ariaLabel = 'Eliminar' }: { onConfirm: () => void; children: ReactNode; label?: string; className?: string; ariaLabel?: string }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => { if (!armed) return; const t = setTimeout(() => setArmed(false), 3000); return () => clearTimeout(t); }, [armed]);
   return armed
     ? <button className={className + ' primary'} style={{ background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }} onClick={() => { setArmed(false); onConfirm(); }}>{label}</button>
-    : <button className={className} onClick={() => setArmed(true)}>{children}</button>;
+    : <button className={className} onClick={() => setArmed(true)} aria-label={className.includes('icon') ? ariaLabel : undefined} title={className.includes('icon') ? ariaLabel : undefined}>{children}</button>;
 }
 
 export const FUNNEL_ORDER = ['Awareness', 'Consideration', 'Conversion', 'Loyalty'] as const;
 export const FUNNEL_PT: Record<string, string> = { Awareness: 'Awareness', Consideration: 'Consideration', Conversion: 'Conversion', Loyalty: 'Loyalty' };
 export const SERIES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
+
+/** Keyboard support for clickable table rows: Tab to focus, Enter/Space to open. */
+export const rowKeys = (fn: () => void) => ({
+  tabIndex: 0,
+  onKeyDown: (e: KeyboardEvent<HTMLElement>) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); fn(); } },
+});

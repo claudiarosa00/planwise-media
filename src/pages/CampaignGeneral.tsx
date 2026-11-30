@@ -51,7 +51,7 @@ export default function CampaignGeneral({ campaign: c, lines, tree }: { campaign
     <div className="builder-grid">
       <div className="stack" style={{ gap: 16 }}>
         <div className="card tint-id">
-          <div className="card-h"><h3>Identificação</h3><span className="sub">campos obrigatórios para avançar</span></div>
+          <div className="card-h"><h2>Identificação</h2><span className="sub">campos obrigatórios para avançar</span></div>
           <div className="card-b form-grid three">
             <Field label="Nº campanha" hint="automático"><input className="input num" value={c.number} disabled /></Field>
             <Field label="Cliente"><input className="input" value={`${client?.number ?? ''} · ${c.client}`} disabled /></Field>
@@ -70,7 +70,7 @@ export default function CampaignGeneral({ campaign: c, lines, tree }: { campaign
           </div>
         </div>
         <div className="card tint-class">
-          <div className="card-h"><h3>Classificação</h3></div>
+          <div className="card-h"><h2>Classificação</h2></div>
           <div className="card-b form-grid">
             <Field label="Objetivo principal"><Select value={c.objective} options={tx.objectives} onChange={(objective) => u({ objective })} /></Field>
             <Field label="Fases do funil" className="full">
@@ -81,14 +81,14 @@ export default function CampaignGeneral({ campaign: c, lines, tree }: { campaign
           </div>
         </div>
         <div className="card tint-rationale">
-          <div className="card-h"><h3>Racional do plano</h3><span className="sub">aparece no resumo executivo e no Excel</span></div>
+          <div className="card-h"><h2>Racional do plano</h2><span className="sub">aparece no resumo executivo e no Excel</span></div>
           <div className="card-b">
             <textarea id="c-rationale" className="input" rows={7} value={c.rationale ?? ''} onChange={(e) => u({ rationale: e.target.value })}
               placeholder="Contexto, objetivos, estratégia de meios, papel de cada meio, distribuição do investimento e KPIs a acompanhar." />
           </div>
         </div>
         <div className="card tint-channels">
-          <div className="card-h"><h3>Outros</h3><span className="sub">segmentações, audiências e canais escolhem-se dentro de cada meio</span></div>
+          <div className="card-h"><h2>Outros</h2><span className="sub">segmentações, audiências e canais escolhem-se dentro de cada meio</span></div>
           <div className="card-b form-grid">
             <Field label="URL de destino por defeito" hint="usado nos UTMs; cada inserção digital pode ter o seu" className="full"><input id="c-url" className="input mono" type="url" value={c.landingUrl ?? ''} placeholder="https://…" onChange={(e) => u({ landingUrl: e.target.value.trim() || undefined })} /></Field>
             <Field label="Notas" className="full"><textarea id="c-notes" className="input" rows={3} value={c.notes ?? ''} onChange={(e) => u({ notes: e.target.value })} /></Field>
@@ -98,7 +98,7 @@ export default function CampaignGeneral({ campaign: c, lines, tree }: { campaign
       <aside className="stack builder-side" style={{ gap: 16 }}>
         <PlanKpis campaign={c} lines={lines} tree={tree} />
         <div className="card">
-          <div className="card-h"><h3>Naming da campanha</h3></div>
+          <div className="card-h"><h2>Naming da campanha</h2></div>
           <div className="card-b stack" style={{ gap: 8 }}>
             <NamingPattern c={c} />
             <span className="small muted">A negrito: campos já definidos. A azul: preenchidos por cada inserção (plataforma, funil, compra…). O nome final é gerado automaticamente.</span>

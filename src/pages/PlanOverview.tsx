@@ -16,7 +16,7 @@ export function PlanKpis({ campaign, lines, tree }: { campaign: Campaign; lines:
   );
   return (
     <div className="card">
-      <div className="card-h"><h3>Resumo do plano</h3><span className="sub">{lines.length} inserções</span></div>
+      <div className="card-h"><h2>Resumo do plano</h2><span className="sub">{lines.length} inserções</span></div>
       <div className="card-b stack" style={{ gap: 14 }}>
         <div>
           <div className="small muted">Investimento planeado</div>

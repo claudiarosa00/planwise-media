@@ -1,4 +1,4 @@
-import type { Campaign, PlanLine, Settings } from '../domain/types';
+import type { Audience, Campaign, Client, Negotiation, PlanLine, Settings, User } from '../domain/types';
 import { buildNamingTree, finalName } from '../engine/naming';
 import { buildUtms } from '../engine/utm';
 
@@ -74,7 +74,13 @@ export const ADAPTERS: IntegrationAdapter[] = [
   },
 ];
 
-export function exportPlanJSON(state: { campaigns: Campaign[]; lines: PlanLine[]; settings: Settings; overrides: Record<string, string> }) {
+export interface PlanBackup {
+  campaigns: Campaign[]; lines: PlanLine[]; settings: Settings; overrides: Record<string, string>;
+  clients?: Client[]; negotiations?: Negotiation[]; audiences?: Audience[]; users?: User[];
+}
+
+/** Full backup: clients, campaigns, insertions, negotiations, audiences, team, settings and edited namings. */
+export function exportPlanJSON(state: PlanBackup) {
   return JSON.stringify({ schema: 'planwise.plan.v1', exportedAt: new Date().toISOString(), ...state }, null, 2);
 }
 
@@ -83,5 +89,12 @@ export function parsePlanJSON(text: string) {
   if (d?.schema !== 'planwise.plan.v1' || !Array.isArray(d.campaigns) || !Array.isArray(d.lines) || !d.settings) {
     throw new Error('Ficheiro não reconhecido: esperava um plano exportado desta plataforma (schema planwise.plan.v1).');
   }
-  return { campaigns: d.campaigns as Campaign[], lines: d.lines as PlanLine[], settings: d.settings as Settings, overrides: (d.overrides ?? {}) as Record<string, string> };
+  const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : undefined);
+  const backup: PlanBackup = {
+    campaigns: d.campaigns as Campaign[], lines: d.lines as PlanLine[], settings: d.settings as Settings, overrides: (d.overrides ?? {}) as Record<string, string>,
+    clients: arr<Client>(d.clients), negotiations: arr<Negotiation>(d.negotiations), audiences: arr<Audience>(d.audiences), users: arr<User>(d.users),
+  };
+  const lineless = backup.lines.filter((l) => !backup.campaigns.some((c) => c.id === l.campaignId)).length;
+  if (lineless) throw new Error(`Ficheiro inconsistente: ${lineless} inserção(ões) sem campanha correspondente.`);
+  return backup;
 }

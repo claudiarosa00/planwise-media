@@ -46,7 +46,7 @@ export default function Settings() {
 
   return (
     <>
-      <div className="page-head"><div><h2>Settings</h2><p>Clientes e as suas audiências, regras de naming e de UTM, equipa, listas de referência, abreviaturas e benchmarks.</p></div></div>
+      <div className="page-head"><div><h1>Settings</h1><p>Clientes e as suas audiências, regras de naming e de UTM, equipa, listas de referência, abreviaturas e benchmarks.</p></div></div>
       <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
 
       {tab === 'utm' && (() => {
@@ -58,7 +58,7 @@ export default function Settings() {
           utm_content: 'distingue anúncios: formato, criatividade, versão e tema', utm_term: 'segmento / ad group ou keyword', utm_id: 'id da campanha',
         };
         const mapEditor = (k: 'sourceMap' | 'mediumMap', label: string, keys: string[]) => (
-          <div className="card span-6"><div className="card-h"><h3>{label}</h3></div><div className="card-b">
+          <div className="card span-6"><div className="card-h"><h2>{label}</h2></div><div className="card-b">
             <table className="tbl"><tbody>{keys.map((key) => (
               <tr key={key}><td>{key}</td><td><input className="input mono" style={{ height: 26 }} value={utm[k][key] ?? ''} placeholder="(automático)" aria-label={`${label} ${key}`}
                 onChange={(e) => setUtm({ [k]: { ...utm[k], [key]: e.target.value.toLowerCase().replace(/\s+/g, '_') } } as Partial<typeof utm>)} /></td></tr>
@@ -68,7 +68,7 @@ export default function Settings() {
         return (
           <div className="grid">
             <div className="card span-12">
-              <div className="card-h"><h3>Regras de UTM</h3><span className="sub">os UTMs são gerados para cada anúncio a partir dos campos da campanha e da inserção</span></div>
+              <div className="card-h"><h2>Regras de UTM</h2><span className="sub">os UTMs são gerados para cada anúncio a partir dos campos da campanha e da inserção</span></div>
               <div className="card-b stack">
                 {UTM_PARAMS.map((p) => (
                   <div key={p} className="utm-rule">
@@ -87,13 +87,13 @@ export default function Settings() {
       {tab === 'audiences' && (
         <div className="card">
           <div className="card-h">
-            <h3>Audiências · {activeClient?.number} {activeClient?.name}</h3>
+            <h2>Audiências · {activeClient?.number} {activeClient?.name}</h2>
             <span className="sub">criadas sempre com a mesma regra: TIPO_FONTE_REGRA_JANELA (ex.: RMK_SITE_VISITANTES_30D)</span>
             <div className="right"><button className="btn primary sm" onClick={() => setAudBuilder(true)}><Plus size={13} />Criar audiência</button></div>
           </div>
           <div className="card-b">
             <table className="tbl">
-              <thead><tr><th>Nome</th><th>Tipo</th><th>Fonte</th><th>Regra</th><th>Janela / %</th><th>Usada em</th><th>Criada por</th><th /></tr></thead>
+              <thead><tr><th>Nome</th><th>Tipo</th><th>Fonte</th><th>Regra</th><th>Janela / %</th><th>Usada em</th><th>Criada por</th><th><span className="sr-only">Ações</span></th></tr></thead>
               <tbody>{clientAudiences.map((a) => {
                 const used = lines.filter((l) => l.targeting?.audienceIds.includes(a.id)).length;
                 return (
@@ -114,7 +114,7 @@ export default function Settings() {
 
       {tab === 'team' && (
         <div className="card" style={{ maxWidth: 900 }}>
-          <div className="card-h"><h3>Equipa de planeamento</h3><span className="sub">os meios habituais definem o responsável por defeito em cada campanha (pode ser alterado nos Dados gerais)</span></div>
+          <div className="card-h"><h2>Equipa de planeamento</h2><span className="sub">os meios habituais definem o responsável por defeito em cada campanha (pode ser alterado nos Dados gerais)</span></div>
           <div className="card-b stack">
             <table className="tbl">
               <thead><tr><th>Nome</th><th>Iniciais</th><th>Função</th><th>Meios habituais</th></tr></thead>
@@ -125,7 +125,7 @@ export default function Settings() {
                   <td><select className="select" style={{ height: 28 }} aria-label="Função" value={u.role ?? ''} onChange={(e) => upsertUser({ ...u, role: (e.target.value || undefined) as UserRole | undefined })}>
                     <option value="">—</option>{(['Media planner', 'Account', 'Negociação', 'Financeiro', 'Research', 'Direção / Admin'] as UserRole[]).map((r) => <option key={r}>{r}</option>)}
                   </select></td>
-                  <td style={{ whiteSpace: 'normal', minWidth: 280 }}><TagInput value={u.media} onChange={(media) => upsertUser({ ...u, media })} suggestions={tx.media} /></td>
+                  <td style={{ whiteSpace: 'normal', minWidth: 280 }}><TagInput label={`meios de ${u.name}`} value={u.media} onChange={(media) => upsertUser({ ...u, media })} suggestions={tx.media} /></td>
                 </tr>
               ))}</tbody>
             </table>
@@ -141,18 +141,18 @@ export default function Settings() {
       {tab === 'clients' && (
         <div className="grid">
           <div className="card span-8">
-            <div className="card-h"><h3>Clientes</h3><span className="sub">o número é atribuído automaticamente; o código entra nos namings</span></div>
+            <div className="card-h"><h2>Clientes</h2><span className="sub">o número é atribuído automaticamente; o código entra nos namings</span></div>
             <div className="card-b">
               <div className="tbl-wrap" style={{ boxShadow: 'none' }}>
                 <table className="tbl">
-                  <thead><tr><th>Nº</th><th>Nome</th><th>Código</th><th>Setor</th><th>Marcas</th><th className="r">Campanhas</th><th /></tr></thead>
+                  <thead><tr><th>Nº</th><th>Nome</th><th>Código</th><th>Setor</th><th>Marcas</th><th className="r">Campanhas</th><th><span className="sr-only">Ações</span></th></tr></thead>
                   <tbody>{clients.map((c) => (
                     <tr key={c.id}>
                       <td className="num muted">{c.number}</td>
                       <td><input className="input" style={{ height: 28 }} aria-label="Nome do cliente" value={c.name} onChange={(e) => upsertClient({ ...c, name: e.target.value })} /></td>
                       <td><input className="input mono" style={{ height: 28, width: 80 }} aria-label="Código" value={c.code} onChange={(e) => upsertClient({ ...c, code: e.target.value.toUpperCase() })} /></td>
                       <td><input className="input" style={{ height: 28, width: 140 }} aria-label="Setor" value={c.sector} onChange={(e) => upsertClient({ ...c, sector: e.target.value })} /></td>
-                      <td style={{ whiteSpace: 'normal', minWidth: 260 }}><TagInput value={c.brands} onChange={(brands) => upsertClient({ ...c, brands })} /></td>
+                      <td style={{ whiteSpace: 'normal', minWidth: 260 }}><TagInput label={`marcas de ${c.name}`} value={c.brands} onChange={(brands) => upsertClient({ ...c, brands })} /></td>
                       <td className="r">{campaigns.filter((x) => x.clientId === c.id).length}</td>
                       <td><button className="btn sm" onClick={() => setActiveClient(c.id)}>Abrir</button></td>
                     </tr>
@@ -167,12 +167,12 @@ export default function Settings() {
             const c = { ...draft, id: uid('cli'), brands: draft.brands.length ? draft.brands : [draft.name] };
             upsertClient(c); setDraft({ id: '', number: 0, name: '', code: '', sector: '', brands: [] }); notify(`Cliente ${c.name} criado`); setActiveClient(c.id);
           }}>
-            <div className="card-h"><h3>Novo cliente</h3></div>
+            <div className="card-h"><h2>Novo cliente</h2></div>
             <div className="card-b stack">
               <label className="field"><span>Nome</span><input id="nc-name" className="input" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
               <label className="field"><span>Código para namings</span><input id="nc-code" className="input mono" value={draft.code} onChange={(e) => setDraft({ ...draft, code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} placeholder="Ex.: ABC" /></label>
               <label className="field"><span>Setor</span><input id="nc-sector" className="input" value={draft.sector} onChange={(e) => setDraft({ ...draft, sector: e.target.value })} /></label>
-              <div className="field"><span>Marcas</span><TagInput value={draft.brands} onChange={(brands) => setDraft({ ...draft, brands })} placeholder="Enter para adicionar" /></div>
+              <div className="field"><span>Marcas</span><TagInput label="marcas" value={draft.brands} onChange={(brands) => setDraft({ ...draft, brands })} placeholder="Enter para adicionar" /></div>
               <button className="btn primary" type="submit" disabled={!draft.name.trim() || !draft.code.trim()}><Plus size={14} />Criar cliente</button>
             </div>
           </form>
@@ -181,30 +181,30 @@ export default function Settings() {
 
       {tab === 'taxonomy' && (
         <div className="grid">
-          <div className="card span-6"><div className="card-h"><h3>Meios</h3></div><div className="card-b"><TagInput value={tx.media} onChange={(media) => setTx({ media, channels: Object.fromEntries(media.map((m) => [m, tx.channels[m] ?? []])) })} /></div></div>
-          <div className="card span-6"><div className="card-h"><h3>Formatos publicitários</h3></div><div className="card-b"><TagInput value={tx.formats} onChange={(formats) => setTx({ formats })} /></div></div>
+          <div className="card span-6"><div className="card-h"><h2>Meios</h2></div><div className="card-b"><TagInput label="meios" value={tx.media} onChange={(media) => setTx({ media, channels: Object.fromEntries(media.map((m) => [m, tx.channels[m] ?? []])) })} /></div></div>
+          <div className="card span-6"><div className="card-h"><h2>Formatos publicitários</h2></div><div className="card-b"><TagInput label="formatos" value={tx.formats} onChange={(formats) => setTx({ formats })} /></div></div>
           <div className="card span-6">
-            <div className="card-h"><h3>Canais por meio</h3></div>
+            <div className="card-h"><h2>Canais por meio</h2></div>
             <div className="card-b stack">{tx.media.map((m) => (
-              <div key={m} className="field"><span>{m}</span><TagInput value={tx.channels[m] ?? []} onChange={(v) => setTx({ channels: { ...tx.channels, [m]: v } })} /></div>
+              <div key={m} className="field"><span>{m}</span><TagInput label={`canais de ${m}`} value={tx.channels[m] ?? []} onChange={(v) => setTx({ channels: { ...tx.channels, [m]: v } })} /></div>
             ))}</div>
           </div>
           <div className="card span-6">
-            <div className="card-h"><h3>Fornecedores e plataformas / publishers</h3></div>
+            <div className="card-h"><h2>Fornecedores e plataformas / publishers</h2></div>
             <div className="card-b stack">
-              <div className="field"><span>Fornecedores</span><TagInput value={tx.suppliers} onChange={(suppliers) => setTx({ suppliers, platforms: Object.fromEntries(suppliers.map((s) => [s, tx.platforms[s] ?? []])) })} /></div>
-              {tx.suppliers.map((s) => <div key={s} className="field"><span>{s}</span><TagInput value={tx.platforms[s] ?? []} onChange={(v) => setTx({ platforms: { ...tx.platforms, [s]: v } })} /></div>)}
+              <div className="field"><span>Fornecedores</span><TagInput label="fornecedores" value={tx.suppliers} onChange={(suppliers) => setTx({ suppliers, platforms: Object.fromEntries(suppliers.map((s) => [s, tx.platforms[s] ?? []])) })} /></div>
+              {tx.suppliers.map((s) => <div key={s} className="field"><span>{s}</span><TagInput label={`plataformas de ${s}`} value={tx.platforms[s] ?? []} onChange={(v) => setTx({ platforms: { ...tx.platforms, [s]: v } })} /></div>)}
             </div>
           </div>
-          <div className="card span-4"><div className="card-h"><h3>Objetivos</h3></div><div className="card-b"><TagInput value={tx.objectives} onChange={(objectives) => setTx({ objectives })} /></div></div>
-          <div className="card span-4"><div className="card-h"><h3>Temas editoriais</h3></div><div className="card-b"><TagInput value={tx.themes} onChange={(themes) => setTx({ themes })} /></div></div>
-          <div className="card span-4"><div className="card-h"><h3>Segmentações</h3></div><div className="card-b"><TagInput value={tx.segments} onChange={(segments) => setTx({ segments })} /></div></div>
+          <div className="card span-4"><div className="card-h"><h2>Objetivos</h2></div><div className="card-b"><TagInput label="objetivos" value={tx.objectives} onChange={(objectives) => setTx({ objectives })} /></div></div>
+          <div className="card span-4"><div className="card-h"><h2>Temas editoriais</h2></div><div className="card-b"><TagInput label="temas" value={tx.themes} onChange={(themes) => setTx({ themes })} /></div></div>
+          <div className="card span-4"><div className="card-h"><h2>Segmentações</h2></div><div className="card-b"><TagInput label="segmentações" value={tx.segments} onChange={(segments) => setTx({ segments })} /></div></div>
         </div>
       )}
 
       {tab === 'abbr' && (
         <div className="card">
-          <div className="card-h"><h3>Dicionário de abreviaturas</h3><span className="sub">{Object.keys(settings.abbreviations).length} entradas · usadas nos campos marcados "ABR" dos templates</span>
+          <div className="card-h"><h2>Dicionário de abreviaturas</h2><span className="sub">{Object.keys(settings.abbreviations).length} entradas · usadas nos campos marcados "ABR" dos templates</span>
             <div className="right"><input className="input" style={{ width: 220 }} placeholder="Procurar…" value={abbrQ} onChange={(e) => setAbbrQ(e.target.value)} aria-label="Procurar abreviatura" /></div></div>
           <div className="card-b stack">
             <form className="row" onSubmit={(e) => { e.preventDefault(); if (!newKey.trim() || !newVal.trim()) return; setSettings({ ...settings, abbreviations: { ...settings.abbreviations, [newKey.trim()]: newVal.trim() } }); setNewKey(''); setNewVal(''); }}>
@@ -212,9 +212,9 @@ export default function Settings() {
               <input className="input mono" style={{ flex: 1, minWidth: 100 }} placeholder="Código (ex.: AWR)" value={newVal} onChange={(e) => setNewVal(e.target.value.toUpperCase())} />
               <button className="btn primary" type="submit"><Plus size={14} />Adicionar</button>
             </form>
-            <div className="tbl-wrap" style={{ maxHeight: 480, boxShadow: 'none' }}>
+            <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Abreviaturas" style={{ maxHeight: 480, boxShadow: 'none' }}>
               <table className="tbl">
-                <thead><tr><th>Valor</th><th>Código</th><th /></tr></thead>
+                <thead><tr><th>Valor</th><th>Código</th><th><span className="sr-only">Ações</span></th></tr></thead>
                 <tbody>
                   {Object.entries(settings.abbreviations).filter(([k, v]) => !abbrQ || (k + v).toLowerCase().includes(abbrQ.toLowerCase())).map(([k, v]) => (
                     <tr key={k}>
@@ -233,7 +233,7 @@ export default function Settings() {
       {tab === 'templates' && (
         <div className="stack" style={{ gap: 16 }}>
           {(['campaign', 'adgroup', 'ad', 'offline', 'offlinePiece'] as NamingLevel[]).map((l) => (
-            <div key={l} className="card"><div className="card-h"><h3>{LEVEL_LABELS[l]}</h3><span className="sub">{l === 'offline' || l === 'offlinePiece' ? 'meios offline: TV, Rádio, Imprensa, Exterior, Cinema' : 'Digital'}</span></div><div className="card-b"><TemplateEditor level={l} /></div></div>
+            <div key={l} className="card"><div className="card-h"><h2>{LEVEL_LABELS[l]}</h2><span className="sub">{l === 'offline' || l === 'offlinePiece' ? 'meios offline: TV, Rádio, Imprensa, Exterior, Cinema' : 'Digital'}</span></div><div className="card-b"><TemplateEditor level={l} /></div></div>
           ))}
         </div>
       )}
@@ -241,16 +241,16 @@ export default function Settings() {
       {tab === 'metrics' && (
         <div className="grid">
           <div className="card span-7">
-            <div className="card-h"><h3>Fórmulas do motor de cálculo</h3><span className="sub">{RELATIONS.length} relações, aplicadas em todas as direções possíveis</span></div>
+            <div className="card-h"><h2>Fórmulas do motor de cálculo</h2><span className="sub">{RELATIONS.length} relações, aplicadas em todas as direções possíveis</span></div>
             <div className="card-b">
-              <div className="tbl-wrap" style={{ maxHeight: 520, boxShadow: 'none' }}>
+              <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Métricas e fórmulas" style={{ maxHeight: 520, boxShadow: 'none' }}>
                 <table className="tbl"><thead><tr><th>Calcula</th><th>Fórmula</th></tr></thead>
                   <tbody>{RELATIONS.map((r, i) => <tr key={i}><td><b>{METRICS[r.target].label}</b></td><td className="mono" style={{ fontSize: 11.5 }}>{r.label}</td></tr>)}</tbody></table>
               </div>
             </div>
           </div>
           <div className="card span-5">
-            <div className="card-h"><h3>Inputs por tipo de compra</h3><span className="sub">valores que o planeador introduz por defeito</span></div>
+            <div className="card-h"><h2>Inputs por tipo de compra</h2><span className="sub">valores que o planeador introduz por defeito</span></div>
             <div className="card-b">
               <table className="tbl"><thead><tr><th>Compra</th><th>Inputs manuais</th></tr></thead>
                 <tbody>{Object.entries(DEFAULT_INPUTS).map(([b, ks]) => <tr key={b}><td><b>{b}</b></td><td style={{ whiteSpace: 'normal' }}>{ks.map((k) => METRICS[k].short).join(', ')}</td></tr>)}</tbody></table>
@@ -262,12 +262,12 @@ export default function Settings() {
 
       {tab === 'benchmarks' && (
         <div className="card">
-          <div className="card-h"><h3>Benchmarks por plataforma</h3><span className="sub">pré-preenchem CPM, CTR, VTR e CVR em novas linhas</span>
+          <div className="card-h"><h2>Benchmarks por plataforma</h2><span className="sub">pré-preenchem CPM, CTR, VTR e CVR em novas linhas</span>
             <div className="right"><button className="btn sm" onClick={() => setSettings({ ...settings, benchmarks: [...settings.benchmarks, { platform: 'Nova plataforma' }] })}><Plus size={13} />Adicionar</button></div></div>
           <div className="card-b">
             <div className="tbl-wrap" style={{ boxShadow: 'none' }}>
               <table className="tbl">
-                <thead><tr><th>Plataforma</th><th className="r">CPM (€)</th><th className="r">CTR (%)</th><th className="r">VTR (%)</th><th className="r">CVR (%)</th><th /></tr></thead>
+                <thead><tr><th>Plataforma</th><th className="r">CPM (€)</th><th className="r">CTR (%)</th><th className="r">VTR (%)</th><th className="r">CVR (%)</th><th><span className="sr-only">Ações</span></th></tr></thead>
                 <tbody>{settings.benchmarks.map((b, i) => (
                   <tr key={i}>
                     <td><input className="input" style={{ height: 28 }} value={b.platform} aria-label="Plataforma" onChange={(e) => setBm(i, { platform: e.target.value })} /></td>
@@ -285,9 +285,9 @@ export default function Settings() {
 
       {tab === 'data' && (
         <div className="card" style={{ maxWidth: 640 }}>
-          <div className="card-h"><h3>Dados do protótipo</h3></div>
+          <div className="card-h"><h2>Dados do protótipo</h2></div>
           <div className="card-b stack">
-            <p className="small" style={{ margin: 0, color: 'var(--ink-2)' }}>Os dados ficam guardados neste browser. Os dados de exemplo usam um cliente fictício (Grupo Vela / Vela Mobile). Para mover um plano entre computadores use Reports & Export › Plano completo (JSON).</p>
+            <p className="small" style={{ margin: 0, color: 'var(--ink-2)' }}>Os dados ficam guardados neste browser. Os dados de exemplo usam 3 clientes fictícios. Para mover os dados entre computadores use, numa campanha, Resumo & exportação › Plano completo (JSON).</p>
             <ConfirmButton className="btn" label="Confirmar: repor dados de exemplo" onConfirm={() => { reset(); notify('Dados de exemplo repostos'); }}><RotateCcw size={14} />Repor dados de exemplo</ConfirmButton>
           </div>
         </div>

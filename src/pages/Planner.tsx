@@ -128,7 +128,7 @@ export default function Planner({ media }: { embedded?: boolean; media?: string 
   const [sel, setSel] = useState<string[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [view, setView] = useState<'all' | 'numbers'>('all');
-  if (!campaign) return <div className="empty"><h4>Sem campanha ativa</h4></div>;
+  if (!campaign) return <div className="empty"><h3>Sem campanha ativa</h3></div>;
   const t = aggregate(filtered);
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const allSel = filtered.length > 0 && filtered.every((l) => sel.includes(l.id));
@@ -188,7 +188,7 @@ export default function Planner({ media }: { embedded?: boolean; media?: string 
           </thead>
           <tbody>
             {filtered.map((l, i) => <Row key={l.id} line={l} n={i + 1} selected={sel.includes(l.id)} onSelect={toggle} onOpen={setOpen} tx={tx} cols={cols} />)}
-            {filtered.length === 0 && <tr><td colSpan={cols.length + 5}><div className="empty"><h4>Sem linhas</h4>Ajuste os filtros ou adicione uma nova linha.</div></td></tr>}
+            {filtered.length === 0 && <tr><td colSpan={cols.length + 5}><div className="empty"><h3>Sem linhas</h3>Ajuste os filtros ou adicione uma nova linha.</div></td></tr>}
           </tbody>
           <tfoot>
             <tr>

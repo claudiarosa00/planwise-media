@@ -55,7 +55,11 @@ export default function Reports() {
   const allLines = useStore((s) => s.lines);
   const settings = useStore((s) => s.settings);
   const overrides = useStore((s) => s.overrides);
-  const state = { campaigns, lines: allLines, settings, overrides };
+  const clients = useStore((s) => s.clients);
+  const negotiations = useStore((s) => s.negotiations);
+  const audiences = useStore((s) => s.audiences);
+  const users = useStore((s) => s.users);
+  const state = { campaigns, lines: allLines, settings, overrides, clients, negotiations, audiences, users };
   const importState = useStore((s) => s.importState);
   const notify = useStore((s) => s.notify);
   const [importErr, setImportErr] = useState('');
@@ -107,22 +111,22 @@ export default function Reports() {
 
         {campaign.rationale && (
           <div className="card">
-            <div className="card-h"><h3>Racional do plano</h3></div>
+            <div className="card-h"><h2>Racional do plano</h2></div>
             <div className="card-b rationale-text">{campaign.rationale}</div>
           </div>
         )}
         <div className="grid">
-          <div className="card span-4"><div className="card-h"><h3>Mix por meio</h3></div><div className="card-b"><BarList data={byMedia} color="var(--s7)" /></div></div>
-          <div className="card span-4"><div className="card-h"><h3>Mix por canal</h3></div><div className="card-b"><BarList data={byChannel} /></div></div>
-          <div className="card span-4"><div className="card-h"><h3>Investimento por fase do funil</h3></div><div className="card-b"><BarList data={byFunnel} color="var(--s3)" /></div></div>
+          <div className="card span-4"><div className="card-h"><h2>Mix por meio</h2></div><div className="card-b"><BarList data={byMedia} color="var(--s7)" /></div></div>
+          <div className="card span-4"><div className="card-h"><h2>Mix por canal</h2></div><div className="card-b"><BarList data={byChannel} /></div></div>
+          <div className="card span-4"><div className="card-h"><h2>Investimento por fase do funil</h2></div><div className="card-b"><BarList data={byFunnel} color="var(--s3)" /></div></div>
           <div className="card span-12">
-            <div className="card-h"><h3>Flowchart</h3><span className="sub">calendário semanal de ativação</span></div>
+            <div className="card-h"><h2>Flowchart</h2><span className="sub">calendário semanal de ativação</span></div>
             <div className="card-b"><Flowchart lines={lines} start={campaign.start} end={campaign.end} /></div>
           </div>
         </div>
 
         <div className="card">
-          <div className="card-h"><h3>Exportações e integrações</h3><span className="sub">a arquitetura separa o modelo de dados dos formatos externos</span></div>
+          <div className="card-h"><h2>Exportações e integrações</h2><span className="sub">a arquitetura separa o modelo de dados dos formatos externos</span></div>
           <div className="card-b">
             <div className="grid">
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
@@ -132,7 +136,7 @@ export default function Reports() {
               </div>
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
                 <div className="row"><FileJson size={18} color="var(--accent)" /><b>Plano completo (JSON)</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
-                <span className="small muted">Backup de campanhas, linhas, settings e namings editados. Pode ser reimportado aqui.</span>
+                <span className="small muted">Backup completo: clientes, campanhas, inserções, negociações, audiências, equipa, settings e namings editados. Pode ser reimportado aqui.</span>
                 <div className="row">
                   <button className="btn sm" onClick={async () => say(await saveFile('plano_completo.json', exportPlanJSON(state), 'application/json'), 'Plano')}>Exportar</button>
                   <button className="btn sm" onClick={() => fileRef.current?.click()}><Upload size={13} />Importar</button>

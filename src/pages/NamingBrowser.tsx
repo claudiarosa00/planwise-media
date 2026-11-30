@@ -136,7 +136,7 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
                 </div>
                 <div className="tbl-wrap" style={{ maxHeight, boxShadow: 'none' }}>
                   <table className="tbl utm-table" style={{ fontSize: 11 }}>
-                    <thead><tr><th>Ad</th>{UTM_PARAMS.map((p) => <th key={p}>{p}</th>)}<th>URL final</th><th /></tr></thead>
+                    <thead><tr><th>Ad</th>{UTM_PARAMS.map((p) => <th key={p}>{p}</th>)}<th>URL final</th><th><span className="sr-only">Ações</span></th></tr></thead>
                     <tbody>{rows.map((r) => (
                       <tr key={r.adId}>
                         <td className="mono" title={`${r.campaignName} › ${r.adGroupName}`}>{r.adName}</td>
@@ -160,7 +160,7 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
           : (
             <div className="tbl-wrap" style={{ maxHeight, boxShadow: 'none' }}>
               {flat.length > 0 && <table className="tbl" style={{ fontSize: 11.5 }}>
-                <thead><tr>{!lineId && <th>Inserção</th>}<th>Campaign</th><th>Ad Group / Ad Set</th><th>Ad</th><th /></tr></thead>
+                <thead><tr>{!lineId && <th>Inserção</th>}<th>Campaign</th><th>Ad Group / Ad Set</th><th>Ad</th><th><span className="sr-only">Ações</span></th></tr></thead>
                 <tbody>{visibleFlat.map(({ c, g, a }) => {
                   const bad = [c, g, a].some((n) => issues.get(n.id)?.some((i) => i.severity === 'error'));
                   return (
@@ -176,7 +176,7 @@ export function NamingBrowser({ tree, lineId, maxHeight = 560, toolbar = true }:
               </table>}
               {offRows.length > 0 && (
                 <table className="tbl" style={{ fontSize: 11.5 }}>
-                  <thead><tr>{!lineId && <th>Inserção</th>}<th>Inserção offline</th><th>Peça / spot</th><th /></tr></thead>
+                  <thead><tr>{!lineId && <th>Inserção</th>}<th>Inserção offline</th><th>Peça / spot</th><th><span className="sr-only">Ações</span></th></tr></thead>
                   <tbody>{offRows.map(({ o, p }) => {
                     const bad = [o, p].some((n) => n && issues.get(n.id)?.some((i) => i.severity === 'error'));
                     return (
