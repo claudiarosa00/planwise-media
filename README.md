@@ -116,7 +116,7 @@ Cada anúncio (criatividade × versão × tema) gera os parâmetros utm_source, 
 No passo Resumo & exportação há três exportações:
 - **Excel:** o plano total ou só os meios escolhidos. Inclui o resumo executivo, uma folha detalhada por meio (TV e Rádio com o detalhe spot a spot; Digital com a descrição das segmentações em linguagem clara), o flowchart por meio e, quando há Digital, a folha "Namings & UTMs".
 - **JSON:** backup completo, que pode ser reimportado (só pela equipa de IT).
-- **PowerPoint:** apresentação para o cliente (16:9) com capa, objetivos e racional, o plano em números, a distribuição por meio, o calendário de ativação, um diapositivo por meio e as audiências digitais explicadas.
+- **PowerPoint:** apresentação para o cliente (16:9) com capa, objetivos e racional, o plano em números (com o investimento por semana), a distribuição por meio, o calendário de ativação e, por meio, um diapositivo de síntese com gráficos (por suporte, por funil/faixa horária/formato e por semana) e outro com as inserções. Fecha com as audiências digitais explicadas.
 
 ## Plataforma 360º
 
@@ -130,9 +130,11 @@ No passo Resumo & exportação há três exportações:
   - Cada item fica Por faturar, Faturado (com nº de fatura) ou Pago.
   - Pode filtrar-se por ano, campanha e estado, e exportar um CSV para o 360.
   - Só o financeiro e a direção marcam faturas.
-- **Acompanhamento** (5.º passo da campanha):
-  - Valores reais por inserção: investimento e os KPIs de cada meio (impressões, cliques, GRP, spots…).
-  - Execução e ritmo face ao tempo decorrido, com alerta abaixo de 90% ou acima de 110%.
+- **Reporting** (5.º passo da campanha): dashboard planeado vs real.
+  - Indicadores principais com o real, o planeado e o esperado à data.
+  - Investimento por meio (planeado, esperado e real), custos unitários planeados vs reais (CPM, CTR, CPC, CPL, CPA, CPP) e execução por meio com alertas de ritmo.
+  - Tabela para introduzir os valores reais de cada inserção; alerta abaixo de 90% ou acima de 110% do ritmo.
+  - Exporta para Excel (resumo, por meio, por inserção) e PowerPoint para enviar ao cliente.
 - **Cores por meio:** cada meio tem uma cor fixa (Digital azul, TV laranja, Rádio roxo, Imprensa verde, Exterior âmbar, Cinema rosa), usada nos gráficos, flowcharts, separadores, Excel e PowerPoint.
 - **Big numbers por meio:** cada separador de meio das inserções mostra os números essenciais desse meio no topo.
 

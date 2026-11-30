@@ -33,7 +33,7 @@ export default function CampaignWorkspace() {
     { id: 'insertions', label: 'Inserções / formatos', done: lines.length > 0, meta: '', locked: missing.length > 0 && lines.length === 0 },
     { id: 'namings', label: 'Namings', done: lines.length > 0 && nErr === 0, meta: nErr ? `${nErr} erro(s)` : '' },
     { id: 'summary', label: 'Resumo & exportação', done: false, meta: '' },
-    { id: 'tracking', label: 'Acompanhamento', done: false, meta: '' },
+    { id: 'tracking', label: 'Reporting', done: false, meta: '' },
   ];
 
   return (
