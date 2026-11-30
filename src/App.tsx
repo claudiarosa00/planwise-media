@@ -199,7 +199,6 @@ function TeamNav() {
     <div className="team-nav">
       <div className="nav-label">{label}</div>
       <button className="nav-item active" onClick={() => setSpace(space)}><BarChart3 size={15} />{space === 'it' ? 'Estrutura, regras e equipa' : 'Visão geral'}</button>
-      <p className="small team-hint">{space === 'media' ? 'Todas as campanhas da agência, carga da equipa, as minhas tarefas e alertas.' : space === 'adops' ? 'Campanhas digitais para trafficar e validação dos valores digitais para faturação.' : space === 'finance' ? 'Value, faturação e pedidos de compra de todos os clientes, ou de um só.' : space === 'miner' ? 'Todos os investimentos de todos os clientes, em tabela: agrupe, filtre e exporte.' : 'Clientes, regras de naming e UTM, listas, fórmulas, utilizadores e acessos.'}</p>
     </div>
   );
 }

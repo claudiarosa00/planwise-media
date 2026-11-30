@@ -112,13 +112,6 @@ export default function Miner() {
         </div>
       </div>
 
-      <div className="kpis" style={{ marginBottom: 14 }}>
-        <div className="kpi hero"><div className="k">Valor de tabela</div><div className="v">{eur(total.gross)}</div><div className="d">{rows.length} linhas</div></div>
-        <div className="kpi"><div className="k">Investimento negociado</div><div className="v">{eur(total.net)}</div><div className="d">desconto médio {fmt(measure(total, 'discount'), 'pct')}</div></div>
-        <div className="kpi"><div className="k">Poupança negociada</div><div className="v">{eur(total.gross - total.net)}</div><div className="d">tabela − negociado</div></div>
-        {seeFees && <div className="kpi"><div className="k">Fees da agência</div><div className="v">{eur(total.fee)}</div><div className="d">{total.net ? fmt((total.fee / total.net) * 100, 'pct') : '—'} do negociado</div></div>}
-        <div className="kpi"><div className="k">{seeFees ? 'Total' : 'Custos técnicos'}</div><div className="v">{eur(seeFees ? total.total : total.tech)}</div><div className="d">{seeFees ? 'negociado + técnicos + fees' : 'ad serving e outros'}</div></div>
-      </div>
 
       <div className="card" style={{ marginBottom: 12 }}>
         <div className="card-b stack" style={{ gap: 10 }}>
