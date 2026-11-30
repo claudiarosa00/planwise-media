@@ -255,6 +255,7 @@ export default function App() {
           <div className="brand-name">Planwise Media</div>
           <button className="side-hide" onClick={() => toggleSide(true)} aria-label="Esconder menu lateral" title="Esconder menu ( [ )"><PanelLeftClose size={15} /></button>
         </div>
+        <div className="side-body">
         <SpaceSwitcher />
         {space === 'clients' ? <>
         <ClientSwitcher />
@@ -267,6 +268,7 @@ export default function App() {
         <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
         <CampaignList />
         </> : <TeamNav />}
+        </div>
         <div className="side-foot">
           <UserSwitcher />
           <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>

@@ -104,7 +104,7 @@ function Editor({ pm: initial }: { pm: MaterialRequest }) {
     const spec = findSpec(specs, add.media, add.vehicle, add.format);
     const start = campaign?.start;
     const item: PMItem = { id: uid('pmi'), media: add.media, vehicle: add.vehicle || '—', format: add.format || 'Formato', start, end: campaign?.end, due: start ? workingDaysBefore(start, spec?.leadDays ?? 5) : pm.due, pieces: [{ name: '', creative: '' }], spec: specOf(spec) };
-    u({ items: [...pm.items, item] }); setOpenItem(item.id);
+    u({ items: [...pm.items, item] }); setOpenItem(item.id); setTab(item.media);
   };
   const exportXlsx = async () => {
     setBusy(true);
@@ -115,6 +115,10 @@ function Editor({ pm: initial }: { pm: MaterialRequest }) {
     } finally { setBusy(false); }
   };
   const order = (i: PMItem) => ALL_MEDIA.indexOf(i.media);
+  // the request is worked one medium at a time (as the export, one sheet per medium)
+  const present = ALL_MEDIA.filter((m) => pm.items.some((i) => i.media === m));
+  const [tabSel, setTab] = useState('');
+  const tab = present.includes(tabSel) || tabSel === 'all' ? tabSel : present[0] ?? 'all';
   return (
     <>
       <div className="page-head">
@@ -140,8 +144,14 @@ function Editor({ pm: initial }: { pm: MaterialRequest }) {
         </div>
       </div>
 
+      {present.length > 0 && (
+        <div className="tabs" role="tablist" aria-label="Meio">
+          {present.map((m) => <button key={m} role="tab" aria-selected={tab === m} className={tab === m ? 'on' : ''} onClick={() => setTab(m)}><i className="dot" style={{ background: mediaColor(m), marginRight: 6 }} />{m}</button>)}
+          {present.length > 1 && <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>Todos os meios</button>}
+        </div>
+      )}
       <div className="stack" style={{ gap: 10 }}>
-        {[...pm.items].sort((a, b) => order(a) - order(b)).map((i) => {
+        {[...pm.items].filter((i) => tab === 'all' || i.media === tab).sort((a, b) => order(a) - order(b)).map((i) => {
           const isOpen = openItem === i.id;
           return (
             <div key={i.id} className="card pm-item" style={{ borderLeft: `4px solid ${mediaColor(i.media)}` }}>

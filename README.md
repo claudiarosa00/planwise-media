@@ -179,6 +179,15 @@ O menu lateral começa com um seletor de espaço. Cada pessoa vê os espaços da
   - **Acesso aos fees:** os fees só aparecem para accounts, team leaders, finance, direção e IT.
   - **Confirmação:** os totais do Miner batem com a faturação (media e fees) ao cêntimo.
 
+## Capa dos documentos exportados
+
+Todos os Excel exportados (plano, reporting, Miner e pedido de materiais) abrem numa folha "Capa":
+- tipo de documento, título, cliente e marca, agência e data;
+- os dados principais (campanha, período, meios, investimento…);
+- o índice das folhas, com ligação para cada uma.
+
+As apresentações em PowerPoint já começam com capa. O JSON e os CSV são ficheiros de dados para importação, por isso não têm capa.
+
 ## Pedidos de materiais (PM)
 
 Funciona como um CSBuilder dentro da plataforma: os pedidos de materiais reúnem, para as agências criativas, as especificações técnicas dos formatos propostos.
@@ -188,7 +197,12 @@ Funciona como um CSBuilder dentro da plataforma: os pedidos de materiais reúnem
   - O prazo de cada formato é a data de início menos a antecedência da especificação, em dias úteis.
 - **Sem plano:** cria-se um pedido em branco e adicionam-se formatos a partir da biblioteca de especificações.
 - **Cada pedido tem:** referência `PM-{CLIENTE}-{ANO}-{NNN}`, agência criativa, contacto, prazo geral, estado (Rascunho, Enviado à agência, Materiais recebidos, Fechado), notas e, por formato, a confirmação de receção.
-- **Excel:** folha "Pedido de materiais" (uma linha por peça, com dimensões, ficheiro, peso, duração, proporção, áudio, texto, notas técnicas, destino e URL) e folha "Prazos".
+- **Por meio:** no editor, os formatos aparecem num separador por meio (com "Todos os meios" quando há vários).
+- **Excel:** capa, uma folha por meio ("Materiais Digital", "Materiais TV"…) e a folha "Prazos". Cada folha tem uma linha por peça e só as colunas desse meio:
+  - **Digital:** tema, dimensões, proporção, ficheiro, peso máximo, duração, texto e URL de destino com UTMs.
+  - **TV e Cinema:** duração, vídeo, ficheiro e áudio.
+  - **Rádio:** duração, ficheiro e áudio.
+  - **Imprensa e Exterior:** dimensões, ficheiro, peso e duração (DOOH).
 - **Biblioteca de especificações:** em Settings › Especificações técnicas (equipa de IT). Os valores são de referência e devem ser confirmados com as fichas de cada fornecedor.
 
 ## Pedidos de compra e centros de custo
