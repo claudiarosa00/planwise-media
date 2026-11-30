@@ -62,7 +62,8 @@ export default function Reports() {
   const audiences = useStore((s) => s.audiences);
   const users = useStore((s) => s.users);
   const billing = useStore((s) => s.billing);
-  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users, billing };
+  const tasks = useStore((s) => s.tasks);
+  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users, billing, tasks };
   const importState = useStore((s) => s.importState);
   const admin = useIsAdmin();
   const notify = useStore((s) => s.notify);
@@ -139,7 +140,7 @@ export default function Reports() {
               </div>
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
                 <div className="row"><FileJson size={18} color="var(--accent)" /><b>Plano completo (JSON)</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
-                <span className="small muted">Backup completo: clientes (com fichas e fees), campanhas, inserções e valores reais, negociações, audiências, faturação, equipa, settings e regras. Pode ser reimportado aqui.</span>
+                <span className="small muted">Backup completo: clientes (com fichas e fees), campanhas, inserções e valores reais, negociações, audiências, faturação, tarefas, equipa, settings e regras. Pode ser reimportado aqui.</span>
                 <div className="row">
                   <button className="btn sm" onClick={async () => say(await saveFile('plano_completo.json', exportPlanJSON(state), 'application/json'), 'Plano')}>Exportar</button>
                   <button className="btn sm" disabled={!admin} title={admin ? undefined : 'A importação substitui todos os dados: só a equipa de IT a pode fazer'} onClick={() => fileRef.current?.click()}><Upload size={13} />Importar</button>

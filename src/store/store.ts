@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Audience, BillingRecord, BreakPlan, BroadcastPlanMeta, BuyType, Campaign, Negotiation, Client, Filters, LineActuals, MetricKey, PlanLine, Settings, User } from '../domain/types';
-import { sampleClientFile, sampleFees, seedActuals, seedBillingRecords } from '../domain/billing';
+import type { Task, Audience, BillingRecord, BreakPlan, BroadcastPlanMeta, BuyType, Campaign, Negotiation, Client, Filters, LineActuals, MetricKey, PlanLine, Settings, User } from '../domain/types';
+import { sampleClientFile, sampleFees, seedActuals, seedBillingRecords, today as todayIso } from '../domain/billing';
+import { campaignWorkflow, nextKey, seedTasks } from '../domain/tasks';
 import { defaultSettings, newLine, sampleUsers, uid } from '../domain/sampleData';
 import { generatePortfolio } from '../domain/generate';
 import { changeBuyType, editValue, recalc, toggleManual } from '../engine/calc';
@@ -13,11 +14,11 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'client-dashboard' | 'client-campaigns' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -31,6 +32,9 @@ interface State {
   settings: Settings;
   /** Billing status per billing item key (items are computed by domain/billing.ts). */
   billing: Record<string, BillingRecord>;
+  tasks: Task[];
+  /** Campaign the tasks page is filtered to ('' = all the client's tasks). */
+  taskCampaignFilter: string;
   activeClientId: string;
   activeCampaignId: string;
   filters: Filters;
@@ -57,6 +61,13 @@ interface State {
   updateClientFile: (id: string, patch: Partial<Client>) => void;
   setActual: (lineId: string, patch: Partial<LineActuals>) => void;
   setBilling: (keys: string[], rec: BillingRecord | undefined) => void;
+  upsertTask: (t: Task) => void;
+  deleteTask: (id: string) => void;
+  moveTask: (id: string, status: Task['status'], beforeId?: string) => void;
+  addTaskComment: (id: string, text: string) => void;
+  /** Creates the standard workflow tasks of a campaign; returns how many were created. */
+  createWorkflow: (campaignId: string) => number;
+  openTasks: (campaignId?: string) => void;
   createCampaign: () => string;
   updateCampaign: (id: string, patch: Partial<Campaign>) => void;
   deleteCampaign: (id: string) => void;
@@ -73,7 +84,7 @@ interface State {
   deleteLines: (ids: string[]) => void;
 
   setSettings: (s: Settings) => void;
-  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing'>>) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing' | 'tasks'>>) => void;
   resetDemo: () => void;
 }
 
@@ -126,6 +137,7 @@ function initialData() {
     negotiations: seedNegotiations(p.clients.map((c) => c.id)),
     clients: withClientFile(p.clients), campaigns: p.campaigns, lines: seedActuals(p.lines),
     billing: seedBillingRecords(withClientFile(p.clients), p.campaigns, seedActuals(p.lines)),
+    tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '',
     settings: { ...structuredClone(defaultSettings), abbreviations },
     activeClientId: p.clients[0].id, activeCampaignId: 'cmp_vela5g',
   };
@@ -199,6 +211,42 @@ export const useStore = create<State>()(
         if (!canManageClient(get())) { get().notify('A ficha de cliente e os fees são geridos por accounts, financeiro e direção.'); return; }
         set((s) => ({ clients: s.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
       },
+      upsertTask: (t) => set((s) => {
+        const now = new Date().toISOString();
+        const exists = s.tasks.some((x) => x.id === t.id);
+        const next = { ...t, updatedAt: now, createdAt: t.createdAt || now, createdBy: t.createdBy || s.currentUserId };
+        return { tasks: exists ? s.tasks.map((x) => (x.id === t.id ? next : x)) : [...s.tasks, next] };
+      }),
+      deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
+      moveTask: (id, status, beforeId) => set((s) => {
+        const t = s.tasks.find((x) => x.id === id);
+        if (!t) return {};
+        const col = s.tasks.filter((x) => x.status === status && x.id !== id && x.clientId === t.clientId).sort((a, b) => a.order - b.order);
+        const at = beforeId ? Math.max(0, col.findIndex((x) => x.id === beforeId)) : col.length;
+        col.splice(at, 0, { ...t, status });
+        const order = new Map(col.map((x, i) => [x.id, i]));
+        const now = new Date().toISOString();
+        return { tasks: s.tasks.map((x) => (x.id === id ? { ...x, status, order: order.get(x.id)!, updatedAt: now } : order.has(x.id) ? { ...x, order: order.get(x.id)! } : x)) };
+      }),
+      addTaskComment: (id, text) => set((s) => ({ tasks: s.tasks.map((t) => (t.id === id ? { ...t, comments: [...t.comments, { id: uid('cm'), by: s.currentUserId, at: new Date().toISOString(), text }], updatedAt: new Date().toISOString() } : t)) })),
+      createWorkflow: (campaignId) => {
+        const s = get();
+        const c = s.campaigns.find((x) => x.id === campaignId);
+        const client = s.clients.find((x) => x.id === c?.clientId);
+        if (!c || !client) return 0;
+        const existing = new Set(s.tasks.filter((t) => t.campaignId === campaignId).map((t) => t.title));
+        const now = new Date().toISOString();
+        const created: Task[] = [];
+        let all = s.tasks;
+        for (const t of campaignWorkflow(c, s.lines, s.users)) {
+          if (existing.has(t.title)) continue;
+          const task: Task = { ...t, id: uid('tsk'), key: nextKey(client, all), order: all.filter((x) => x.status === 'A fazer').length, createdBy: s.currentUserId, createdAt: now, updatedAt: now };
+          created.push(task); all = [...all, task];
+        }
+        set({ tasks: all });
+        return created.length;
+      },
+      openTasks: (campaignId) => { set({ page: 'tasks', taskCampaignFilter: campaignId ?? '' }); setHash('tasks'); },
       setActual: (lineId, patch) => set((s) => ({
         lines: s.lines.map((l) => (l.id === lineId ? { ...l, actual: { ...(l.actual ?? {}), ...patch, updatedAt: new Date().toISOString(), updatedBy: s.currentUserId } } : l)),
       })),
@@ -314,7 +362,7 @@ export const useStore = create<State>()(
         const clients = n.clients;
         return {
           clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings),
-          billing: d.billing ?? s.billing,
+          billing: d.billing ?? s.billing, tasks: d.tasks ?? s.tasks,
           negotiations: d.negotiations ? migrateNegotiations(d.negotiations, mergeSettings(d.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : s.negotiations, audiences: d.audiences ?? s.audiences,
           users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
@@ -335,11 +383,12 @@ export const useStore = create<State>()(
         merged.clients = withClientFile(merged.clients);
         if (p.lines?.length && !p.lines.some((l) => l.actual)) merged.lines = seedActuals(merged.lines);
         if (!p.billing) merged.billing = seedBillingRecords(merged.clients, merged.campaigns, merged.lines);
+        if (!p.tasks) merged.tasks = seedTasks(merged.clients, merged.campaigns, merged.lines, merged.users, todayIso());
         return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,
-        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing,
+        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing, tasks: s.tasks,
         activeClientId: s.activeClientId, activeCampaignId: s.activeCampaignId,
       }) as unknown as State,
     },

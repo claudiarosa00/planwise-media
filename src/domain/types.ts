@@ -356,3 +356,36 @@ export interface Filters {
   platform: string[];
   campaignType: CampaignType[];
 }
+
+// ---------- Campaign management (tasks) ----------
+
+export type TaskStatus = 'A fazer' | 'Em curso' | 'Em revisão' | 'Concluído';
+export type TaskPriority = 'Baixa' | 'Média' | 'Alta' | 'Urgente';
+export type TaskType = 'Briefing' | 'Planeamento' | 'Aprovação' | 'Negociação' | 'Criatividades' | 'Implementação' | 'Otimização' | 'Reporting' | 'Faturação' | 'Outro';
+
+export interface TaskComment { id: string; by: string; at: string; text: string }
+export interface ChecklistItem { id: string; text: string; done: boolean }
+
+export interface Task {
+  id: string;
+  /** Sequential key shown like Jira (e.g. GVL-12). */
+  key: string;
+  clientId: string;
+  campaignId?: string;
+  title: string;
+  description?: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  type: TaskType;
+  media?: string;
+  assigneeId?: string;
+  start?: string;
+  due?: string;
+  checklist: ChecklistItem[];
+  comments: TaskComment[];
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Order inside its status column. */
+  order: number;
+}

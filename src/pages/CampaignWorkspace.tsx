@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Trash2 } from 'lucide-react';
+import { Check, Copy, Trash2, KanbanSquare } from 'lucide-react';
 import { useActive, useStore, type CampaignTab } from '../store/store';
 import { ConfirmButton } from '../ui/common';
 import CampaignGeneral, { campaignMissing } from './CampaignGeneral';
@@ -15,6 +15,8 @@ export default function CampaignWorkspace() {
   const { campaign, lines } = useActive();
   const tab = useStore((s) => s.campaignTab);
   const setTab = useStore((s) => s.setCampaignTab);
+  const openTasks = useStore((s) => s.openTasks);
+  const openCount = useStore((s) => s.tasks.filter((t) => t.campaignId === s.activeCampaignId && t.status !== 'Concluído').length);
   const openCampaign = useStore((s) => s.openCampaign);
   const duplicate = useStore((s) => s.duplicateCampaign);
   const del = useStore((s) => s.deleteCampaign);
@@ -47,6 +49,7 @@ export default function CampaignWorkspace() {
         </div>
         <div className="row" style={{ marginLeft: 'auto' }}>
           <TeamAvatars campaign={campaign} />
+          <button className="btn sm" onClick={() => openTasks(campaign.id)}><KanbanSquare size={13} />Tarefas{openCount ? ` (${openCount})` : ''}</button>
           <button className="btn sm" onClick={() => openCampaign(duplicate(campaign.id), 'general')}><Copy size={13} />Duplicar</button>
           <ConfirmButton label="Eliminar campanha?" onConfirm={() => del(campaign.id)}><Trash2 size={13} />Eliminar</ConfirmButton>
         </div>
