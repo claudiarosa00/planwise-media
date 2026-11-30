@@ -51,7 +51,7 @@ Cada inserção de TV ou Rádio pode ser planeada num planeador de breaks: uma g
 ## Planeamento de TV e Rádio (sempre por break)
 
 As inserções de TV e Rádio criam-se num planeador em 4 passos (botão "Planear TV por break" nos separadores TV e Rádio):
-1. **Configuração:** nome do plano, target, período, budget, canais/rádios, a negociação associada a cada fornecedor (qualquer acordo desse cliente) e os spots da campanha (nome e duração).
+1. **Configuração:** nome do plano, target, período, budget, canais/rádios, a negociação associada a cada canal ou estação (qualquer acordo desse cliente) e os spots da campanha (nome e duração).
 2. **Ranking:** todos os breaks dos canais escolhidos, com índice de eficiência (GRP por 1.000 € face ao melhor), Rat%, Rat% I4+, Shr%, 000, afinidade, preço para a duração do spot, desconto negociado, líquido, CPR e CPM.
    - Há filtros por dias da semana (Todos, WD, WE ou cada dia), canal, faixa horária e afinidade mínima, e cores, mapa Rat% × CPR e Top 5 para avaliar onde inserir.
    - Os breaks escolhidos formam a lista do calendário.
@@ -71,22 +71,24 @@ Os dados são uma ficção determinística (`src/domain/audiences.ts`, secção 
 
 ## Negociações TV & Rádio
 
-O menu lateral tem a página "Negociações TV & Rádio". Para cada cliente, ano e fornecedor (Impresa, Media Capital, RTP, Grupo Renascença…) regista-se um acordo com:
-- desconto base, descontos por canal/rádio × faixa horária (matriz) e escalões de desconto por volume bruto anual;
+Acordos guardados por versões anteriores (por grupo) são divididos automaticamente num acordo por canal/estação, com o compromisso repartido.
+
+O menu lateral tem a página "Negociações TV & Rádio". Os acordos são por canal de TV (SIC, TVI, RTP1, SIC Notícias, CNN Portugal…) e por estação de rádio (RFM, Rádio Comercial, Renascença…). O grupo (Impresa, Media Capital, RTP, Grupo Renascença…) aparece como informação. Para cada cliente, ano e canal/estação regista-se um acordo com:
+- desconto base, descontos por faixa horária e escalões de desconto por volume bruto anual;
 - bónus em GRP;
 - CPP garantido por target;
 - sobretaxa de posição preferencial;
 - compromisso anual e quota mínima no meio;
 - estado (Em negociação / Proposta enviada / Fechado), notas e histórico de passos com autor e data.
 
-A página mostra, a partir das inserções planeadas, o investido face ao compromisso, o desconto efetivo (com o escalão atingido), a quota do fornecedor e o CPP real face ao garantido.
+A página mostra, a partir das inserções planeadas, o investido face ao compromisso, o desconto efetivo (com o escalão atingido), a quota do canal/estação e o CPP real face ao garantido.
 
-No planeador de breaks, o acordo do fornecedor aparece no topo e aplica-se com um clique: desconto efetivo, bónus (GRP pagos + bónus) e posições preferenciais com sobretaxa. O CPP fica a vermelho quando passa o garantido.
+No planeador de breaks, o acordo do canal/estação aparece no topo e aplica-se com um clique: desconto efetivo, bónus (GRP pagos + bónus) e posições preferenciais com sobretaxa. O CPP fica a vermelho quando passa o garantido.
 
 No separador TV ou Rádio das inserções há um "Plano consolidado":
 - GRP, cobertura combinada entre canais, OTS, cobertura 3+, % prime e CPP;
 - distribuição de frequência (1+ a 6+);
-- GRP por canal e estado das negociações de cada fornecedor.
+- GRP por canal e estado das negociações de cada canal/estação.
 
 A cobertura combinada e a distribuição de frequência são estimativas por modelo. Uma ferramenta como a Yumi calcula-as a partir dos dados individuais do painel de audiências.
 

@@ -8,7 +8,8 @@ import { changeBuyType, editValue, recalc, toggleManual } from '../engine/calc';
 import { idbStorage } from './idbStorage';
 import { withBreakPlan } from '../domain/breakPlan';
 import { starterAudiences } from '../domain/segmentation';
-import { seedNegotiations } from '../domain/negotiations';
+import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
+import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
 export type Page = 'client-dashboard' | 'client-campaigns' | 'negotiations' | 'campaign' | 'settings';
@@ -274,7 +275,7 @@ export const useStore = create<State>()(
         const clients = n.clients;
         return {
           clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings),
-          negotiations: d.negotiations ?? s.negotiations, audiences: d.audiences ?? s.audiences,
+          negotiations: d.negotiations ? migrateNegotiations(d.negotiations, mergeSettings(d.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : s.negotiations, audiences: d.audiences ?? s.audiences,
           users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
         };
@@ -290,7 +291,7 @@ export const useStore = create<State>()(
         // manual naming edits from older versions are discarded: namings are always generated
         const { overrides: _legacy, ...p } = (persisted ?? {}) as Partial<State> & { overrides?: unknown };
         const merged = ensureNumbers({ ...current, ...p } as State);
-        return { ...merged, negotiations: p.negotiations?.length ? p.negotiations : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
+        return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,

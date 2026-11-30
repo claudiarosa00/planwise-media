@@ -5,7 +5,7 @@ import {
   audienceHistory, breakMetrics, breaksFor, combinedReach, durationIndex, frequencyDistribution, historyWindow, RADIO_STATIONS, reachFromGrp, referenceDate, suggestBreakPlan, TARGETS, TV_STATIONS,
   type Break,
 } from '../domain/audiences';
-import { negotiationUsage, spotDiscount } from '../domain/negotiations';
+import { discountRange, negotiationUsage, spotDiscount } from '../domain/negotiations';
 import { profileOf } from '../domain/media';
 import { uid } from '../domain/sampleData';
 import { eur, decN, GROUP, int } from '../ui/format';
@@ -65,14 +65,15 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
   const [copies, setCopies] = useState<SpotCopy[]>(saved?.copies ?? defaultCopies());
   const [start, setStart] = useState(saved?.start ?? (existing.length ? existing.map((l) => l.start).sort()[0] : campaign.start));
   const [end, setEnd] = useState(saved?.end ?? (existing.length ? existing.map((l) => l.end).sort().slice(-1)[0] : campaign.end));
-  const suppliers = [...new Set(stations.map(supplierOf))];
+  // channel/station → negotiation chosen for it (plans saved before were keyed by group: those keys are ignored)
   const [negIds, setNegIds] = useState<Record<string, string>>(() => {
-    const out: Record<string, string> = { ...(saved?.negotiationIds ?? {}) };
-    for (const sup of new Set(allStations.map(supplierOf))) {
-      if (out[sup]) continue;
-      const year = Number((saved?.start ?? campaign.start).slice(0, 4));
-      const n = clientNegs.find((x) => x.supplier === sup && x.year === year) ?? clientNegs.find((x) => x.supplier === sup);
-      if (n) out[sup] = n.id;
+    const out: Record<string, string> = {};
+    const year = Number((saved?.start ?? campaign.start).slice(0, 4));
+    for (const st of allStations) {
+      const keep = saved?.negotiationIds?.[st];
+      if (keep && clientNegs.some((n) => n.id === keep)) { out[st] = keep; continue; }
+      const n = clientNegs.find((x) => x.station === st && x.year === year) ?? clientNegs.find((x) => x.station === st);
+      if (n) out[st] = n.id;
     }
     return out;
   });
@@ -121,9 +122,9 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
   const copyOf = (id: string) => copies.find((c) => c.id === id) ?? copies[0];
   const active = copyOf(activeCopy);
 
-  // negotiated terms per channel, from the negotiation chosen for its supplier
+  // negotiated terms per channel/station, from the negotiation chosen for it
   const terms = useMemo(() => Object.fromEntries(allStations.map((st) => {
-    const neg: Negotiation | undefined = negotiations.find((n) => n.id === negIds[supplierOf(st)]);
+    const neg: Negotiation | undefined = negotiations.find((n) => n.id === negIds[st]);
     const usage = neg ? negotiationUsage(neg, allCampaigns, allLines) : undefined;
     const fallback = existing.find((l) => l.platform === st)?.values.discountPct ?? profileOf(media).values.discountPct ?? 0;
     return [st, { neg, tierExtra: usage?.tierReached?.extraDiscount ?? 0, base: neg?.baseDiscount ?? fallback, bonus: neg?.bonusPct ?? 0, cprG: neg?.cppGuaranteed, surcharge: neg?.positionSurchargePct ?? 15 }];
@@ -397,31 +398,30 @@ export default function BroadcastPlanner({ campaign, media, onClose }: { campaig
               </div>
             </section>
             <section className="fsec sec-breaks">
-              <div className="section-t">Negociação associada a cada fornecedor</div>
+              <div className="section-t">Negociação associada a cada {media === 'TV' ? 'canal' : 'estação'}</div>
               <table className="tbl bcp-compact">
-                <thead><tr><th>Fornecedor</th><th>{media === 'TV' ? 'Canais' : 'Rádios'} no plano</th><th>Negociação</th><th className="r">Desconto</th><th className="r">Bónus</th><th className="r">CPR garantido</th><th>Estado</th></tr></thead>
-                <tbody>{suppliers.map((sup) => {
-                  const opts = clientNegs.filter((n) => n.supplier === sup);
-                  const n = opts.find((x) => x.id === negIds[sup]);
-                  const vals = n ? Object.values(n.discountMatrix ?? {}).flatMap((m) => Object.values(m)) : [];
+                <thead><tr><th>{media === 'TV' ? 'Canal' : 'Estação'}</th><th>Grupo</th><th>Negociação</th><th className="r">Desconto</th><th className="r">Bónus</th><th className="r">CPR garantido</th><th>Estado</th></tr></thead>
+                <tbody>{stations.map((st) => {
+                  const opts = clientNegs.filter((n) => n.station === st);
+                  const n = opts.find((x) => x.id === negIds[st]);
                   return (
-                    <tr key={sup}>
-                      <td><b>{sup}</b></td>
-                      <td>{stations.filter((st) => supplierOf(st) === sup).join(', ')}</td>
+                    <tr key={st}>
+                      <td><b>{st}</b></td>
+                      <td>{supplierOf(st)}</td>
                       <td>
-                        <select className="select" aria-label={`Negociação ${sup}`} style={{ height: 26, minWidth: 220 }} value={negIds[sup] ?? ''} onChange={(e) => setNegIds((x) => ({ ...x, [sup]: e.target.value }))}>
+                        <select className="select" aria-label={`Negociação ${st}`} style={{ height: 26, minWidth: 220 }} value={negIds[st] ?? ''} onChange={(e) => setNegIds((x) => ({ ...x, [st]: e.target.value }))}>
                           <option value="">Sem negociação (desconto de tabela)</option>
                           {opts.map((o) => <option key={o.id} value={o.id}>{o.year} · {o.status}{o.notes ? ` · ${o.notes.slice(0, 40)}` : ''}</option>)}
                         </select>
                       </td>
-                      <td className="r">{n ? (vals.length ? `${Math.min(...vals)}–${Math.max(...vals)}%` : `${n.baseDiscount}%`) : '—'}</td>
+                      <td className="r">{n ? discountRange(n) : '—'}</td>
                       <td className="r">{n ? `${n.bonusPct}%` : '—'}</td>
                       <td className="r">{n?.cppGuaranteed ? eur(n.cppGuaranteed) : '—'}</td>
                       <td>{n ? <span className={'pill ' + (n.status === 'Fechado' ? 'good' : 'warn')}>{n.status}</span> : <span className="muted small">—</span>}</td>
                     </tr>
                   );
                 })}
-                {suppliers.length === 0 && <tr><td colSpan={7} className="muted small">Escolha os {media === 'TV' ? 'canais' : 'rádios'} primeiro.</td></tr>}
+                {stations.length === 0 && <tr><td colSpan={7} className="muted small">Escolha os {media === 'TV' ? 'canais' : 'rádios'} primeiro.</td></tr>}
                 </tbody>
               </table>
               {clientNegs.length === 0 && <p className="small muted" style={{ margin: '6px 0 0' }}>Este cliente ainda não tem negociações de {media}. Pode criá-las em Negociações TV & Rádio.</p>}

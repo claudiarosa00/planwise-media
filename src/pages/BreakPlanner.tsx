@@ -25,12 +25,12 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
   const [budget, setBudget] = useState(Math.round(line.values.net ?? 0));
   const [bonus, setBonus] = useState(line.breakPlan?.bonusPct ?? 0);
   const [prefPct, setPrefPct] = useState(line.breakPlan?.prefPct ?? 0);
-  // negotiated terms for this client × year × medium × supplier
+  // negotiated terms for this client × year × channel/station
   const campaign = useStore((s) => s.campaigns.find((c) => c.id === line.campaignId));
   const negotiations = useStore((s) => s.negotiations);
   const allCampaigns = useStore((s) => s.campaigns);
   const allLines = useStore((s) => s.lines);
-  const neg = campaign ? findNegotiation(negotiations, campaign.clientId, Number(line.start.slice(0, 4)), line.media, line.supplier) : undefined;
+  const neg = campaign ? findNegotiation(negotiations, campaign.clientId, Number(line.start.slice(0, 4)), line.media, line.platform) : undefined;
   const terms = useMemo(() => (neg ? effectiveTerms(neg, negotiationUsage(neg, allCampaigns, allLines)) : undefined), [neg, allCampaigns, allLines]);
   const surcharge = neg?.positionSurchargePct ?? 15;
   const breaks = useMemo(() => breaksFor(line.platform, line.media), [line.platform, line.media]);
@@ -102,11 +102,11 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
         {neg && terms ? (
           <>
             <span className={'pill ' + (neg.status === 'Fechado' ? 'good' : 'warn')}>{neg.status}</span>
-            <span>Acordo {neg.supplier} {neg.year}: desconto {Object.keys(neg.discountMatrix?.[line.platform] ?? {}).length ? <>por faixa horária (média ponderada <b>{weightedDiscount()}%</b>)</> : <>efetivo <b>{terms.discount}%</b></>} · bónus <b>{terms.bonusPct}%</b> GRP · posição pref. +{neg.positionSurchargePct}%{terms.cppGuaranteed ? <> · CPP garantido <b>{eur(terms.cppGuaranteed)}</b></> : null}</span>
+            <span>Acordo {neg.station} {neg.year}: desconto {Object.keys(neg.discountMatrix?.[line.platform] ?? {}).length ? <>por faixa horária (média ponderada <b>{weightedDiscount()}%</b>)</> : <>efetivo <b>{terms.discount}%</b></>} · bónus <b>{terms.bonusPct}%</b> GRP · posição pref. +{neg.positionSurchargePct}%{terms.cppGuaranteed ? <> · CPP garantido <b>{eur(terms.cppGuaranteed)}</b></> : null}</span>
             {applied ? <span className="small" style={{ color: 'var(--good)', marginLeft: 'auto' }}>Condições aplicadas</span>
               : <button className="btn sm primary" style={{ marginLeft: 'auto' }} onClick={() => { setDiscount(weightedDiscount()); setBonus(terms.bonusPct); }}>Aplicar condições negociadas</button>}
           </>
-        ) : <span>Sem acordo registado com {line.supplier} para {line.start.slice(0, 4)}. Pode criar um em Negociações TV & Rádio.</span>}
+        ) : <span>Sem acordo registado com {line.platform} para {line.start.slice(0, 4)}. Pode criar um em Negociações TV & Rádio.</span>}
       </div>
 
       <div className="bp-kpis">

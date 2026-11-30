@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { useClient, useStore } from '../store/store';
-import { negotiationUsage, RADIO_SUPPLIERS, TV_SUPPLIERS } from '../domain/negotiations';
+import { discountRange, groupOf, negotiationUsage, RADIO_BANDS, TV_BANDS } from '../domain/negotiations';
 import { RADIO_STATIONS, TARGETS, TV_STATIONS } from '../domain/audiences';
 import { eur, fmt } from '../ui/format';
 import { ConfirmButton, Field, rowKeys } from '../ui/common';
@@ -20,22 +20,21 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
   const [note, setNote] = useState('');
   const u = (p: Partial<Negotiation>) => setN({ ...n, ...p });
   const num = (v: string) => (v === '' ? 0 : Number(v));
-  const suppliers = n.media === 'TV' ? TV_SUPPLIERS : RADIO_SUPPLIERS;
   const clients = useStore((s) => s.clients);
   const tx = useStore((s) => s.settings.taxonomy);
-  const stations = (n.media === 'TV' ? TV_STATIONS : RADIO_STATIONS).filter((st) => (tx.platforms[n.supplier] ?? []).includes(st));
-  const bands = n.media === 'TV' ? ['Manhã', 'Tarde', 'Access', 'Prime-time', 'Noite'] : ['Manhã', 'Dia', 'Drive-time', 'Noite'];
-  const setCell = (st: string, band: string, v: string) => {
-    const m = structuredClone(n.discountMatrix ?? {});
-    m[st] = { ...(m[st] ?? {}) };
-    if (v === '') delete m[st][band]; else m[st][band] = Number(v);
-    u({ discountMatrix: m });
+  const stationList = n.media === 'TV' ? TV_STATIONS : RADIO_STATIONS;
+  const bands = n.media === 'TV' ? TV_BANDS : RADIO_BANDS;
+  const setStation = (station: string, media = n.media) => u({ media, station, supplier: groupOf(station, tx.platforms), discountMatrix: n.discountMatrix?.[station] ? { [station]: n.discountMatrix[station] } : {} });
+  const setCell = (band: string, v: string) => {
+    const own = { ...(n.discountMatrix?.[n.station] ?? {}) };
+    if (v === '') delete own[band]; else own[band] = Number(v);
+    u({ discountMatrix: { [n.station]: own } });
   };
   const changes = () => {
     const d: string[] = [];
     if (n.status !== initial.status) d.push(`estado: ${initial.status} → ${n.status}`);
     if (n.baseDiscount !== initial.baseDiscount) d.push(`desconto base: ${initial.baseDiscount}% → ${n.baseDiscount}%`);
-    if (JSON.stringify(n.discountMatrix ?? {}) !== JSON.stringify(initial.discountMatrix ?? {})) d.push('descontos por canal/faixa');
+    if (JSON.stringify(n.discountMatrix ?? {}) !== JSON.stringify(initial.discountMatrix ?? {})) d.push('descontos por faixa horária');
     if (n.bonusPct !== initial.bonusPct) d.push(`bónus: ${initial.bonusPct}% → ${n.bonusPct}%`);
     if (n.cppGuaranteed !== initial.cppGuaranteed) d.push(`CPP garantido: ${fmt(initial.cppGuaranteed, 'money')} → ${fmt(n.cppGuaranteed, 'money')}`);
     if (n.commitment !== initial.commitment) d.push(`compromisso: ${eur(initial.commitment)} → ${eur(n.commitment)}`);
@@ -44,9 +43,9 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label="Negociação">
+      <div className="drawer" role="dialog" aria-label="Negociação">
         <div className="drawer-h">
-          <div><div className="small muted">{n.media} · {n.year}</div><h2>{n.supplier || 'Nova negociação'}</h2></div>
+          <div><div className="small muted">{n.media} · {n.year}</div><h2>{n.station || 'Nova negociação'}{n.supplier && <span className="muted" style={{ fontWeight: 500, fontSize: 13 }}> · {n.supplier}</span>}</h2></div>
           <button className="btn icon ghost" style={{ marginLeft: 'auto' }} onClick={onClose} aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="drawer-b">
@@ -54,8 +53,8 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
             <div className="section-t">Acordo</div>
             <div className="form-grid">
               <Field label="Cliente"><select className="select" value={n.clientId} onChange={(e) => u({ clientId: e.target.value })}>{[...clients].sort((a, b) => a.number - b.number).map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}</select></Field>
-              <Field label="Meio"><div className="seg">{(['TV', 'Rádio'] as const).map((m) => <button type="button" key={m} className={n.media === m ? 'on' : ''} onClick={() => u({ media: m })}>{m}</button>)}</div></Field>
-              <Field label="Fornecedor"><select className="select" value={n.supplier} onChange={(e) => u({ supplier: e.target.value })}>{suppliers.map((s) => <option key={s}>{s}</option>)}</select></Field>
+              <Field label="Meio"><div className="seg">{(['TV', 'Rádio'] as const).map((m) => <button type="button" key={m} className={n.media === m ? 'on' : ''} onClick={() => { if (m !== n.media) setStation((m === 'TV' ? TV_STATIONS : RADIO_STATIONS)[0], m); }}>{m}</button>)}</div></Field>
+              <Field label={n.media === 'TV' ? 'Canal' : 'Estação'} hint={n.supplier ? `grupo ${n.supplier}` : undefined}><select className="select" value={n.station} onChange={(e) => setStation(e.target.value)}>{stationList.map((s) => <option key={s}>{s}</option>)}</select></Field>
               <Field label="Ano"><input className="input num" type="number" value={n.year} onChange={(e) => u({ year: num(e.target.value) })} /></Field>
               <Field label="Estado"><select className="select" value={n.status} onChange={(e) => u({ status: e.target.value as NegotiationStatus })}>{STATUS.map((s) => <option key={s}>{s}</option>)}</select></Field>
             </div>
@@ -73,22 +72,17 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
             </div>
           </section>
           <section className="fsec sec-breaks">
-            <div className="section-t">Descontos por {n.media === 'TV' ? 'canal' : 'rádio'} e faixa horária (%)</div>
-            {stations.length === 0 ? <p className="small muted" style={{ margin: 0 }}>Sem {n.media === 'TV' ? 'canais' : 'rádios'} deste fornecedor em Settings.</p> : (
-              <table className="tbl neg-matrix">
-                <thead><tr><th>{n.media === 'TV' ? 'Canal' : 'Rádio'}</th>{bands.map((b) => <th key={b} className="r">{b}</th>)}</tr></thead>
-                <tbody>{stations.map((st) => (
-                  <tr key={st}>
-                    <td><b>{st}</b></td>
-                    {bands.map((b) => (
-                      <td key={b} className="r"><input className="input num" type="number" step={0.5} min={0} max={99} placeholder={String(n.baseDiscount)} aria-label={`Desconto ${st} ${b}`}
-                        value={n.discountMatrix?.[st]?.[b] ?? ''} onChange={(e) => setCell(st, b, e.target.value)} /></td>
-                    ))}
-                  </tr>
-                ))}</tbody>
-              </table>
-            )}
-            <p className="small muted" style={{ margin: '6px 0 0' }}>Células vazias usam o desconto base ({n.baseDiscount}%). O escalão de volume atingido soma a estes valores. Cada spot usa o desconto do seu {n.media === 'TV' ? 'canal' : 'rádio'} e faixa.</p>
+            <div className="section-t">Descontos de {n.station || (n.media === 'TV' ? 'canal' : 'estação')} por faixa horária (%)</div>
+            <table className="tbl neg-matrix">
+              <thead><tr>{bands.map((b) => <th key={b} className="r">{b}</th>)}</tr></thead>
+              <tbody><tr>
+                {bands.map((b) => (
+                  <td key={b} className="r"><input className="input num" type="number" step={0.5} min={0} max={99} placeholder={String(n.baseDiscount)} aria-label={`Desconto ${n.station} ${b}`}
+                    value={n.discountMatrix?.[n.station]?.[b] ?? ''} onChange={(e) => setCell(b, e.target.value)} /></td>
+                ))}
+              </tr></tbody>
+            </table>
+            <p className="small muted" style={{ margin: '6px 0 0' }}>Células vazias usam o desconto base ({n.baseDiscount}%). O escalão de volume atingido soma a estes valores. Cada spot usa o desconto da sua faixa horária.</p>
           </section>
           <section className="fsec sec-met">
             <div className="section-t">Escalões de desconto por volume</div>
@@ -126,7 +120,7 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
           <button className="btn" style={{ marginLeft: 'auto' }} onClick={onClose}>Cancelar</button>
           <button className="btn primary" onClick={() => { const c = changes(); save(n, exists ? (c ? `Alterado: ${c}` : undefined) : 'Acordo criado'); onClose(); }}>Guardar</button>
         </div>
-      </aside>
+      </div>
     </>
   );
 }
@@ -149,14 +143,14 @@ export default function Negotiations() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Negociações TV & Rádio · {client.number} {client.name}</h1><p>Condições anuais com cada fornecedor. O investido é calculado a partir das inserções de TV e Rádio planeadas para este cliente no ano, e as condições são aplicadas no planeador de breaks.</p></div>
+        <div><h1>Negociações TV & Rádio · {client.number} {client.name}</h1><p>Condições anuais por canal de TV e por estação de rádio. O investido é calculado a partir das inserções planeadas para este cliente no ano em cada canal ou estação, e as condições são aplicadas no planeador de breaks.</p></div>
         <div className="actions">
           <select className="select" style={{ width: 'auto' }} aria-label="Cliente" value={client.id} onChange={(e) => useStore.setState({ activeClientId: e.target.value, activeCampaignId: '' })}>
             {[...allClients].sort((a, b) => a.number - b.number).map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
           </select>
           <div className="seg">{[2026, 2027].map((y) => <button key={y} className={year === y ? 'on' : ''} onClick={() => setYear(y)}>{y}</button>)}</div>
           <div className="seg">{(['Todos', 'TV', 'Rádio'] as const).map((m) => <button key={m} className={media === m ? 'on' : ''} onClick={() => setMedia(m)}>{m}</button>)}</div>
-          <button className="btn primary" onClick={() => setEditing({ id: uid('neg'), clientId: client.id, year, media: media === 'Rádio' ? 'Rádio' : 'TV', supplier: media === 'Rádio' ? RADIO_SUPPLIERS[0] : TV_SUPPLIERS[0], status: 'Em negociação', baseDiscount: 70, tiers: [], bonusPct: 0, target: 'A25-54', commitment: 0, positionSurchargePct: 15, notes: '', log: [] })}><Plus size={15} />Novo acordo</button>
+          <button className="btn primary" onClick={() => setEditing({ id: uid('neg'), clientId: client.id, year, media: media === 'Rádio' ? 'Rádio' : 'TV', station: (media === 'Rádio' ? RADIO_STATIONS : TV_STATIONS)[0], supplier: groupOf((media === 'Rádio' ? RADIO_STATIONS : TV_STATIONS)[0]), status: 'Em negociação', baseDiscount: 70, tiers: [], bonusPct: 0, target: 'A25-54', commitment: 0, positionSurchargePct: 15, notes: '', log: [] })}><Plus size={15} />Novo acordo</button>
         </div>
       </div>
 
@@ -170,7 +164,7 @@ export default function Negotiations() {
       <div className="tbl-wrap">
         <table className="tbl">
           <thead><tr>
-            <th>Fornecedor</th><th>Meio</th><th>Estado</th><th className="r">Desconto</th><th className="r">Bónus</th>
+            <th>Canal / estação</th><th>Grupo</th><th>Meio</th><th>Estado</th><th className="r">Desconto</th><th className="r">Bónus</th>
             <th className="r">CPP garantido</th><th className="r">CPP real</th><th className="r">Compromisso</th><th>Consumo</th><th className="r">Quota</th>
           </tr></thead>
           <tbody>
@@ -179,10 +173,11 @@ export default function Negotiations() {
               const shareOk = n.minSharePct === undefined || !u.mediaNet || u.share * 100 >= n.minSharePct;
               return (
                 <tr key={n.id} className="clickable" onClick={() => setEditing(structuredClone(n))} {...rowKeys(() => setEditing(structuredClone(n)))}>
-                  <td><b style={{ fontWeight: 600 }}>{n.supplier}</b>{n.notes && <div className="small muted" style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.notes}</div>}</td>
+                  <td><b style={{ fontWeight: 600 }}>{n.station}</b>{n.notes && <div className="small muted" style={{ maxWidth: 260, overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.notes}</div>}</td>
+                  <td>{n.supplier}</td>
                   <td>{n.media}</td>
                   <td><span className={'pill ' + statusCls[n.status]}>{n.status}</span></td>
-                  <td className="r"><b>{(() => { const vals = Object.values(n.discountMatrix ?? {}).flatMap((m) => Object.values(m)); const ex = u.tierReached?.extraDiscount ?? 0; return vals.length ? `${Math.min(...vals) + ex}–${Math.max(...vals) + ex}%` : fmt(u.effectiveDiscount, 'pct'); })()}</b><div className="small muted">{Object.keys(n.discountMatrix ?? {}).length ? 'por canal e faixa' : `base ${n.baseDiscount}%`}{u.tierReached ? ` + escalão ${u.tierReached.extraDiscount}%` : ''}</div></td>
+                  <td className="r"><b>{discountRange(n, u.tierReached?.extraDiscount ?? 0)}</b><div className="small muted">{Object.keys(n.discountMatrix?.[n.station] ?? {}).length ? 'por faixa horária' : `base ${n.baseDiscount}%`}{u.tierReached ? ` + escalão ${u.tierReached.extraDiscount}%` : ''}</div></td>
                   <td className="r">{fmt(n.bonusPct, 'pct')}</td>
                   <td className="r">{n.cppGuaranteed ? `${eur(n.cppGuaranteed)}` : '—'}<div className="small muted">{TARGETS.find((t) => t.id === n.target)?.label}</div></td>
                   <td className="r" style={{ color: cppOk ? undefined : 'var(--bad)' }}>{u.cpp ? eur(u.cpp) : '—'}{!cppOk && <div className="small">acima do garantido</div>}</td>
@@ -195,11 +190,11 @@ export default function Negotiations() {
                 </tr>
               );
             })}
-            {rows.length === 0 && <tr><td colSpan={10}><div className="empty"><h3>Sem acordos para {year}</h3>Crie o primeiro acordo com um canal ou grupo de rádio.</div></td></tr>}
+            {rows.length === 0 && <tr><td colSpan={11}><div className="empty"><h3>Sem acordos para {year}</h3>Crie o primeiro acordo com um canal de TV ou uma estação de rádio.</div></td></tr>}
           </tbody>
         </table>
       </div>
-      <p className="small muted">Desconto efetivo = desconto base + escalão atingido pelo investimento bruto anual. Quota = peso do fornecedor no investimento líquido do cliente nesse meio. CPP real = investimento líquido ÷ GRP (incluindo bónus).</p>
+      <p className="small muted">Desconto efetivo = desconto base + escalão atingido pelo investimento bruto anual. Quota = peso do canal ou estação no investimento líquido do cliente nesse meio. CPP real = investimento líquido ÷ GRP (incluindo bónus).</p>
       {editing && <Editor initial={editing} onClose={() => setEditing(null)} />}
     </>
   );

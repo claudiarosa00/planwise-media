@@ -46,7 +46,6 @@ export default function ExportExcel({ campaign, lines, small = false }: { campai
           {present.map((m) => (
             <label key={m}><input type="checkbox" checked={sel.includes(m)} onChange={() => toggle(m)} />{m}<span className="muted small num" style={{ marginLeft: 'auto' }}>{eur(total(m))}</span></label>
           ))}
-          <div className="small muted" style={{ padding: '6px 8px' }}>Inclui resumo executivo, uma folha detalhada por meio{sel.some((m) => m === 'TV' || m === 'Rádio') ? ' (TV/Rádio com detalhe de spots)' : ''}, flowchart{sel.includes('Digital') ? ' e namings' : ''}.</div>
           <button className="btn primary" style={{ width: '100%', justifyContent: 'center' }} disabled={!sel.length || busy} onClick={run}>
             {sel.length ? `Exportar ${all ? 'plano total' : sel.length === 1 ? sel[0] : `${sel.length} meios`}` : 'Escolha pelo menos um meio'}
           </button>

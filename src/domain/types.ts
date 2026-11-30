@@ -101,7 +101,7 @@ export interface BroadcastPlanMeta {
   name: string;
   target: string;
   stations: string[];
-  /** supplier → negotiation id chosen for this plan */
+  /** channel/station → negotiation id chosen for this plan */
   negotiationIds: Record<string, string>;
   copies: SpotCopy[];
   start: string;
@@ -126,16 +126,19 @@ export interface BreakPlan {
 
 export type NegotiationStatus = 'Em negociação' | 'Proposta enviada' | 'Fechado';
 
-/** Annual agreement between agency/client and a TV or radio supplier. */
+/** Annual agreement for one TV channel or one radio station (per client and year). */
 export interface Negotiation {
   id: string;
   clientId: string;
   year: number;
   media: 'TV' | 'Rádio';
+  /** TV channel or radio station the agreement is for (e.g. SIC, RFM). */
+  station: string;
+  /** Group that sells the channel/station (e.g. Impresa), derived from the station. */
   supplier: string;
   status: NegotiationStatus;
-  baseDiscount: number; // % off rate card (default when no channel × daypart value is set)
-  /** Discount per channel/station and daypart (TV: per channel and time band; radio: per station and time band). */
+  baseDiscount: number; // % off rate card (default when no daypart value is set)
+  /** Discount per daypart for this channel/station, keyed by station then daypart. */
   discountMatrix?: Record<string, Record<string, number>>;
   tiers: { minGross: number; extraDiscount: number }[]; // extra discount when annual gross reaches a level
   bonusPct: number; // free GRPs as % of paid GRPs

@@ -28,7 +28,7 @@ export default function BroadcastSummary({ campaign, lines, media }: { campaign:
     return { grp, bonus, prime, net, spots, reach, dist, targets, byChannel };
   }, [lines]);
   const year = Number(campaign.start.slice(0, 4));
-  const suppliers = [...new Set(lines.map((l) => l.supplier))];
+  const stations = [...new Set(lines.map((l) => l.platform))];
   const maxGrp = Math.max(1, ...s.byChannel.map((c) => c.grp));
 
   return (
@@ -74,7 +74,7 @@ export default function BroadcastSummary({ campaign, lines, media }: { campaign:
         <div>
           <div className="ov-label">Negociações {year}</div>
           <div className="stack" style={{ gap: 6, marginTop: 8 }}>
-            {suppliers.map((sup) => {
+            {stations.map((sup) => {
               const n = findNegotiation(negotiations, campaign.clientId, year, media, sup);
               if (!n) return <div key={sup} className="small muted">{sup}: sem acordo registado</div>;
               const u = negotiationUsage(n, allCampaigns, allLines);

@@ -204,7 +204,7 @@ export default function LineEditor({ lineId, onClose }: { lineId: string; onClos
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-label="Editar linha de planeamento">
+      <div className="drawer" role="dialog" aria-label="Editar linha de planeamento">
         <div className="drawer-h">
           <div style={{ minWidth: 0 }}>
             <div className="small muted">{line.media} · {line.channel} · {line.supplier}</div>
@@ -226,7 +226,7 @@ export default function LineEditor({ lineId, onClose }: { lineId: string; onClos
           <ConfirmButton className="btn danger" label="Confirmar eliminação" onConfirm={() => { del([line.id]); onClose(); }}><Trash2 size={14} />Eliminar</ConfirmButton>
           <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={onClose}>Concluído</button>
         </div>
-      </aside>
+      </div>
     </>
   );
 }
