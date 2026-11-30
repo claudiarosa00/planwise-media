@@ -50,7 +50,7 @@ export default function ClientDashboard() {
   const openCampaign = useStore((s) => s.openCampaign);
   const createCampaign = useStore((s) => s.createCampaign);
   const go = useStore((s) => s.go);
-  const [timeBy, setTimeBy] = useState<'channel' | 'campaignType' | 'brand'>('channel');
+  const [timeBy, setTimeBy] = useState<'media' | 'campaignType' | 'brand'>('media');
 
   const cs = useMemo(() => filterCampaigns(campaigns, filters), [campaigns, filters]);
   const csIds = useMemo(() => new Set(cs.map((c) => c.id)), [cs]);
@@ -62,7 +62,7 @@ export default function ClientDashboard() {
     for (const l of ls) m.set(l.campaignId, (m.get(l.campaignId) ?? 0) + (l.values.total ?? 0));
     return m;
   }, [ls]);
-  const rawKey = (l: PlanLine) => (timeBy === 'brand' ? campById.get(l.campaignId)?.brand ?? '' : timeBy === 'campaignType' ? l.campaignType : l.channel);
+  const rawKey = (l: PlanLine) => (timeBy === 'brand' ? campById.get(l.campaignId)?.brand ?? '' : timeBy === 'campaignType' ? l.campaignType : l.media);
   // colours come from the unfiltered client, so filtering never repaints a series; small categories fold into "Outros"
   const palette = useMemo(() => {
     const m = new Map<string, number>();
@@ -89,7 +89,6 @@ export default function ClientDashboard() {
         <div>
           <div className="small muted">{client.sector} · {client.brands.join(', ')}</div>
           <h1>Dashboard {client.name}</h1>
-          <p>{cs.length} de {campaigns.length} campanhas · {ls.length} inserções incluídas pelos filtros.</p>
         </div>
         <div className="actions">
           <button className="btn" onClick={() => go('client-campaigns')}>Ver todas as campanhas</button>
@@ -117,7 +116,7 @@ export default function ClientDashboard() {
           <div className="card-h">
             <h2>Investimento mensal</h2><span className="sub">todas as campanhas filtradas</span>
             <div className="right"><div className="seg">
-              {([['channel', 'Canal'], ['campaignType', 'Tipo'], ['brand', 'Marca']] as const).map(([k, l]) => <button key={k} className={timeBy === k ? 'on' : ''} onClick={() => setTimeBy(k)}>{l}</button>)}
+              {([['media', 'Meio'], ['campaignType', 'Tipo'], ['brand', 'Marca']] as const).map(([k, l]) => <button key={k} className={timeBy === k ? 'on' : ''} onClick={() => setTimeBy(k)}>{l}</button>)}
             </div></div>
           </div>
           <div className="card-b"><TimeChart rows={rows as never} keys={visibleKeys} colorOf={colorOf} bucket="month" /></div>

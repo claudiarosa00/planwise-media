@@ -119,7 +119,6 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
         <button className={'btn' + (showFlow ? ' on-btn' : '')} onClick={() => setShowFlow(!showFlow)} aria-pressed={showFlow} disabled={!shown.length}>
           <CalendarRange size={15} />{showFlow ? 'Esconder flowchart' : 'Ver flowchart'}
         </button>
-        <span className="small muted">A editar como <b style={{ color: 'var(--ink)' }}>{users.find((u) => u.id === me)?.name}</b></span>
         {/* TV and radio insertions are always created by planning breaks */}
         {media === 'TV' || media === 'Rádio'
           ? <button className="btn primary" style={{ marginLeft: 'auto' }} onClick={() => setBcOpen(true)}><Tv size={15} />{shown.length ? `Editar plano de ${media}` : `Planear ${media} por break`}</button>

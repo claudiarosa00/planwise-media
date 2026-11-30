@@ -19,7 +19,7 @@ import { buildUtms, UTM_PARAMS } from '../engine/utm';
 const C = {
   ink: 'FF141A23', inkSoft: 'FF4A5568', line: 'FFD9DEE7', band: 'FFF3F5F9', white: 'FFFFFFFF',
   accent: 'FF2C4BC7', accentSoft: 'FFE6EBFB', strat: 'FF1F2A44', metrics: 'FF2C4BC7', costs: 'FF0E7C66', auto: 'FF6B7280',
-  subtotal: 'FFEDEFF5', total: 'FF1F2A44', banner: 'FF141B2D', bannerSoft: 'FFB9C3DE',
+  subtotal: 'FFEDEFF5', total: 'FFE3E8F4', banner: 'FFEEF2FB', bannerSoft: 'FF4A5568',
 };
 // Whole workbook uses Arial Nova (Office font); Excel substitutes the closest font where it is not installed.
 const FONT = 'Arial Nova';
@@ -65,6 +65,8 @@ export async function buildWorkbook(campaign: Campaign, allLines: PlanLine[], se
   }
   buildFlowchart(wb, campaign, lines);
   if (lines.length) buildNamings(wb, campaign, lines, settings);
+  // open every sheet at a comfortable zoom
+  wb.eachSheet((ws) => { ws.views = (ws.views?.length ? ws.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; });
   // enforce the workbook font on every cell, keeping size/colour/weight
   wb.eachSheet((ws) => ws.eachRow({ includeEmpty: false }, (row) => row.eachCell({ includeEmpty: true }, (cell) => { cell.font = { ...(cell.font ?? {}), name: FONT }; })));
   return wb;
@@ -162,9 +164,9 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
   ws.mergeCells(4, 1, 4, cols.length);
   const band = ws.getCell(4, 1);
   band.value = media.toUpperCase();
-  band.font = { name: FONT, bold: true, size: 9, color: { argb: C.white } };
+  band.font = { name: FONT, bold: true, size: 10, color: { argb: color } };
   band.alignment = { vertical: 'middle', indent: 1 };
-  for (let i = 1; i <= cols.length; i++) ws.getCell(4, i).fill = fill(color);
+  for (let i = 1; i <= cols.length; i++) { ws.getCell(4, i).fill = fill(tint(color)); ws.getCell(4, i).border = { bottom: { style: 'medium', color: { argb: color } } }; }
   cols.forEach((c, i) => {
     const cell = ws.getCell(5, i + 1);
     cell.value = c.h;
@@ -175,6 +177,8 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
   });
   ws.getRow(5).height = 30;
   const first = 6;
+  // group equal values together so they can be merged (channel › supplier › vehicle › format, then date)
+  lines = [...lines].sort((a, b) => a.channel.localeCompare(b.channel) || a.supplier.localeCompare(b.supplier) || a.platform.localeCompare(b.platform) || a.format.localeCompare(b.format) || a.start.localeCompare(b.start));
   lines.forEach((l, i) => {
     const r = first + i;
     cols.forEach((c, j) => {
@@ -189,6 +193,10 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
     });
   });
   const last = first + lines.length - 1;
+  // merge repeated values of the leading descriptive columns (each run stays inside its parent's run)
+  const lead: number[] = [];
+  for (let j = 1; j < cols.length; j++) { const c = cols[j]; if (c.f || c.sum || c.h === 'Naming' || (c.fmt && c.fmt !== 'dd/mm/yyyy')) break; lead.push(j + 1); }
+  mergeRuns(ws, first, last, lead);
   const tr = last + 1;
   cols.forEach((c, j) => {
     const cell = ws.getCell(tr, j + 1);
@@ -196,8 +204,9 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
     else if (c.sum) cell.value = { formula: `SUBTOTAL(9,${colLetter(j + 1)}${first}:${colLetter(j + 1)}${last})` } as ExcelJS.CellFormulaValue;
     else if (c.ratio) cell.value = { formula: c.ratio(tr, L) } as ExcelJS.CellFormulaValue;
     if (c.fmt && c.fmt !== 'dd/mm/yyyy') cell.numFmt = c.fmt;
-    cell.font = { name: FONT, bold: true, size: 10, color: { argb: C.white } };
+    cell.font = { name: FONT, bold: true, size: 10, color: { argb: C.ink } };
     cell.fill = fill(C.total);
+    cell.border = { top: { style: 'medium', color: { argb: C.ink } } };
   });
   ws.getRow(tr).height = 20;
   ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: last, column: cols.length } };
@@ -210,8 +219,8 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
     ws.mergeCells(r, 1, r, heads.length);
     const h = ws.getCell(r, 1);
     h.value = 'DETALHE DE SPOTS POR BREAK';
-    h.font = { name: FONT, bold: true, size: 9, color: { argb: C.white } };
-    for (let i = 1; i <= heads.length; i++) ws.getCell(r, i).fill = fill(color);
+    h.font = { name: FONT, bold: true, size: 10, color: { argb: color } };
+    for (let i = 1; i <= heads.length; i++) { ws.getCell(r, i).fill = fill(tint(color)); ws.getCell(r, i).border = { bottom: { style: 'medium', color: { argb: color } } }; }
     r++;
     heads.forEach((t, i) => {
       const c = ws.getCell(r, i + 1);
@@ -241,13 +250,14 @@ function buildMediaSheet(wb: ExcelJS.Workbook, campaign: Campaign, media: string
       }
     }
     if (r > d0) {
+      mergeRuns(ws, d0, r - 1, [1, 2, 3]);
       const tot = ['TOTAL SPOTS', '', '', '', '', '', '', '', `SUBTOTAL(9,I${d0}:I${r - 1})`, '', `SUBTOTAL(9,K${d0}:K${r - 1})`, '', `SUBTOTAL(9,M${d0}:M${r - 1})`, '', `SUBTOTAL(9,O${d0}:O${r - 1})`];
       const fmts = ['', '', '', '', '', '', '', '', INT, '', DEC, '', EUR, '', EUR];
       tot.forEach((v, i) => {
         const c = ws.getCell(r, i + 1);
         c.value = v && v.startsWith('SUBTOTAL') ? ({ formula: v } as ExcelJS.CellFormulaValue) : v || null;
         if (fmts[i]) c.numFmt = fmts[i];
-        c.font = { name: FONT, bold: true, size: 10, color: { argb: C.white } }; c.fill = fill(C.total);
+        c.font = { name: FONT, bold: true, size: 10, color: { argb: C.ink } }; c.fill = fill(C.total); c.border = { top: { style: 'medium', color: { argb: C.ink } } };
       });
       void hr;
     } else {
@@ -271,8 +281,8 @@ function title(ws: ExcelJS.Worksheet, campaign: Campaign, subtitle: string, span
   ws.mergeCells(1, 1, 1, Math.min(width, Math.max(span, 8)));
   const t = ws.getCell(1, 1);
   t.value = { richText: [
-    { text: 'PLANO DE MEIOS   ', font: { name: FONT, size: 10, bold: true, color: { argb: C.bannerSoft } } },
-    { text: campaign.name, font: { name: FONT, size: 18, bold: true, color: { argb: C.white } } },
+    { text: 'PLANO DE MEIOS   ', font: { name: FONT, size: 10, bold: true, color: { argb: C.accent } } },
+    { text: campaign.name, font: { name: FONT, size: 18, bold: true, color: { argb: C.strat } } },
   ] };
   t.alignment = { vertical: 'middle', indent: 1 };
   ws.getRow(1).height = 38;
@@ -283,6 +293,43 @@ function title(ws: ExcelJS.Worksheet, campaign: Campaign, subtitle: string, span
   s.alignment = { vertical: 'top', indent: 1 };
   ws.getRow(2).height = 22;
   ws.getRow(3).height = 4;
+}
+
+const ZOOM = 130;
+
+/** Light tint of a sheet colour, used for header bands so they are not heavy to read. */
+const tint = (argb: string) => {
+  const h = argb.slice(-6);
+  const mix = (i: number) => Math.round(parseInt(h.slice(i, i + 2), 16) * 0.12 + 255 * 0.88).toString(16).padStart(2, '0');
+  return 'FF' + mix(0) + mix(2) + mix(4);
+};
+
+const cellKey = (v: ExcelJS.CellValue) => (v instanceof Date ? v.toISOString() : v === null || v === undefined ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+
+/**
+ * Merges vertical runs of equal values. Columns are hierarchical: a run in a later column
+ * never crosses a boundary of the columns before it.
+ */
+function mergeRuns(ws: ExcelJS.Worksheet, first: number, last: number, cols: number[]) {
+  if (last <= first) return;
+  const breaks = new Set<number>([first]);
+  for (const col of cols) {
+    const colBreaks = new Set(breaks);
+    for (let r = first + 1; r <= last; r++) {
+      if (breaks.has(r) || cellKey(ws.getCell(r, col).value) !== cellKey(ws.getCell(r - 1, col).value)) colBreaks.add(r);
+    }
+    const starts = [...colBreaks].sort((a, b) => a - b);
+    starts.forEach((s0, i) => {
+      const e = (starts[i + 1] ?? last + 1) - 1;
+      if (e > s0 && cellKey(ws.getCell(s0, col).value) !== '') {
+        ws.mergeCells(s0, col, e, col);
+        const c = ws.getCell(s0, col);
+        c.alignment = { ...(c.alignment ?? {}), vertical: 'middle' };
+        ws.getCell(e, col).border = { bottom: thin };
+      }
+    });
+    colBreaks.forEach((b) => breaks.add(b));
+  }
 }
 
 const fmtDate = (iso: string) => iso.split('-').reverse().join('/');
@@ -466,7 +513,7 @@ function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[
   const heads = [LEVEL_LABELS.campaign, LEVEL_LABELS.adgroup, LEVEL_LABELS.ad, 'Plataforma', 'Formato', 'Tema', ...UTM_PARAMS, 'URL final com UTMs', 'Validação'];
   heads.forEach((h, i) => {
     const c = ws.getCell(4, i + 1);
-    c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: C.white } }; c.fill = fill(C.strat);
+    c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: C.strat } }; c.fill = fill(C.accentSoft); c.border = { bottom: { style: 'medium', color: { argb: C.accent } } };
   });
   let r = 5;
   for (const c of tree.byLevel.campaign) {
@@ -494,7 +541,7 @@ function buildNamings(wb: ExcelJS.Workbook, campaign: Campaign, lines: PlanLine[
   if (tree.byLevel.offline.length) {
     r += 2;
     const oh = [LEVEL_LABELS.offline, LEVEL_LABELS.offlinePiece, 'Meio', 'Suporte', 'Formato', 'Duração', 'Validação'];
-    oh.forEach((h, i) => { const c = ws.getCell(r, i + 1); c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: C.white } }; c.fill = fill('FFB54708'); });
+    oh.forEach((h, i) => { const c = ws.getCell(r, i + 1); c.value = h; c.font = { name: FONT, bold: true, size: 10, color: { argb: 'FFB54708' } }; c.fill = fill('FFFDF0E1'); c.border = { bottom: { style: 'medium', color: { argb: 'FFB54708' } } }; });
     r++;
     for (const o of tree.byLevel.offline) {
       const line = lines.find((l) => l.id === o.lineIds[0]);
