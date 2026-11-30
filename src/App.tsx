@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, PackageOpen, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, PackageOpen, PanelLeftClose, PanelLeftOpen, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
 import { hashToPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import ClientDashboard from './pages/ClientDashboard';
@@ -221,6 +221,17 @@ export default function App() {
   const { campaigns } = useClient();
   const [hydrated, setHydrated] = useState(() => useStore.persist.hasHydrated());
   const side = useSidebarWidth();
+  // the sidebar can be hidden to give the plan the whole screen (remembered on this browser)
+  const [sideHidden, setSideHidden] = useState(() => { try { return localStorage.getItem('planwise-side-hidden') === '1'; } catch { return false; } });
+  const toggleSide = (v: boolean) => { setSideHidden(v); try { localStorage.setItem('planwise-side-hidden', v ? '1' : '0'); } catch { /* private mode */ } };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.key === '[' && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|TEXTAREA|SELECT/.test(t.tagName) && !t.isContentEditable) setSideHidden((v) => { try { localStorage.setItem('planwise-side-hidden', v ? '0' : '1'); } catch { /* ignore */ } return !v; });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     const unsub = useStore.persist.onFinishHydration(() => setHydrated(true));
@@ -235,13 +246,15 @@ export default function App() {
   if (!hydrated) return <div className="empty" style={{ paddingTop: 120 }}><h3>A carregar o portefólio…</h3></div>;
 
   return (
-    <div className="app" style={{ ['--side-w' as string]: `${side.w}px` }}>
-      <nav className="side" aria-label="Navegação principal">
+    <div className={'app' + (sideHidden ? ' side-hidden' : '')} style={{ ['--side-w' as string]: sideHidden ? '0px' : `${side.w}px` }}>
+      {sideHidden && <button className="side-show" onClick={() => toggleSide(false)} aria-label="Mostrar menu lateral" title="Mostrar menu ( [ )"><PanelLeftOpen size={16} /></button>}
+      <nav className="side" aria-label="Navegação principal" hidden={sideHidden}>
         <div className="side-resize" role="separator" aria-orientation="vertical" aria-label="Redimensionar menu lateral" aria-valuenow={side.w} aria-valuemin={SIDE_MIN} aria-valuemax={SIDE_MAX} tabIndex={0}
           onPointerDown={side.onPointerDown} onKeyDown={side.onKeyDown} onDoubleClick={side.reset} title="Arraste para ajustar a largura · duplo clique repõe" />
         <div className="side-brand">
           <div className="brand-mark">P</div>
           <div className="brand-name">Planwise Media</div>
+          <button className="side-hide" onClick={() => toggleSide(true)} aria-label="Esconder menu lateral" title="Esconder menu ( [ )"><PanelLeftClose size={15} /></button>
         </div>
         <SpaceSwitcher />
         {space === 'clients' ? <>

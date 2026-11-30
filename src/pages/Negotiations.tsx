@@ -143,7 +143,7 @@ export default function Negotiations() {
   return (
     <>
       <div className="page-head">
-        <div><h1>Negociações TV & Rádio · {client.number} {client.name}</h1><p>Condições anuais por canal de TV e por estação de rádio. O investido é calculado a partir das inserções planeadas para este cliente no ano em cada canal ou estação, e as condições são aplicadas no planeador de breaks.</p></div>
+        <div><h1>Negociações TV & Rádio · {client.number} {client.name}</h1></div>
         <div className="actions">
           <select className="select" style={{ width: 'auto' }} aria-label="Cliente" value={client.id} onChange={(e) => useStore.setState({ activeClientId: e.target.value, activeCampaignId: '' })}>
             {[...allClients].sort((a, b) => a.number - b.number).map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
