@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
-import { hashToPage, useClient, useStore } from './store/store';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Gem, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, ChevronRight, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
+import { hashToPage, useClient, useStore, type Page } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import { FolderControl } from './ui/FolderControl';
 import { CommandPalette } from './ui/CommandPalette';
@@ -19,6 +19,7 @@ import Tasks from './pages/Tasks';
 import MediaSpace from './pages/MediaSpace';
 import AdOpsSpace from './pages/AdOpsSpace';
 import FinanceSpace from './pages/FinanceSpace';
+import ValueSpace from './pages/ValueSpace';
 import Miner from './pages/Miner';
 import Materials from './pages/Materials';
 import { spacesFor, type Space } from './domain/teams';
@@ -192,9 +193,37 @@ function UserSwitcher() {
   );
 }
 
-const SPACE_ICON: Record<Space, typeof BarChart3> = { clients: Users, media: Megaphone, adops: Radar, finance: Landmark, miner: Pickaxe, it: ServerCog };
+const SPACE_ICON: Record<Space, typeof BarChart3> = { clients: Users, media: Megaphone, adops: Radar, value: Gem, finance: Landmark, miner: Pickaxe, it: ServerCog };
 
 /** Team spaces: each person sees the spaces of their team (the client view is for everyone). */
+/** Less frequent client pages, grouped so the menu stays light: opened with one click (remembered). */
+const MORE_PAGES: { page: Page; label: string; icon: typeof BarChart3 }[] = [
+  { page: 'materials', label: 'Pedidos de materiais', icon: PackageOpen },
+  { page: 'orders', label: 'Ordens de publicidade', icon: FileSignature },
+  { page: 'client-file', label: 'Ficha de cliente', icon: Contact },
+  { page: 'billing', label: 'Faturação', icon: Receipt },
+  { page: 'negotiations', label: 'Negociações TV & Rádio', icon: Handshake },
+];
+function MoreNav() {
+  const page = useStore((s) => s.page);
+  const go = useStore((s) => s.go);
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem('planwise-more-open') === '1'; } catch { return false; } });
+  const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('planwise-more-open', v ? '1' : '0'); } catch { /* per visit */ } };
+  // closed: still show the page the user is on, so it is clear where they are
+  const shown = open ? MORE_PAGES : MORE_PAGES.filter((x) => x.page === page);
+  return (
+    <>
+      <button className="nav-item nav-more" onClick={toggle} aria-expanded={open}>
+        <ChevronRight size={15} style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />{open ? 'Menos' : 'Mais'}
+        {!open && <span className="count">{MORE_PAGES.length}</span>}
+      </button>
+      {shown.map(({ page: pg, label, icon: I }) => (
+        <button key={pg} className={'nav-item nav-sub' + (page === pg ? ' active' : '')} onClick={() => { if (pg === 'materials') useStore.setState({ pmOpen: '' }); go(pg); }}><I size={15} />{label}</button>
+      ))}
+    </>
+  );
+}
+
 function SpaceSwitcher() {
   const space = useStore((s) => s.space);
   const setSpace = useStore((s) => s.setSpace);
@@ -211,7 +240,7 @@ function SpaceSwitcher() {
 function TeamNav() {
   const space = useStore((s) => s.space);
   const setSpace = useStore((s) => s.setSpace);
-  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', finance: 'Finance & Value', miner: 'Miner', it: 'IT · estrutura e acessos' }[space];
+  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', value: 'Value', finance: 'Finance', miner: 'Miner', it: 'IT · estrutura e acessos' }[space];
   return (
     <div className="team-nav">
       <div className="nav-label">{label}</div>
@@ -280,11 +309,7 @@ export default function App() {
         <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Dashboard do cliente</button>
         <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
         <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Gestão de campanhas</button>
-        <button className={'nav-item' + (page === 'materials' ? ' active' : '')} onClick={() => { useStore.setState({ pmOpen: '' }); go('materials'); }}><PackageOpen size={15} />Pedidos de materiais</button>
-        <button className={'nav-item' + (page === 'orders' ? ' active' : '')} onClick={() => go('orders')}><FileSignature size={15} />Ordens de publicidade</button>
-        <button className={'nav-item' + (page === 'client-file' ? ' active' : '')} onClick={() => go('client-file')}><Contact size={15} />Ficha de cliente</button>
-        <button className={'nav-item' + (page === 'billing' ? ' active' : '')} onClick={() => go('billing')}><Receipt size={15} />Faturação</button>
-        <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
+        <MoreNav />
         <CampaignList />
         </> : <TeamNav />}
         </div>
@@ -325,6 +350,7 @@ export default function App() {
           {page === 'orders' && <OrdersPage />}
           {page === 'team-media' && (allowed('media') ? <MediaSpace /> : <NoAccess />)}
           {page === 'team-adops' && (allowed('adops') ? <AdOpsSpace /> : <NoAccess />)}
+          {page === 'team-value' && (allowed('value') ? <ValueSpace /> : <NoAccess />)}
           {page === 'team-finance' && (allowed('finance') ? <FinanceSpace /> : <NoAccess />)}
           {page === 'team-it' && (allowed('it') ? <Settings /> : <NoAccess />)}
           {page === 'miner' && (allowed('miner') ? <Miner /> : <NoAccess />)}

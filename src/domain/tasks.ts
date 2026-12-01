@@ -27,7 +27,7 @@ function pick(users: User[], type: TaskType, media?: string) {
   const planner = media ? users.find((u) => u.role === 'Media planner' && u.media.includes(media)) : undefined;
   switch (type) {
     case 'Briefing': case 'Aprovação': return byRole('Account');
-    case 'Negociação': return byRole('Negociação');
+    case 'Negociação': return byRole('Value') ?? byRole('Negociação');
     case 'Faturação': return byRole('Financeiro');
     case 'Reporting': return byRole('Research') ?? planner ?? byRole('Media planner');
     default: return planner ?? byRole('Media planner');

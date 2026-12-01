@@ -7,21 +7,21 @@ import { mediaColor } from '../domain/media';
 import { BillingTable, POList, useBillingRows } from './Billing';
 import { eur, fmt } from '../ui/format';
 
-type Tab = 'value' | 'billing' | 'pos' | 'clients';
+type Tab = 'billing' | 'pos' | 'clients';
 
 /**
- * Finance & Value: one compilation of every client (or one client, with the filter), with the
- * negotiated value, invoicing, purchase orders and a summary per client.
+ * Finance: one compilation of every client (or one client, with the filter), with invoicing,
+ * purchase orders and a summary per client. The negotiated value lives in the Value space.
  */
 export default function FinanceSpace() {
-  const [tab, setTab] = useState<Tab>('value');
+  const [tab, setTab] = useState<Tab>('billing');
   const clients = useStore((s) => s.clients);
   const [clientId, setClientId] = useState('');
   const ids = clientId ? [clientId] : undefined;
   return (
     <>
       <div className="page-head">
-        <div><h1>Finance & Value</h1><p>{clientId ? `${clients.find((c) => c.id === clientId)?.name}` : 'Todos os clientes da agência'}</p></div>
+        <div><h1>Finance</h1><p>{clientId ? `${clients.find((c) => c.id === clientId)?.name}` : 'Todos os clientes da agência'}</p></div>
         <div className="actions">
           <select className="select" style={{ width: 'auto' }} aria-label="Cliente" value={clientId} onChange={(e) => setClientId(e.target.value)}>
             <option value="">Todos os clientes</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
@@ -29,9 +29,8 @@ export default function FinanceSpace() {
         </div>
       </div>
       <div className="tabs" role="tablist">
-        {([['value', 'Value'], ['billing', 'Faturação'], ['pos', 'Pedidos de compra'], ['clients', 'Por cliente']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
+        {([['billing', 'Faturação'], ['pos', 'Pedidos de compra'], ['clients', 'Por cliente']] as const).map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}
       </div>
-      {tab === 'value' && <Value clientIds={ids} />}
       {tab === 'billing' && <BillingTable key={clientId} clientIds={ids} />}
       {tab === 'pos' && <POList key={clientId} clientIds={ids} />}
       {tab === 'clients' && <ByClient clientIds={ids} />}
@@ -46,7 +45,7 @@ const by = (rows: MinerRow[], key: (r: MinerRow) => string) => {
 };
 
 /** Negotiated value: rate card vs. negotiated, savings, discounts, fees and supplier commitments. */
-function Value({ clientIds }: { clientIds?: string[] }) {
+export function Value({ clientIds }: { clientIds?: string[] }) {
   const clients = useStore((s) => s.clients);
   const campaigns = useStore((s) => s.campaigns);
   const lines = useStore((s) => s.lines);

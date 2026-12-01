@@ -364,10 +364,10 @@ export interface Benchmark {
   cvr?: number;
 }
 
-export type UserRole = 'Media planner' | 'Account' | 'Team Leader' | 'Negociação' | 'Research' | 'Programmatic & AdOps' | 'Financeiro' | 'Direção' | 'Equipa IT';
+export type UserRole = 'Media planner' | 'Account' | 'Team Leader' | 'Value' | 'Negociação' | 'Research' | 'Programmatic & AdOps' | 'Financeiro' | 'Direção' | 'Equipa IT';
 
 /** Agency teams; each has its own space in the platform. */
-export type Team = 'Media' | 'AdOps' | 'Finance' | 'IT' | 'Direção';
+export type Team = 'Media' | 'AdOps' | 'Value' | 'Finance' | 'IT' | 'Direção';
 
 /** admin: the IT team, who own the platform structure (clients, naming/UTM rules, lists, formulas, team). user: everyone else (campaigns, insertions, negotiations, audiences). */
 export type AccessLevel = 'admin' | 'user';

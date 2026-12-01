@@ -18,11 +18,11 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'team-media' | 'team-adops' | 'team-value' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-value': 'value', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -305,7 +305,7 @@ export const useStore = create<State>()(
         return created.length;
       },
       setSpace: (space) => {
-        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'it' ? 'team-it' : 'client-dashboard';
+        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'value' ? 'team-value' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'it' ? 'team-it' : 'client-dashboard';
         set({ space, page }); setHash(page);
       },
       upsertPM: (pm) => set((s) => ({ pms: s.pms.some((x) => x.id === pm.id) ? s.pms.map((x) => (x.id === pm.id ? pm : x)) : [...s.pms, pm] })),
@@ -539,7 +539,7 @@ export const useStore = create<State>()(
         merged.pmOpen = '';
         if (!merged.campaigns.some((c) => c.traffic)) merged.campaigns = withTraffic(merged.campaigns, merged.lines, merged.users);
         if (!spacesFor(merged.users.find((u) => u.id === merged.currentUserId)).some((x) => x.id === merged.space)) merged.space = 'clients';
-        return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withSampleTeam(withAdmin(p.users?.length ? p.users : current.users)), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
+        return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withSampleTeam(withAdmin(p.users?.length ? p.users : current.users)).map((u) => (u.role === 'Negociação' ? { ...u, role: 'Value' as const } : u)), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,

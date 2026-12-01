@@ -158,19 +158,26 @@ O menu lateral começa com um seletor de espaço. Cada pessoa vê os espaços da
 | Espaço | Para quem | O que tem |
 |---|---|---|
 | **Clientes** | todos | a vista por cliente: dashboard, campanhas, gestão de campanhas, ficha de cliente, faturação/POs e negociações |
-| **Media** | media planners, accounts, team leaders, negociação, research | pipeline de todas as campanhas da agência por estado, carga de trabalho da equipa, as minhas tarefas em todos os clientes e alertas de ritmo |
+| **Media** | media planners, accounts, team leaders, research | pipeline de todas as campanhas da agência por estado, carga de trabalho da equipa, as minhas tarefas em todos os clientes e alertas de ritmo |
 | **Programmatic & AdOps** | AdOps (e Media em consulta) | trafficking das campanhas digitais (Em planeamento → Para trafficar → Em trafficking → Live → Terminada), checklist de implementação por inserção, namings e URLs com UTMs para copiar, e validação dos valores digitais antes da faturação |
+| **Value** | equipa de Value (negociação), Finance, direção e IT | valor gerado em todos os clientes, todas as negociações e compromissos com canais e estações, e volume da agência por fornecedor |
 | **Finance** | só Finance (e direção/IT) | faturação de todos os clientes, pedidos de compra e resumo por cliente |
 | **IT** | equipa de IT | estrutura, regras, listas, fórmulas, utilizadores e acessos |
 
 - **Fluxo com a AdOps:** quando o media planner recebe os materiais, carrega em "Materiais recebidos · enviar para AdOps" no cabeçalho da campanha. A campanha passa para a fila da AdOps, que a implementa e a marca como Live quando todas as inserções digitais estão feitas. O estado aparece no cabeçalho da campanha e no pipeline de Media.
 - **Faturação:** só é visível para Finance. Na ficha de cliente, os valores faturados e pagos ficam escondidos para as outras equipas.
 
-## Finance & Value e Miner (visão da agência)
+## Value, Finance e Miner (visão da agência)
 
-- **Finance & Value:** a compilação de todos os clientes, com um filtro para ver um só.
-  - **Value:** valor de tabela vs. investimento negociado, poupança gerada pela negociação, desconto médio, fees da agência e total gerido. Vê-se por cliente, meio e fornecedor, e inclui os compromissos com canais e estações face ao investido.
-  - **Faturação, Pedidos de compra e Por cliente:** as mesmas vistas de antes, agora sujeitas ao filtro de cliente.
+- **Value:** o espaço da equipa de Value, com todos os clientes da agência ou um só (filtro).
+  - **Valor gerado:** valor de tabela vs. investimento negociado, poupança, desconto médio, fees e total gerido, por cliente, meio e fornecedor.
+  - **Negociações e compromissos:** todos os acordos de TV e Rádio de todos os clientes, num só sítio.
+    - Filtros por ano, meio, grupo de media, estado e pesquisa; vista "Abaixo do compromisso" (menos de 90% consumido).
+    - Por acordo: desconto base e efetivo, escalão atingido e quanto falta para o seguinte, compromisso, investido, consumo, por cumprir e share no meio.
+    - Cada acordo abre as condições completas (bónus, CPP garantido, target, sobretaxa de posição, share mínimo, descontos por daypart, escalões, notas e histórico) e tem "Editar", que leva às negociações do cliente.
+    - Exportação para Excel (capa e folha "Acordos" com filtros e totais).
+  - **Fornecedores:** o volume da agência com cada grupo de media somando todos os clientes, com poupança, desconto e peso no total. É a base para os acordos de agência.
+- **Finance:** a compilação de todos os clientes, com um filtro para ver um só: Faturação, Pedidos de compra e Por cliente.
 - **Miner:** espelho em tabela de todos os investimentos da plataforma.
   - **Granularidade:** uma linha por inserção e por mês (pro rata aos dias), mais os fees mensais do cliente.
   - **Colunas:** ano, mês, cliente, marca, campanha, estado, meio, canal, fornecedor, suporte, formato, funil, Branding/Performance e compra. Os valores são valor de tabela, negociado, poupança, desconto, custos técnicos, fee, total, real, impressões, cliques, views, leads, GRP, inserções, CPM e CPP.

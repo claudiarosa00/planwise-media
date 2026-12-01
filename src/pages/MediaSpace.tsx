@@ -37,7 +37,7 @@ export default function MediaSpace() {
     const rep = campaignReport(lines.filter((l) => l.campaignId === c.id), day);
     return { c, rep };
   }).filter((x) => x.rep.alerts > 0), [campaigns, lines, day]);
-  const media = users.filter((u) => ['Media planner', 'Account', 'Team Leader', 'Negociação', 'Research'].includes(u.role ?? ''));
+  const media = users.filter((u) => ['Media planner', 'Account', 'Team Leader', 'Research'].includes(u.role ?? ''));
   const mine = tasks.filter((t) => t.assigneeId === me && t.status !== 'Concluído').sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'));
   const pendingPos = pos.filter((p) => p.status === 'Pedida ao cliente');
 

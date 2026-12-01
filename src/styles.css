@@ -885,3 +885,7 @@ tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .cmdk-item.on { background: var(--accent-soft); }
 .cmdk-t { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmdk-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* "Mais" group of the client menu */
+.nav-item.nav-more { color: var(--side-ink-2); }
+.nav-item.nav-sub { padding-left: 22px; }

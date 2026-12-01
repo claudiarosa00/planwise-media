@@ -1,7 +1,8 @@
 import { GROUP } from '../ui/format';
 import { mediaFlow } from '../domain/media';
 import ExcelJS from 'exceljs';
-import type { Audience, Campaign, Client, PlanLine, PurchaseOrder, Settings } from '../domain/types';
+import type { Audience, Campaign, Client, Negotiation, PlanLine, PurchaseOrder, Settings } from '../domain/types';
+import type { NegotiationUsage } from '../domain/negotiations';
 import type { InsertionOrder } from '../domain/orders';
 import type { MaterialRequest, PMItem } from '../domain/specs';
 import { segmentDescription } from '../domain/segmentation';
@@ -1192,6 +1193,46 @@ export async function orderWorkbookBytes(x: OrderCtx) {
     for (let k = 1; k <= fixed + br.days.length; k++) { const cell = ms.getCell(rr, k); cell.font = { name: FONT, size: 10, bold: true }; cell.fill = fill(C.total); }
     ms.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
   }
+  finish();
+  wb.eachSheet((s) => { s.views = (s.views?.length ? s.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; });
+  const buf = await wb.xlsx.writeBuffer();
+  return new Uint8Array(buf as ArrayBuffer);
+}
+
+// =====================================================================================
+// Value: every agreement with TV channels and radio stations, of every client
+// =====================================================================================
+
+export async function negotiationsWorkbookBytes(rows: { n: Negotiation; u: NegotiationUsage; client: string; next?: { minGross: number; extraDiscount: number } }[], agency: string, year: string) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = agency; wb.created = new Date();
+  const commit = rows.reduce((a, r) => a + r.n.commitment, 0), net = rows.reduce((a, r) => a + r.u.net, 0);
+  const finish = addCover(wb, {
+    kicker: 'Value', title: 'Negociações e compromissos', subtitle: `${year === 'Todos' ? 'Todos os anos' : year} · ${new Set(rows.map((r) => r.client)).size} clientes`, media: [...new Set(rows.map((r) => r.n.media))], agency,
+    facts: [['Acordos', String(rows.length)], ['Fechados', String(rows.filter((r) => r.n.status === 'Fechado').length)], ['Compromissos', eurTxt(commit)], ['Investido (líquido)', eurTxt(net)], ['Consumo', commit ? `${Math.round((net / commit) * 100)}%` : '—'], ['Por cumprir', eurTxt(rows.reduce((a, r) => a + Math.max(0, r.n.commitment - r.u.net), 0))]],
+    note: 'Investido = inserções planeadas no canal/estação para o cliente e ano do acordo. Consumo = investido líquido ÷ compromisso.',
+  });
+  const ws = wb.addWorksheet('Acordos', { views: [{ state: 'frozen', ySplit: 5, xSplit: 2, showGridLines: false }], properties: { tabColor: { argb: C.accent } } });
+  const heads = ['Canal / estação', 'Cliente', 'Meio', 'Grupo', 'Ano', 'Estado', 'Target', 'Desconto base', 'Desconto efetivo', 'Bónus GRP', 'CPP garantido', 'Sobretaxa posição', 'Share mínimo', 'Compromisso', 'Investido bruto', 'Investido líquido', 'Consumo', 'Por cumprir', 'Share no meio', 'Próximo escalão', 'Descontos por daypart', 'Notas'];
+  ws.columns = [18, 22, 8, 18, 7, 15, 10, 11, 11, 10, 12, 11, 11, 14, 14, 14, 10, 14, 10, 30, 40, 40].map((width) => ({ width }));
+  title(ws, { name: 'Negociações e compromissos', number: 0, client: agency, brand: '', start: '', end: '' } as unknown as Campaign, `Todos os acordos · ${year}`, heads.length, 'VALUE');
+  heads.forEach((h, i) => { const c = ws.getCell(5, i + 1); c.value = h; c.font = { name: FONT, bold: true, size: 9.5 }; c.fill = fill(C.band); c.border = { bottom: { style: 'medium', color: { argb: C.ink } } }; c.alignment = { wrapText: true, vertical: 'middle' }; });
+  ws.getRow(5).height = 30;
+  rows.forEach(({ n, u, client, next }, k) => {
+    const r = 6 + k;
+    const dp = Object.entries(n.discountMatrix?.[n.station] ?? {}).map(([d, v]) => `${d} ${v}%`).join(' · ');
+    const vals: [ExcelJS.CellValue, string?][] = [[n.station], [client], [n.media], [n.supplier], [n.year], [n.status], [n.target], [n.baseDiscount / 100, '0.0%'], [u.effectiveDiscount / 100, '0.0%'], [n.bonusPct / 100, '0.0%'], [n.cppGuaranteed ?? null, EUR2], [n.positionSurchargePct / 100, '0.0%'], [n.minSharePct ? n.minSharePct / 100 : null, '0.0%'],
+      [n.commitment, EUR], [u.gross, EUR], [u.net, EUR], [{ formula: `IFERROR(P${r}/N${r},"")` } as ExcelJS.CellFormulaValue, '0%'], [{ formula: `MAX(0,N${r}-P${r})` } as ExcelJS.CellFormulaValue, EUR], [u.share, '0.0%'],
+      [next ? `faltam ${eurTxt(next.minGross - u.gross)} bruto para +${next.extraDiscount}%` : n.tiers.length ? 'escalão máximo' : ''], [dp], [n.notes]];
+    vals.forEach(([v, f], i) => { const c = ws.getCell(r, i + 1); c.value = v; if (f) c.numFmt = f; c.font = { name: FONT, size: 10, bold: i === 0, color: { argb: i === 2 ? MEDIA_TAB[n.media] ?? C.ink : C.ink } }; c.border = { bottom: thin }; c.alignment = { vertical: 'top', wrapText: i >= 19 }; });
+  });
+  const last = 5 + rows.length, t = last + 1;
+  ws.getCell(t, 1).value = 'Total';
+  for (const [col, f] of [['N', EUR], ['O', EUR], ['P', EUR], ['R', EUR]] as const) { const c = ws.getCell(`${col}${t}`); c.value = { formula: `SUM(${col}6:${col}${last})` } as ExcelJS.CellFormulaValue; c.numFmt = f; }
+  ws.getCell(`Q${t}`).value = { formula: `IFERROR(P${t}/N${t},"")` } as ExcelJS.CellFormulaValue; ws.getCell(`Q${t}`).numFmt = '0%';
+  for (let i = 1; i <= heads.length; i++) { const c = ws.getCell(t, i); c.font = { name: FONT, size: 10, bold: true }; c.fill = fill(C.total); }
+  ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: Math.max(6, last), column: heads.length } };
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
   finish();
   wb.eachSheet((s) => { s.views = (s.views?.length ? s.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; });
   const buf = await wb.xlsx.writeBuffer();
