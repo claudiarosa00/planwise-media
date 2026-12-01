@@ -1,3 +1,6 @@
+import { campaignFolder } from '../domain/orders';
+import { CampaignOrders } from './Orders';
+import { FolderControl } from '../ui/FolderControl';
 import { useMemo, useRef, useState } from 'react';
 import { FileJson, FileSpreadsheet, Upload, Loader2, PackageOpen, Presentation } from 'lucide-react';
 import { useActive, useIsAdmin, useStore } from '../store/store';
@@ -66,7 +69,8 @@ export default function Reports() {
   const pos = useStore((s) => s.pos);
   const pms = useStore((s) => s.pms);
   const adopsValidated = useStore((s) => s.adopsValidated);
-  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users, billing, tasks, pos, adopsValidated, pms };
+  const orders = useStore((s) => s.orders);
+  const state = { campaigns, lines: allLines, settings, clients, negotiations, audiences, users, billing, tasks, pos, adopsValidated, pms, orders };
   const importState = useStore((s) => s.importState);
   const admin = useIsAdmin();
   const notify = useStore((s) => s.notify);
@@ -133,8 +137,14 @@ export default function Reports() {
         </div>
 
         <div className="card">
+          <div className="card-h"><h2>Ordens de publicidade</h2><span className="sub">a enviar a cada fornecedor para comprar a campanha</span></div>
+          <div className="card-b"><CampaignOrders campaign={campaign} lines={lines} /></div>
+        </div>
+
+        <div className="card">
           <div className="card-h"><h2>Exportações</h2></div>
           <div className="card-b">
+            <div style={{ marginBottom: 12 }}><FolderControl /></div>
             <div className="grid">
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
                 <div className="row"><FileSpreadsheet size={18} color="var(--good)" /><b>Excel do plano</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
@@ -145,7 +155,7 @@ export default function Reports() {
                 <div className="row"><FileJson size={18} color="var(--accent)" /><b>Plano completo (JSON)</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
                 <span className="small muted">Backup completo: clientes (com fichas e fees), campanhas, inserções e valores reais, negociações, audiências, faturação, tarefas, equipa, settings e regras. Pode ser reimportado aqui.</span>
                 <div className="row">
-                  <button className="btn sm" onClick={async () => say(await saveFile('plano_completo.json', exportPlanJSON(state), 'application/json'), 'Plano')}>Exportar</button>
+                  <button className="btn sm" onClick={async () => say(await saveFile(`planwise_backup_${new Date().toISOString().slice(0, 10)}.json`, exportPlanJSON(state), 'application/json', ['Backups']), 'Plano')}>Exportar</button>
                   <button className="btn sm" disabled={!admin} title={admin ? undefined : 'A importação substitui todos os dados: só a equipa de IT a pode fazer'} onClick={() => fileRef.current?.click()}><Upload size={13} />Importar</button>
                   <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={async (e) => {
                     const f = e.target.files?.[0];
@@ -171,7 +181,7 @@ export default function Reports() {
                     const st = useStore.getState();
                     const client = st.clients.find((x) => x.id === campaign.clientId);
                     const bytes = await planDeckBytes({ campaign, client, lines, settings, audiences: st.audiences.filter((a) => a.clientId === campaign.clientId), owner: st.users.find((u) => u.id === client?.accountOwnerId) });
-                    say(await saveFile(`${campaign.number ?? ''}_${campaign.code}_Apresentacao_${new Date().toISOString().slice(0, 10)}.pptx`, bytes, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'), 'Apresentação');
+                    say(await saveFile(`${campaign.number ?? ''}_${campaign.code}_Apresentacao_${new Date().toISOString().slice(0, 10)}.pptx`, bytes, 'application/vnd.openxmlformats-officedocument.presentationml.presentation', campaignFolder(client, campaign, 'Planos')), 'Apresentação');
                   } finally { setPptBusy(false); }
                 }}>{pptBusy ? <Loader2 size={13} className="spin" /> : <Presentation size={13} />}Exportar PowerPoint</button>
               </div>

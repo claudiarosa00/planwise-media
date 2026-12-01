@@ -1,3 +1,4 @@
+import { lineStamp, nextOrderRef, orderGroups, poFor, sameOrder, type InsertionOrder, type OrderGrouping, type OrderStatus } from '../domain/orders';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -17,11 +18,11 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'team-media' | 'team-adops' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -39,6 +40,8 @@ interface State {
   pos: PurchaseOrder[];
   /** Material requests to creative agencies (pedidos de materiais). */
   pms: MaterialRequest[];
+  /** Insertion orders sent to publishers (ordens de publicidade). */
+  orders: InsertionOrder[];
   /** Technical specifications library of the formats (edited by IT). */
   specs: FormatSpec[];
   /** Material request open in the editor ('' = list). */
@@ -88,6 +91,9 @@ interface State {
   /** Creates a material request from a campaign plan and opens it; returns its id. */
   createPMFromPlan: (campaignId: string, media?: string[]) => string;
   openPM: (id: string) => void;
+  /** Issues (or re-issues as a new version) the OPs for these lines; returns them. */
+  issueOrders: (campaignId: string, lineIds: string[], grouping: OrderGrouping) => InsertionOrder[];
+  setOrderStatus: (id: string, status: OrderStatus) => void;
   setSpecs: (specs: FormatSpec[]) => void;
   upsertPO: (p: PurchaseOrder) => void;
   deletePO: (id: string) => void;
@@ -110,7 +116,7 @@ interface State {
   deleteLines: (ids: string[]) => void;
 
   setSettings: (s: Settings) => void;
-  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing' | 'tasks' | 'pos' | 'adopsValidated' | 'pms'>>) => void;
+  importState: (data: Pick<State, 'campaigns' | 'lines' | 'settings'> & Partial<Pick<State, 'clients' | 'negotiations' | 'audiences' | 'users' | 'billing' | 'tasks' | 'pos' | 'adopsValidated' | 'pms' | 'orders'>>) => void;
   resetDemo: () => void;
 }
 
@@ -185,6 +191,7 @@ function baseData() {
     pos: samplePOs(withClientFile(p.clients), p.campaigns, p.lines), adopsValidated: {}, space: 'clients' as Space,
     specs: DEFAULT_SPECS, pmOpen: '',
     pms: [] as MaterialRequest[],
+    orders: [] as InsertionOrder[],
     settings: { ...structuredClone(defaultSettings), abbreviations },
     activeClientId: p.clients[0].id, activeCampaignId: 'cmp_vela5g',
   };
@@ -449,13 +456,57 @@ export const useStore = create<State>()(
       },
       deleteLines: (ids) => set((s) => ({ lines: s.lines.filter((l) => !ids.includes(l.id)) })),
 
+      issueOrders: (campaignId, lineIds, grouping) => {
+        const s = get();
+        const c = s.campaigns.find((x) => x.id === campaignId);
+        const client = s.clients.find((x) => x.id === c?.clientId);
+        if (!c || !client) return [];
+        const ls = s.lines.filter((l) => l.campaignId === campaignId && lineIds.includes(l.id));
+        const now = new Date().toISOString();
+        const by = s.users.find((u) => u.id === s.currentUserId)?.name ?? '';
+        let all = [...s.orders];
+        const out: InsertionOrder[] = [];
+        for (const g of orderGroups(ls, grouping)) {
+          const net = g.reduce((a, l) => a + (l.values.net ?? 0), 0);
+          const prev = sameOrder(all, campaignId, g);
+          let o: InsertionOrder;
+          if (prev) {
+            const changed = prev.stamp !== lineStamp(g);
+            o = changed
+              ? { ...prev, version: prev.version + 1, net, stamp: lineStamp(g), status: 'Emitida', issuedAt: now, issuedBy: s.currentUserId, history: [...prev.history, { at: now, by, text: `Versão ${prev.version + 1} emitida (plano alterado)` }] }
+              : { ...prev, history: [...prev.history, { at: now, by, text: `Exportada de novo (versão ${prev.version})` }] };
+            all = all.map((x) => (x.id === prev.id ? o : x));
+          } else {
+            o = { id: 'op_' + Math.random().toString(36).slice(2, 10), ref: nextOrderRef(client, all, c.year), version: 1, clientId: client.id, campaignId, supplier: g[0].supplier, media: g[0].media, lineIds: g.map((l) => l.id), net, stamp: lineStamp(g), status: 'Emitida', poId: poFor(s.pos, c, g[0].media)?.id, issuedAt: now, issuedBy: s.currentUserId, history: [{ at: now, by, text: 'Emitida' }] };
+            all = [...all, o];
+          }
+          out.push(o);
+          // a format is only ever in one active OP: older OPs that held these formats are cancelled
+          // (when fully replaced) or re-issued without them, so nothing is bought twice
+          for (const other of all.filter((x) => x.id !== o.id && x.campaignId === campaignId && x.status !== 'Anulada' && x.lineIds.some((id) => o.lineIds.includes(id)))) {
+            const rest = other.lineIds.filter((id) => !o.lineIds.includes(id));
+            const restLines = rest.map((id) => s.lines.find((l) => l.id === id)).filter((l): l is PlanLine => !!l);
+            const upd: InsertionOrder = rest.length
+              ? { ...other, lineIds: rest, version: other.version + 1, net: restLines.reduce((a, l) => a + (l.values.net ?? 0), 0), stamp: lineStamp(restLines), status: 'Emitida', issuedAt: now, issuedBy: s.currentUserId, history: [...other.history, { at: now, by, text: `Versão ${other.version + 1}: ${other.lineIds.length - rest.length} formato(s) passaram para a ${o.ref}` }] }
+              : { ...other, status: 'Anulada', history: [...other.history, { at: now, by, text: `Anulada: substituída pela ${o.ref}` }] };
+            all = all.map((x) => (x.id === other.id ? upd : x));
+            if (rest.length) out.push(upd);
+          }
+        }
+        set({ orders: all });
+        return out;
+      },
+      setOrderStatus: (id, status) => set((s) => {
+        const by = s.users.find((u) => u.id === s.currentUserId)?.name ?? '';
+        return { orders: s.orders.map((o) => (o.id === id ? { ...o, status, history: [...o.history, { at: new Date().toISOString(), by, text: status }] } : o)) };
+      }),
       setSettings: (settings) => { if (denied(get())) return; set({ settings }); },
       importState: (d) => denied(get()) ? undefined : set((s) => {
         const n = ensureNumbers({ clients: d.clients ?? s.clients, campaigns: d.campaigns });
         const clients = n.clients;
         return {
           clients, campaigns: n.campaigns, lines: d.lines.map(recalc), settings: mergeSettings(d.settings),
-          billing: d.billing ?? s.billing, tasks: d.tasks ?? s.tasks, pos: d.pos ?? s.pos, adopsValidated: d.adopsValidated ?? s.adopsValidated, pms: d.pms ?? s.pms,
+          billing: d.billing ?? s.billing, tasks: d.tasks ?? s.tasks, pos: d.pos ?? s.pos, adopsValidated: d.adopsValidated ?? s.adopsValidated, pms: d.pms ?? s.pms, orders: d.orders ?? s.orders,
           negotiations: d.negotiations ? migrateNegotiations(d.negotiations, mergeSettings(d.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : s.negotiations, audiences: d.audiences ?? s.audiences,
           users: d.users?.length ? d.users : s.users, currentUserId: d.users?.some((u) => u.id === s.currentUserId) || !d.users?.length ? s.currentUserId : d.users[0].id,
           activeClientId: d.campaigns[0]?.clientId ?? clients[0]?.id ?? '', activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters,
@@ -467,6 +518,8 @@ export const useStore = create<State>()(
       // v3: smaller demo portfolio (3 clients, all-media campaigns)
       name: 'planwise-media-v3',
       storage: idbStorage(),
+      // save the migrated/completed data once it has been read, so older data is upgraded on disk
+      onRehydrateStorage: () => () => { setTimeout(() => useStore.setState({}), 0); },
       // data saved before numbering existed gets numbers on load
       merge: (persisted, current) => {
         // manual naming edits from older versions are discarded: namings are always generated
@@ -482,14 +535,15 @@ export const useStore = create<State>()(
         if (!p.adopsValidated) merged.adopsValidated = {};
         if (!p.specs?.length) merged.specs = DEFAULT_SPECS;
         if (!p.pms) merged.pms = demoPMs(merged);
+        if (!Array.isArray(p.orders)) merged.orders = [];
         merged.pmOpen = '';
         if (!merged.campaigns.some((c) => c.traffic)) merged.campaigns = withTraffic(merged.campaigns, merged.lines, merged.users);
         if (!spacesFor(merged.users.find((u) => u.id === merged.currentUserId)).some((x) => x.id === merged.space)) merged.space = 'clients';
-        return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withAdmin(p.users?.length ? p.users : current.users), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
+        return { ...merged, negotiations: p.negotiations?.length ? migrateNegotiations(p.negotiations, mergeSettings(p.settings).taxonomy.platforms, (m) => (m === 'TV' ? TV_STATIONS : RADIO_STATIONS)) : current.negotiations, audiences: p.audiences?.length ? p.audiences : current.audiences, users: withSampleTeam(withAdmin(p.users?.length ? p.users : current.users)), currentUserId: p.currentUserId ?? current.currentUserId, settings: mergeSettings(p.settings) };
       },
       partialize: (s) => ({
         negotiations: s.negotiations, audiences: s.audiences, users: s.users, currentUserId: s.currentUserId,
-        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing, tasks: s.tasks, pos: s.pos, adopsValidated: s.adopsValidated, space: s.space, pms: s.pms, specs: s.specs,
+        clients: s.clients, campaigns: s.campaigns, lines: s.lines, settings: s.settings, billing: s.billing, tasks: s.tasks, pos: s.pos, adopsValidated: s.adopsValidated, space: s.space, pms: s.pms, orders: s.orders, specs: s.specs,
         activeClientId: s.activeClientId, activeCampaignId: s.activeCampaignId,
       }) as unknown as State,
     },

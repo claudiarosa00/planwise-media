@@ -44,15 +44,32 @@ async function put(key: string, value: unknown) {
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export function idbStorage<S>(): PersistStorage<S> {
+  // Nothing is written before the saved data has been read: otherwise the initial (demo) state
+  // could overwrite the user's data if the page is closed while it loads.
+  const loaded = new Set<string>();
+  const pending = new Map<string, StorageValue<S>>();
+  const flush = () => { for (const [name, value] of pending) { clearTimeout(timers.get(name)); void put(name, value); } pending.clear(); };
+  // the last edits are not lost when the tab is closed or hidden within the debounce window
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  }
   return {
-    getItem: (name) => get<StorageValue<S>>(name),
+    getItem: async (name) => {
+      const v = await get<StorageValue<S>>(name);
+      loaded.add(name);
+      return v;
+    },
     setItem: (name, value) => {
+      if (!loaded.has(name)) return;
       clearTimeout(timers.get(name));
-      timers.set(name, setTimeout(() => { void put(name, value); }, 600));
+      pending.set(name, value);
+      timers.set(name, setTimeout(() => { pending.delete(name); void put(name, value); }, 600));
     },
     removeItem: async (name) => {
       const d = await db();
       memory.delete(name);
+      pending.delete(name);
       try { d?.transaction(STORE, 'readwrite').objectStore(STORE).delete(name); } catch { /* ignore */ }
     },
   };

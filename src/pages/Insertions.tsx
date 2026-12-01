@@ -1,3 +1,5 @@
+import { OrderBadge, OrderButton } from './Orders';
+import { orderOfLine } from '../domain/orders';
 import { useState, type ReactNode } from 'react';
 import { AlertCircle, CalendarRange, CheckCircle2, Copy, LayoutList, Plus, Table2, Trash2, Tv } from 'lucide-react';
 import { useStore } from '../store/store';
@@ -82,6 +84,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
 }) {
   const addLine = useStore((s) => s.addLine);
   const duplicate = useStore((s) => s.duplicateLine);
+  const orders = useStore((s) => s.orders);
   const del = useStore((s) => s.deleteLines);
   const users = useStore((s) => s.users);
   const me = useStore((s) => s.currentUserId);
@@ -145,7 +148,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
         <>
           <div className="tbl-wrap ins-table">
             <table className="tbl">
-              <thead><tr><th style={{ width: 30 }}>#</th>{cols.map((c) => <th key={c.h} className={c.r ? 'r' : ''}>{c.h}</th>)}<th style={{ width: 30 }}><span className="sr-only">Validação</span></th><th>Editado</th><th style={{ width: 70 }}><span className="sr-only">Ações</span></th></tr></thead>
+              <thead><tr><th style={{ width: 30 }}>#</th>{cols.map((c) => <th key={c.h} className={c.r ? 'r' : ''}>{c.h}</th>)}<th style={{ width: 30 }}><span className="sr-only">Validação</span></th><th>Editado</th><th>OP</th><th style={{ width: 100 }}><span className="sr-only">Ações</span></th></tr></thead>
               <tbody>
                 {shown.map((l, i) => {
                   const err = solve(l).warnings.some((w) => w.severity === 'error') || lineNodes(l).some((n) => namingErr.has(n.id));
@@ -155,8 +158,10 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
                       {cols.map((c) => <td key={c.h} className={c.r ? 'r' : ''}>{c.cell(l)}</td>)}
                       <td>{err ? <span className="issue-ico error" title="Erro de cálculo ou de naming" role="img" aria-label="Erro de cálculo ou de naming"><AlertCircle size={14} /></span> : <span style={{ color: 'var(--good)', display: 'grid' }} role="img" aria-label="Sem erros"><CheckCircle2 size={14} /></span>}</td>
                       <td><Editor l={l} users={users} me={me} /></td>
+                      <td><OrderBadge o={orderOfLine(orders, l.id)} lines={shown} /></td>
                       <td onClick={(e) => e.stopPropagation()}>
                         <span className="row" style={{ gap: 2, flexWrap: 'nowrap' }}>
+                          <OrderButton line={l} />
                           <button className="btn icon ghost" title="Duplicar" aria-label="Duplicar inserção" onClick={() => select(duplicate(l.id))}><Copy size={14} /></button>
                           <ConfirmButton className="btn icon ghost" label="Eliminar?" onConfirm={() => { del([l.id]); if (selected?.id === l.id) onSelect(null); }}><Trash2 size={14} /></ConfirmButton>
                         </span>
@@ -169,7 +174,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
                 <tr>
                   <td />
                   {cols.map((c, i) => <td key={c.h} className={c.r ? 'r' : ''}>{i === 0 ? `${shown.length} ${shown.length === 1 ? 'inserção' : 'inserções'}` : c.foot ? c.foot(shown) : ''}</td>)}
-                  <td /><td /><td />
+                  <td /><td /><td /><td />
                 </tr>
               </tfoot>
             </table>

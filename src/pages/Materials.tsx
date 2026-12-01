@@ -1,3 +1,4 @@
+import { campaignFolder } from '../domain/orders';
 import { useState } from 'react';
 import { ArrowLeft, ChevronDown, FileSpreadsheet, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useClient, useStore } from '../store/store';
@@ -110,7 +111,7 @@ function Editor({ pm: initial }: { pm: MaterialRequest }) {
     setBusy(true);
     try {
       const { pmWorkbookBytes } = await import('../export/excel');
-      const r = await saveFile(`${pm.ref}_${client.code}${campaign ? '_' + campaign.code : ''}_pedido_materiais.xlsx`, await pmWorkbookBytes(pm, client, campaign, settings.agency), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const r = await saveFile(`${pm.ref}_${client.code}${campaign ? '_' + campaign.code : ''}_pedido_materiais.xlsx`, await pmWorkbookBytes(pm, client, campaign, settings.agency), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', campaign ? campaignFolder(client, campaign, 'Materiais') : [client.name, 'Materiais']);
       notify(r === 'saved' ? 'Pedido de materiais exportado' : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
     } finally { setBusy(false); }
   };

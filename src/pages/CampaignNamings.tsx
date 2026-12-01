@@ -1,3 +1,4 @@
+import { campaignFolder } from '../domain/orders';
 import { ClipboardCopy, Download, Settings2 } from 'lucide-react';
 import { useStore } from '../store/store';
 import { finalName, toTSV, type NamingTree } from '../engine/naming';
@@ -51,7 +52,7 @@ export default function CampaignNamings({ campaign, lines, tree }: { campaign: C
             <button className="btn" onClick={async () => notify((await copyText(toTSV(tree))) ? `${rows} linhas copiadas para colar no Excel` : 'Não foi possível copiar. Use a exportação.')}><ClipboardCopy size={14} />Copiar tabela de namings (digital e offline)</button>
             <button className="btn" onClick={async () => {
               const p = d2020.toPayload!({ campaign, lines, settings });
-              const r = await saveFile(p.filename, p.content, p.mime);
+              const r = await saveFile(p.filename, p.content, p.mime, campaignFolder(useStore.getState().clients.find((c) => c.id === campaign.clientId), campaign, 'Namings'));
               notify(r === 'saved' ? 'Estrutura exportada' : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
             }}><Download size={14} />Estrutura para Digital2020 (JSON)</button>
             <button className="btn ghost" onClick={() => go('settings')}><Settings2 size={14} />Editar regras de naming</button>

@@ -1,3 +1,4 @@
+import { campaignFolder } from '../domain/orders';
 import { useState } from 'react';
 import { ChevronDown, FileSpreadsheet, Loader2 } from 'lucide-react';
 import { useStore } from '../store/store';
@@ -27,7 +28,7 @@ export default function ExportExcel({ campaign, lines, small = false }: { campai
       const { workbookBytes } = await import('../export/excel');
       const bytes = await workbookBytes(campaign, lines, settings, { media: all ? undefined : sel, audiences: useStore.getState().audiences.filter((a) => a.clientId === campaign.clientId) });
       const suffix = all ? 'Plano_Total' : sel.join('_').normalize('NFD').replace(/[̀-ͯ]/g, '');
-      const r = await saveFile(`${campaign.number ?? ''}_${campaign.code}_${suffix}_${new Date().toISOString().slice(0, 10)}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const r = await saveFile(`${campaign.number ?? ''}_${campaign.code}_${suffix}_${new Date().toISOString().slice(0, 10)}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', campaignFolder(useStore.getState().clients.find((c) => c.id === campaign.clientId), campaign, 'Planos'));
       notify(r === 'saved' ? `Excel exportado (${all ? 'plano total' : sel.join(', ')})` : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
       if (r === 'saved') setOpen(false);
     } finally { setBusy(false); }

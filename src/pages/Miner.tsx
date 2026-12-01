@@ -67,7 +67,7 @@ export default function Miner() {
     const head = [...DIMS.map((d) => d.label), ...measures.filter((m) => !['saving', 'discount', 'cpm', 'cpp'].includes(m.k)).map((m) => m.label)];
     const keys = measures.filter((m) => !['saving', 'discount', 'cpm', 'cpp'].includes(m.k)).map((m) => m.k as keyof MinerRow);
     const body = rows.map((r) => [...DIMS.map((d) => String(r[d.k])), ...keys.map((k) => (r[k] as number).toFixed(2))]);
-    const res = await saveFile(`miner_${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + [head, ...body].map((x) => x.map(csvCell).join(';')).join('\n'), 'text/csv');
+    const res = await saveFile(`miner_${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + [head, ...body].map((x) => x.map(csvCell).join(';')).join('\n'), 'text/csv', ['Miner']);
     notify(res === 'saved' ? `${rows.length} linhas exportadas (CSV)` : res === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
   };
   const exportXlsx = async () => {
@@ -75,7 +75,7 @@ export default function Miner() {
     try {
       const { minerWorkbookBytes } = await import('../export/excel');
       const bytes = await minerWorkbookBytes(rows, dims, shownCols, settings.agency, filters);
-      const res = await saveFile(`miner_${new Date().toISOString().slice(0, 10)}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      const res = await saveFile(`miner_${new Date().toISOString().slice(0, 10)}.xlsx`, bytes, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', ['Miner']);
       notify(res === 'saved' ? 'Miner exportado para Excel' : res === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
     } finally { setBusy(false); }
   };

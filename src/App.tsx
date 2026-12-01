@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, PackageOpen, PanelLeftClose, PanelLeftOpen, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
 import { hashToPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
+import { FolderControl } from './ui/FolderControl';
+import { CommandPalette } from './ui/CommandPalette';
+import OrdersPage from './pages/Orders';
+import { onSaved } from './export/download';
+
+// tell the user where each file was written when an export folder is in use
+onSaved((text) => useStore.getState().notify(text));
 import ClientDashboard from './pages/ClientDashboard';
 import ClientCampaigns from './pages/ClientCampaigns';
 import CampaignWorkspace from './pages/CampaignWorkspace';
@@ -32,10 +39,13 @@ function ClientSwitcher() {
   const go = useStore((s) => s.go);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
+  const me = useStore((s) => s.currentUserId);
+  const mineCount = clients.filter((c) => c.accountOwnerId === me).length;
+  const [mine, setMine] = useState(false);
   const ref = useOutside<HTMLDivElement>(() => setOpen(false));
   const client = clients.find((c) => c.id === activeId) ?? clients[0];
-  const list = [...clients].sort((a, b) => a.number - b.number)
-    .filter((c) => !q || `${c.number} ${c.name} ${c.code}`.toLowerCase().includes(q.toLowerCase()));
+  const list = [...clients].sort((a, b) => a.name.localeCompare(b.name, 'pt'))
+    .filter((c) => (!mine || c.accountOwnerId === me) && (!q || `${c.number} ${c.name} ${c.code} ${c.brands.join(' ')}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <div className="client-switch" ref={ref}>
       <div className="nav-label" style={{ paddingTop: 0 }}>Cliente</div>
@@ -46,7 +56,14 @@ function ClientSwitcher() {
       </button>
       {open && (
         <div className="cs-menu">
-          <input autoFocus className="input" placeholder="Nome ou nº do cliente…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Procurar cliente" />
+          <input autoFocus className="input" placeholder="Nome, nº ou marca do cliente…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Procurar cliente"
+            onKeyDown={(e) => { if (e.key === 'Enter' && list[0]) { setActive(list[0].id); setOpen(false); setQ(''); } if (e.key === 'Escape') setOpen(false); }} />
+          {mineCount > 0 && (
+            <div className="seg" role="group" aria-label="Que clientes mostrar" style={{ justifySelf: 'start' }}>
+              <button className={!mine ? 'on' : ''} onClick={() => setMine(false)}>Todos ({clients.length})</button>
+              <button className={mine ? 'on' : ''} onClick={() => setMine(true)}>Os meus ({mineCount})</button>
+            </div>
+          )}
           <div className="cs-list" role="listbox">
             {list.map((c) => (
               <button key={c.id} role="option" aria-selected={c.id === client?.id} className={'cs-item' + (c.id === client?.id ? ' on' : '')} onClick={() => { setActive(c.id); setOpen(false); setQ(''); }}>
@@ -255,6 +272,7 @@ export default function App() {
           <div className="brand-name">Planwise Media</div>
           <button className="side-hide" onClick={() => toggleSide(true)} aria-label="Esconder menu lateral" title="Esconder menu ( [ )"><PanelLeftClose size={15} /></button>
         </div>
+        <button className="side-find" onClick={() => window.dispatchEvent(new Event('planwise:search'))} aria-label="Pesquisar em toda a agência (Ctrl+K)"><Search size={13} /><span>Pesquisar na agência…</span><kbd>Ctrl K</kbd></button>
         <div className="side-body">
         <SpaceSwitcher />
         {space === 'clients' ? <>
@@ -263,6 +281,7 @@ export default function App() {
         <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
         <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Gestão de campanhas</button>
         <button className={'nav-item' + (page === 'materials' ? ' active' : '')} onClick={() => { useStore.setState({ pmOpen: '' }); go('materials'); }}><PackageOpen size={15} />Pedidos de materiais</button>
+        <button className={'nav-item' + (page === 'orders' ? ' active' : '')} onClick={() => go('orders')}><FileSignature size={15} />Ordens de publicidade</button>
         <button className={'nav-item' + (page === 'client-file' ? ' active' : '')} onClick={() => go('client-file')}><Contact size={15} />Ficha de cliente</button>
         <button className={'nav-item' + (page === 'billing' ? ' active' : '')} onClick={() => go('billing')}><Receipt size={15} />Faturação</button>
         <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
@@ -270,6 +289,7 @@ export default function App() {
         </> : <TeamNav />}
         </div>
         <div className="side-foot">
+          <FolderControl compact />
           <UserSwitcher />
           <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
             <button className={'nav-item' + (page === 'settings' ? ' active' : '')} style={{ border: 0 }} onClick={() => go('settings')}><Cog size={14} />Settings</button>
@@ -288,6 +308,7 @@ export default function App() {
           <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
           <button className={page === 'tasks' ? 'active' : ''} onClick={() => go('tasks')}>Tarefas</button>
           <button className={page === 'materials' ? 'active' : ''} onClick={() => go('materials')}>Materiais</button>
+          <button className={page === 'orders' ? 'active' : ''} onClick={() => go('orders')}>OPs</button>
           <button className={page === 'client-file' ? 'active' : ''} onClick={() => go('client-file')}>Ficha</button>
           <button className={page === 'billing' ? 'active' : ''} onClick={() => go('billing')}>Faturação</button>
           <button className={page === 'negotiations' ? 'active' : ''} onClick={() => go('negotiations')}>Negociações</button>
@@ -301,6 +322,7 @@ export default function App() {
           {page === 'negotiations' && <Negotiations />}
           {page === 'tasks' && <Tasks />}
           {page === 'materials' && <Materials />}
+          {page === 'orders' && <OrdersPage />}
           {page === 'team-media' && (allowed('media') ? <MediaSpace /> : <NoAccess />)}
           {page === 'team-adops' && (allowed('adops') ? <AdOpsSpace /> : <NoAccess />)}
           {page === 'team-finance' && (allowed('finance') ? <FinanceSpace /> : <NoAccess />)}
@@ -312,6 +334,7 @@ export default function App() {
         </main>
       </div>
       <Toast />
+      <CommandPalette />
     </div>
   );
 }

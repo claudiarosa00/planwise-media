@@ -34,6 +34,8 @@ export function useBillingRows(clientIds?: string[]): Row[] {
   }), [clients, campaigns, lines, records, clientIds?.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
+const PAGE = 300;
+
 /** Invoicing table, for one client or for every client (Finance space). */
 export function BillingTable({ clientIds }: { clientIds?: string[] }) {
   const all = useBillingRows(clientIds);
@@ -49,7 +51,9 @@ export function BillingTable({ clientIds }: { clientIds?: string[] }) {
   const multi = !clientIds || clientIds.length > 1;
   const years = [...new Set(all.map((i) => i.month.slice(0, 4)))].sort();
   const [year, setYear] = useState('Todos');
-  const [status, setStatus] = useState<'Todos' | BillingStatus>('Todos');
+  // agency-wide, Finance starts from what is still to invoice
+  const [status, setStatus] = useState<'Todos' | BillingStatus>(multi ? 'Por faturar' : 'Todos');
+  const [limit, setLimit] = useState(PAGE);
   const [clientId, setClientId] = useState('');
   const [campaignId, setCampaignId] = useState('');
   const [sel, setSel] = useState<string[]>([]);
@@ -59,6 +63,9 @@ export function BillingTable({ clientIds }: { clientIds?: string[] }) {
   const items = all.filter((i) => (year === 'Todos' || i.month.startsWith(year)) && (status === 'Todos' || i.status === status) && (!clientId || i.clientId === clientId) && (!campaignId || i.campaignId === campaignId));
   const t = billingTotals(items);
   const months = [...new Set(items.map((i) => i.month))];
+  const selSet = useMemo(() => new Set(sel), [sel]);
+  const byMonth = useMemo(() => { const m = new Map<string, typeof items>(); for (const i of items) m.set(i.month, [...(m.get(i.month) ?? []), i]); return m; }, [items]);
+  let budget = limit;
   const toggle = (k: string) => setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]));
   const selItems = items.filter((i) => sel.includes(i.key));
   const selTotal = selItems.reduce((a, i) => a + i.amount, 0);
@@ -87,7 +94,7 @@ export function BillingTable({ clientIds }: { clientIds?: string[] }) {
       const po = pos.find((p) => p.id === i.record?.poId);
       rows.push([c.legalName || c.name, c.nif ?? '', i.month, i.campaignName, KIND_LABEL[i.kind], i.label, i.supplier ?? '', i.base?.toFixed(2) ?? '', i.amount.toFixed(2), (i.amount * VAT).toFixed(2), (i.amount * (1 + VAT)).toFixed(2), i.status, i.record?.invoice ?? '', i.record?.date ?? '', po?.ref ?? '', po?.clientPoNumber ?? '', c.costCenters?.find((x) => x.id === po?.costCenterId)?.code ?? '']);
     }
-    const r = await saveFile(`faturacao_${multi ? 'agencia' : clients.find((c) => c.id === clientIds![0])?.code}_${year}.csv`, '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\n'), 'text/csv');
+    const r = await saveFile(`faturacao_${multi ? 'agencia' : clients.find((c) => c.id === clientIds![0])?.code}_${year}.csv`, '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\n'), 'text/csv', ['Faturação']);
     notify(r === 'saved' ? 'Faturação exportada (CSV para o 360)' : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
   };
 
@@ -131,25 +138,28 @@ export function BillingTable({ clientIds }: { clientIds?: string[] }) {
       <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Itens de faturação">
         <table className="tbl bill-tbl">
           <thead><tr>
-            <th style={{ width: 30 }}>{!can && <span className="sr-only">Seleção</span>}{can && <input type="checkbox" aria-label="Selecionar todos" checked={items.length > 0 && items.every((i) => sel.includes(i.key))} onChange={(e) => setSel(e.target.checked ? items.map((i) => i.key) : [])} />}</th>
+            <th style={{ width: 30 }}>{!can && <span className="sr-only">Seleção</span>}{can && <input type="checkbox" aria-label="Selecionar todos" checked={items.length > 0 && items.every((i) => selSet.has(i.key))} onChange={(e) => setSel(e.target.checked ? items.map((i) => i.key) : [])} />}</th>
             {multi && <th>Cliente</th>}<th>Campanha</th><th>Tipo</th><th>Descrição</th><th className="r">Base</th><th className="r">Valor s/ IVA</th><th>Estado</th><th>Fatura · PO</th>
           </tr></thead>
           <tbody>
             {months.map((m) => {
-              const its = items.filter((i) => i.month === m);
+              const its = byMonth.get(m) ?? [];
+              if (budget <= 0) return null;
+              const shownIts = its.slice(0, budget);
+              budget -= shownIts.length;
               const mt = billingTotals(its);
               return [
                 <tr key={m} className="bill-month">
-                  <td>{can && <input type="checkbox" aria-label={`Selecionar ${monthLabel(m)}`} checked={its.every((i) => sel.includes(i.key))} onChange={(e) => setSel((s) => (e.target.checked ? [...new Set([...s, ...its.map((i) => i.key)])] : s.filter((k) => !its.some((i) => i.key === k))))} />}</td>
+                  <td>{can && <input type="checkbox" aria-label={`Selecionar ${monthLabel(m)}`} checked={its.every((i) => selSet.has(i.key))} onChange={(e) => setSel((s) => (e.target.checked ? [...new Set([...s, ...its.map((i) => i.key)])] : s.filter((k) => !its.some((i) => i.key === k))))} />}</td>
                   <td colSpan={multi ? 5 : 4}><b>{monthLabel(m)}</b> <span className="small muted">· media {eur(mt.media)} · fees {eur(mt.fees)}{mt.tech ? ` · técnicos ${eur(mt.tech)}` : ''}</span></td>
                   <td className="r"><b>{eur(mt.total)}</b></td>
                   <td colSpan={2} className="small muted">{mt.toBill ? `por faturar ${eur(mt.toBill)}` : 'tudo faturado'}</td>
                 </tr>,
-                ...its.map((i) => {
+                ...shownIts.map((i) => {
                   const po = pos.find((p) => p.id === i.record?.poId);
                   return (
-                    <tr key={i.key} className={sel.includes(i.key) ? 'row-on' : ''}>
-                      <td>{can && <input type="checkbox" aria-label={`Selecionar ${i.label}`} checked={sel.includes(i.key)} onChange={() => toggle(i.key)} />}</td>
+                    <tr key={i.key} className={selSet.has(i.key) ? 'row-on' : ''}>
+                      <td>{can && <input type="checkbox" aria-label={`Selecionar ${i.label}`} checked={selSet.has(i.key)} onChange={() => toggle(i.key)} />}</td>
                       {multi && <td className="small">{i.clientName}</td>}
                       <td className="small">{i.campaignName}</td>
                       <td><span className={'pill ' + (i.kind === 'fee' ? 'brand' : '')}>{KIND_LABEL[i.kind]}</span></td>
@@ -163,6 +173,7 @@ export function BillingTable({ clientIds }: { clientIds?: string[] }) {
                 }),
               ];
             })}
+            {items.length > limit && <tr><td colSpan={multi ? 9 : 8} style={{ textAlign: 'center' }}><button className="btn sm" onClick={() => setLimit(limit + PAGE)}>Mostrar mais ({items.length - limit} itens)</button></td></tr>}
             {items.length === 0 && <tr><td colSpan={multi ? 9 : 8}><div className="empty"><h3>Sem itens de faturação</h3>Ajuste os filtros, ou adicione inserções e fees ao cliente.</div></td></tr>}
           </tbody>
         </table>

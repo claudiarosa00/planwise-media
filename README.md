@@ -179,9 +179,50 @@ O menu lateral começa com um seletor de espaço. Cada pessoa vê os espaços da
   - **Acesso aos fees:** os fees só aparecem para accounts, team leaders, finance, direção e IT.
   - **Confirmação:** os totais do Miner batem com a faturação (media e fees) ao cêntimo.
 
+## Ordens de publicidade (OP)
+
+A OP é o documento que se envia a cada fornecedor (canal, estação, publisher, exibidor) para comprar a campanha.
+- **Por formato:** cada inserção tem o botão de OP na tabela de inserções, com o estado da OP ao lado.
+- **Em bulk:** em Resumo & exportação › Ordens de publicidade escolhem-se os formatos e exporta-se:
+  - uma OP por fornecedor (junta os formatos desse fornecedor) ou uma OP por formato;
+  - "Exportar em falta": só os formatos sem OP ou alterados desde a última emissão;
+  - "Exportar todas".
+- **Numeração:** `OP-{CLIENTE}-{ANO}-{NNNN}`. Se o plano muda, a OP volta a ser emitida com o mesmo número e nova versão (v2, v3…).
+- **Sem compras em duplicado:** um formato só está numa OP ativa. Uma OP nova anula a anterior (se a substitui por completo) ou reemite-a sem esses formatos.
+- **O documento (Excel):**
+  - capa;
+  - ordem com fornecedor, anunciante (razão social e NIF), campanha e PO do cliente;
+  - por formato: suporte, formato, colocação, datas, duração, modelo de compra, quantidade e unidade, preço de tabela, bruto, desconto e líquido;
+  - condições de faturação (referência da OP, PO e centro de custo), entrega, materiais e confirmação, e assinaturas;
+  - TV e Rádio: folha "Mapa de spots" com cada break e o calendário de spots por dia.
+- **Alertas antes de enviar:** campanha ainda não aprovada pelo cliente, e cliente que exige PO sem PO recebida.
+- **Página "Ordens de publicidade"** (menu lateral): todas as OPs do cliente, com filtros por campanha e estado.
+  - Estados: Emitida, Enviada, Confirmada, Anulada.
+  - Aviso quando o plano mudou depois da emissão, com "Reemitir alteradas".
+  - Exportação e mudança de estado em bulk.
+
+## Pasta de exportação
+
+No Chrome e no Edge pode escolher-se uma pasta do computador (no fundo do menu lateral, ou em Resumo & exportação, ou na página das OPs). A plataforma lembra-se dela entre visitas e passa a guardar lá todas as exportações:
+- organizadas em subpastas `Cliente › nº Campanha › Planos | OPs | Reporting | Materiais | Namings` (opcional);
+- Miner, Faturação e Backups têm pastas próprias;
+- ao guardar, a mensagem indica o caminho do ficheiro.
+
+Se o browser pedir de novo autorização (por segurança, em cada sessão), basta clicar em "reativar". Noutros browsers, ou quando a plataforma está embebida noutra página, os ficheiros vão para as transferências.
+
+## Uso numa agência com muitos clientes
+
+- **Pesquisa global (Ctrl+K ou "Pesquisar na agência…"):** clientes, campanhas por número, nome ou código, OPs, POs e pedidos de materiais.
+- **Escolha de cliente:** pesquisa por nome, número ou marca, Enter abre o primeiro, e filtro "Os meus" (clientes de que a pessoa é responsável).
+- **Desempenho:** testado com 55 clientes, 423 campanhas e 5 169 inserções. As páginas abrem em menos de 0,3 s; a faturação da agência abre nos itens por faturar e mostra 300 itens de cada vez.
+- **Gravação segura:**
+  - nada é gravado antes de os dados guardados estarem lidos;
+  - as últimas alterações são gravadas ao fechar ou esconder o separador.
+- **Várias equipas em simultâneo:** neste protótipo os dados ficam no browser de cada pessoa. Para todas as equipas trabalharem nos mesmos dados em tempo real é preciso um servidor (base de dados partilhada, contas e permissões, histórico de alterações).
+
 ## Capa dos documentos exportados
 
-Todos os Excel exportados (plano, reporting, Miner e pedido de materiais) abrem numa folha "Capa":
+Todos os Excel exportados (plano, reporting, Miner, pedido de materiais e OP) abrem numa folha "Capa":
 - tipo de documento, título, cliente e marca, agência e data;
 - os dados principais (campanha, período, meios, investimento…);
 - o índice das folhas, com ligação para cada uma.

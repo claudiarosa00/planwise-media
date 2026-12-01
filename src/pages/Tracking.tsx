@@ -1,3 +1,4 @@
+import { campaignFolder } from '../domain/orders';
 import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FileSpreadsheet, Loader2, Presentation } from 'lucide-react';
@@ -67,11 +68,11 @@ export default function Tracking({ campaign, lines }: { campaign: Campaign; line
       const stamp = new Date().toISOString().slice(0, 10);
       if (kind === 'xlsx') {
         const { reportWorkbookBytes } = await import('../export/excel');
-        const r = await saveFile(`${campaign.number}_${campaign.code}_Reporting_${stamp}.xlsx`, await reportWorkbookBytes(campaign, lines, settings, day), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        const r = await saveFile(`${campaign.number}_${campaign.code}_Reporting_${stamp}.xlsx`, await reportWorkbookBytes(campaign, lines, settings, day), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', campaignFolder(client, campaign, 'Reporting'));
         notify(r === 'saved' ? 'Reporting exportado para Excel' : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
       } else {
         const { reportDeckBytes } = await import('../export/ppt');
-        const r = await saveFile(`${campaign.number}_${campaign.code}_Reporting_${stamp}.pptx`, await reportDeckBytes({ campaign, client, lines, settings, audiences: [], owner: st.users.find((u) => u.id === client?.accountOwnerId) }, day), 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+        const r = await saveFile(`${campaign.number}_${campaign.code}_Reporting_${stamp}.pptx`, await reportDeckBytes({ campaign, client, lines, settings, audiences: [], owner: st.users.find((u) => u.id === client?.accountOwnerId) }, day), 'application/vnd.openxmlformats-officedocument.presentationml.presentation', campaignFolder(client, campaign, 'Reporting'));
         notify(r === 'saved' ? 'Reporting exportado para PowerPoint' : r === 'declined' ? 'Exportação cancelada' : 'Não foi possível exportar');
       }
     } finally { setBusy(''); }
