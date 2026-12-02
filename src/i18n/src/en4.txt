@@ -1,0 +1,67 @@
+Branding ou Performance ⇒ Branding or Performance
+TV e Rádio ⇒ TV and Radio
+acordos de TV e Rádio ⇒ TV and radio deals
+Validação AdOps ⇒ AdOps validation
+digital validado AdOps ⇒ digital validated by AdOps
+entradas · usadas nos campos marcados "ABR" dos templates ⇒ entries · used in the fields marked "ABR" in the templates
+materiais recebidos, à espera da AdOps ⇒ materials received, waiting for AdOps
+meios offline: TV, Rádio, Imprensa, Exterior, Cinema ⇒ offline media: TV, Radio, Press, Out of home, Cinema
+Reach / Alcance ⇒ Reach
+Shr% méd. ⇒ Avg Shr%
+Cliente › Meio ⇒ Client › Medium
+Financeiro ⇒ Finance
+Equipa IT ⇒ IT team
+Negociação ⇒ Negotiation
+account: ⇒ account:
+ƒ Cliques = Investimento ÷ CPC ⇒ ƒ Clicks = Investment ÷ CPC
+ƒ Leads = Investimento ÷ CPL ⇒ ƒ Leads = Investment ÷ CPL
+ƒ Views = Investimento ÷ CPV ⇒ ƒ Views = Investment ÷ CPV
+para trafficar ⇒ to traffic
+em trafficking ⇒ in trafficking
+em planeamento ⇒ in planning
+terminada ⇒ finished
+Clique para copiar ⇒ Click to copy
+índice ⇒ index
+Agência de Meios ⇒ Media Agency
+Telecomunicações ⇒ Telecommunications
+Seguros ⇒ Insurance
+Alimentar ⇒ Food
+Notoriedade ⇒ Awareness
+Alcance ⇒ Reach
+Tráfego ⇒ Traffic
+Geração de leads ⇒ Lead generation
+Conversão ⇒ Conversion
+Visualizações de vídeo ⇒ Video views
+Programmatic & AdOps ⇒ Programmatic & AdOps
+Media planner ⇒ Media planner
+Por receber ⇒ To receive
+Pedido sem plano ⇒ Request without a plan
+Novo pedido de materiais ⇒ New material request
+Materiais · ⇒ Materials ·
+Abrir a campanha ⇒ Open the campaign
+Exportar CSV (360) ⇒ Export CSV (360)
+Faturação · Pedidos de compra ⇒ Invoicing · Purchase orders
+Visão da agência ⇒ Agency view
+Pedido de materiais criado ⇒ Material request created
+Plano importado ⇒ Plan imported
+Exportação cancelada ⇒ Export cancelled
+Não foi possível exportar ⇒ Could not export
+Não foi possível copiar ⇒ Could not copy
+Pasta de exportação definida ⇒ Export folder set
+Por inserção ⇒ Per insertion
+Pré-sessão ⇒ Pre-show
+Nacional ⇒ National
+Social ⇒ Social
+Search ⇒ Search
+Publishers ⇒ Publishers
+Afiliação ⇒ Affiliate
+Materiais disponíveis ⇒ Available materials
+data de receção ⇒ date received
+documento ou contexto ⇒ document or context
+objetivos ⇒ objectives
+público-alvo ⇒ target audience
+período ⇒ period
+data de entrega do plano ⇒ plan due date
+KPIs ⇒ KPIs
+budget ⇒ budget
+falta ⇒ missing

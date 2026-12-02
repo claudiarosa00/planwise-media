@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "build:single": "tsc --noEmit && vite build --mode single",
     "preview": "vite preview",
-    "check": "esbuild scripts/engine-check.ts --bundle --platform=node --format=esm --outfile=.check/check.mjs --log-level=warning --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node .check/check.mjs .check/sample-export.xlsx"
+    "check": "esbuild scripts/engine-check.ts --bundle --platform=node --format=esm --outfile=.check/check.mjs --log-level=warning --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\" && node .check/check.mjs .check/sample-export.xlsx",
+    "i18n": "node scripts/build-i18n.mjs"
   },
   "dependencies": {
     "exceljs": "4.4.0",

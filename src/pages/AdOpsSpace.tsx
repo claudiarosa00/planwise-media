@@ -1,3 +1,4 @@
+import { loc } from '../i18n';
 import { useMemo, useState } from 'react';
 import { CheckCircle2, ClipboardCopy, ExternalLink, ShieldCheck, X } from 'lucide-react';
 import { useStore } from '../store/store';
@@ -149,7 +150,7 @@ function TrafficDrawer({ campaign: c, onClose }: { campaign: Campaign; onClose: 
             <div className="section-t">Notas e histórico</div>
             <textarea className="input" rows={2} disabled={!can} value={t.notes ?? ''} placeholder="Pixels, contas, aprovações das plataformas…" onChange={(e) => setTraffic(c.id, { notes: e.target.value })} />
             <div className="neg-log">
-              {[...t.log].reverse().map((x, i) => <div key={i}><span className="muted small">{new Date(x.at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })} · {users.find((u) => u.id === x.by)?.name ?? 'Equipa'}</span><div>{x.text}</div></div>)}
+              {[...t.log].reverse().map((x, i) => <div key={i}><span className="muted small">{new Date(x.at).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' })} · {users.find((u) => u.id === x.by)?.name ?? 'Equipa'}</span><div>{x.text}</div></div>)}
               {t.log.length === 0 && <span className="small muted">Sem registos.</span>}
             </div>
           </section>

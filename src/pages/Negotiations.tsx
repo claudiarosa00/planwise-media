@@ -1,3 +1,4 @@
+import { loc } from '../i18n';
 import { useMemo, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { useClient, useStore } from '../store/store';
@@ -109,7 +110,7 @@ function Editor({ initial, onClose }: { initial: Negotiation; onClose: () => voi
             </div>
             <div className="neg-log">
               {[...n.log].reverse().map((l, i) => (
-                <div key={i}><span className="muted small">{new Date(l.at).toLocaleDateString('pt-PT')} · {users.find((x) => x.id === l.by)?.name ?? 'Equipa'}</span><div>{l.text}</div></div>
+                <div key={i}><span className="muted small">{new Date(l.at).toLocaleDateString(loc())} · {users.find((x) => x.id === l.by)?.name ?? 'Equipa'}</span><div>{l.text}</div></div>
               ))}
               {n.log.length === 0 && <span className="small muted">Sem registos.</span>}
             </div>

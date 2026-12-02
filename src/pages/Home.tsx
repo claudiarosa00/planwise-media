@@ -3,6 +3,7 @@ import { useStore } from '../store/store';
 import { TOOLS, toolsFor, type Tool } from '../domain/teams';
 import { negotiationUsage } from '../domain/negotiations';
 import { UserSwitcher } from '../ui/UserSwitcher';
+import { LangSwitch } from '../ui/LangSwitch';
 
 const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const ICON: Record<Tool, typeof Users> = { clients: Users, campaigns: FolderKanban, workflow: KanbanSquare, value: Gem, finance: Landmark, miner: Pickaxe, csbuilder: PackageOpen };
@@ -44,7 +45,7 @@ export default function Home() {
       <header className="home-top">
         <div className="row" style={{ gap: 10 }}><div className="brand-mark">P</div><b className="home-brand">Planwise</b></div>
         <button className="home-find" onClick={() => window.dispatchEvent(new Event('planwise:search'))}><Search size={14} /><span>Pesquisar na agência…</span><kbd>Ctrl K</kbd></button>
-        <div className="home-user"><UserSwitcher /></div>
+        <div className="home-user row" style={{ gap: 8 }}><LangSwitch /><UserSwitcher /></div>
       </header>
       <main className="home-main">
         <h1>{hour < 13 ? 'Bom dia' : hour < 20 ? 'Boa tarde' : 'Boa noite'}{me ? `, ${me.name.split(' ')[0]}` : ''}</h1>

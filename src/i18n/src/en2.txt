@@ -1,0 +1,361 @@
+Faturação por cliente ⇒ Invoicing by client
+Faturação · ⇒ Invoicing ·
+Fechada ⇒ Closed
+Fechado ⇒ Closed
+Fechar ⇒ Close
+Fee / negociado ⇒ Fee / negotiated
+Fee da agência ⇒ Agency fee
+Fee mensal do cliente ⇒ Client monthly fee
+Fee mensal fixo ⇒ Fixed monthly fee
+Fee por campanha ⇒ Per-campaign fee
+Fee sobre custos técnicos ⇒ Fee on technical costs
+Fees (todas as campanhas) ⇒ Fees (all campaigns)
+Fees da agência ⇒ Agency fees
+Fees mensais do cliente ⇒ Client monthly fees
+Ficha ⇒ File
+Ficha de ⇒ File of
+Ficha de cliente ⇒ Client file
+Ficha de cliente · Nº ⇒ Client file · No.
+Ficheiro ⇒ File
+Ficção da tarde ⇒ Afternoon drama
+Ficção nacional ⇒ Local drama
+Filtrar por cliente ⇒ Filter by client
+Filtrar por data ⇒ Filter by date
+Filtrar por estado ⇒ Filter by status
+Filtros ⇒ Filters
+Fim ⇒ End
+Fim do contrato ⇒ Contract end
+Fim pretendido * ⇒ Requested end *
+Fonte ⇒ Source
+Formato ⇒ Format
+Formato de ficheiro ⇒ File format
+Formatos ⇒ Formats
+Formatos publicitários ⇒ Ad formats
+Formatos sem OP ou alterados depois da última emissão ⇒ Formats without an IO or changed since the last issue
+Fornecedor ⇒ Supplier
+Fornecedores ⇒ Suppliers
+Fornecedores e plataformas / publishers ⇒ Suppliers and platforms / publishers
+Frequência ⇒ Frequency
+Frequência: introduzido ⇒ Frequency: entered
+Funil ⇒ Funnel
+Função ⇒ Role
+Fórmula ⇒ Formula
+Fórmulas do motor de cálculo ⇒ Calculation engine formulas
+GRP = Investimento ÷ CPP · Frequência = GRP ÷ Reach %. ⇒ GRP = Investment ÷ CPP · Frequency = GRP ÷ Reach %.
+GRP pagos ⇒ Paid GRP
+GRP por ⇒ GRP per
+Geografia ⇒ Geography
+Grelha (edição rápida) ⇒ Grid (quick edit)
+Grupo ⇒ Group
+Grupo de media ⇒ Media group
+Guardar ⇒ Save
+Guardar em: ⇒ Save to:
+Género ⇒ Gender
+Hoje ⇒ Today
+Homens ⇒ Men
+Hora ⇒ Time
+Horário / programa ⇒ Time / programme
+ID do deal ⇒ Deal ID
+Idade ⇒ Age
+Idade máxima ⇒ Maximum age
+Idade mínima ⇒ Minimum age
+Identificação ⇒ Identification
+Identificação e estratégia ⇒ Identification and strategy
+Importar ⇒ Import
+Impressões ⇒ Impressions
+Impressões: introduzido ⇒ Impressions: entered
+Indivíduos contactados ⇒ Individuals reached
+Informação da manhã ⇒ Morning news
+Iniciais ⇒ Initials
+Inputs manuais ⇒ Manual inputs
+Inputs por tipo de compra ⇒ Inputs by buy type
+Inserir ⇒ Insert
+Inserção offline ⇒ Offline insertion
+Inserções ⇒ Insertions
+Inserções / spots ⇒ Insertions / spots
+Insights da campanha ⇒ Campaign insights
+Insights e comentários ⇒ Insights and comments
+Integrações ⇒ Integrations
+Introduzido pelo planeador ⇒ Entered by the planner
+Introduzir valor ⇒ Enter value
+Investido ⇒ Invested
+Investido (líq.) ⇒ Invested (net)
+Investido (líquido) ⇒ Invested (net)
+Investimento ⇒ Investment
+Investimento bruto ⇒ Gross investment
+Investimento bruto: introduzido ⇒ Gross investment: entered
+Investimento líquido ⇒ Net investment
+Investimento mensal ⇒ Monthly investment
+Investimento negociado ⇒ Negotiated investment
+Investimento planeado ⇒ Planned investment
+Investimento por fase do funil ⇒ Investment by funnel stage
+Investimento por meio ⇒ Investment by medium
+Investimento total ⇒ Total investment
+Investimento total · ⇒ Total investment ·
+Início ⇒ Start
+Início do contrato ⇒ Contract start
+Início pretendido * ⇒ Requested start *
+Itens de faturação ⇒ Invoice items
+Itens digitais a validar ⇒ Digital items to validate
+Janela / % ⇒ Window / %
+Jornal da noite ⇒ Evening news
+Jornal da noite (fim) ⇒ Evening news (end)
+Jornal da tarde ⇒ Lunchtime news
+KPIs * ⇒ KPIs *
+Leads / Conv. ⇒ Leads / Conv.
+Leads / conv. ⇒ Leads / conv.
+Limpar ⇒ Clear
+Limpar seleção ⇒ Clear selection
+Linha ⇒ Line
+Linhas compradas em DSP de todos os clientes: deals, configuração e ritmo de entrega ⇒ DSP lines of every client: deals, setup and delivery pacing
+Linhas programmatic ⇒ Programmatic lines
+Lista ⇒ List
+Lista de ordens de publicidade ⇒ Insertion order list
+Lista de spots ⇒ Spot list
+Lista de tarefas ⇒ Task list
+Localização / circuito ⇒ Location / circuit
+Líquido ⇒ Net
+MAIÚSC. ⇒ UPPER
+Magazine da manhã ⇒ Morning magazine
+Magazine da manhã (fim) ⇒ Morning magazine (end)
+Mais linhas e colunas no ecrã ⇒ More rows and columns on screen
+Manhã ⇒ Morning
+Mapa de breaks: rating contra custo por ponto ⇒ Break map: rating against cost per point
+Marca ⇒ Brand
+Marcar como enviadas ⇒ Mark as sent
+Marcar como enviado ⇒ Mark as sent
+Marcar como pago ⇒ Mark as paid
+Marcas ⇒ Brands
+Marcas e o que estão a fazer em media ⇒ Brands and what they are doing in media
+Materiais ⇒ Materials
+Materiais recebidos ⇒ Materials received
+Media líquido ⇒ Net media
+Meio ⇒ Medium
+Meio a planear ⇒ Medium to plan
+Meio do detalhe ⇒ Detail medium
+Meio na grelha ⇒ Medium in the grid
+Meios ⇒ Media
+Meios excluídos ⇒ Excluded media
+Meios habituais ⇒ Usual media
+Meios obrigatórios ou preferidos ⇒ Required or preferred media
+Meios, canais e formatos ⇒ Media, channels and formats
+Meios: ⇒ Media:
+Mensagem / proposta ⇒ Message / proposition
+Menu inicial ⇒ Home menu
+Mercados e geografia ⇒ Markets and geography
+Miner agrupado ⇒ Grouped Miner
+Miner detalhado ⇒ Detailed Miner
+Mix por canal ⇒ Mix by channel
+Mix por meio ⇒ Mix by medium
+Morada de faturação ⇒ Billing address
+Mostrar ⇒ Show
+Mostrar mais ( ⇒ Show more (
+Mostrar todos os breaks (não só os escolhidos) ⇒ Show all breaks (not only the chosen ones)
+Mover para a direita ⇒ Move right
+Mover para a esquerda ⇒ Move left
+Mulheres ⇒ Women
+Máx. ⇒ Max.
+Métricas e fórmulas ⇒ Metrics and formulas
+Métricas estimadas ⇒ Estimated metrics
+Mês ⇒ Month
+Mês de fim ⇒ End month
+Mês de início ⇒ Start month
+Naming da campanha ⇒ Campaign naming
+Namings da campanha ⇒ Campaign namings
+Namings e UTMs gerados para esta inserção ⇒ Namings and UTMs generated for this insertion
+Namings offline desta inserção ⇒ Offline namings of this insertion
+Navegação ⇒ Navigation
+Navegação principal ⇒ Main navigation
+Negociado ⇒ Negotiated
+Negociação associada a cada ⇒ Negotiation linked to each
+Negociações ⇒ Negotiations
+Negociações TV & Rádio ⇒ TV & Radio negotiations
+Negociações TV & Rádio · ⇒ TV & Radio negotiations ·
+Negociações e compromissos ⇒ Negotiations and commitments
+Neste protótipo, o utilizador ativo escolhe-se no fundo do menu lateral. Numa versão com servidor, cada pessoa entra com a sua conta e vê as alterações dos colegas em tempo real. ⇒ In this prototype, the active user is chosen at the bottom of the side menu. In a version with a server, each person signs in with their own account and sees colleagues' changes in real time.
+Noite ⇒ Night
+Nome ⇒ Name
+Nome (regra) ⇒ Name (rule)
+Nome da agência ⇒ Agency name
+Nome da campanha ⇒ Campaign name
+Nome da nova pessoa ⇒ New person's name
+Nome do ficheiro ⇒ File name
+Nome do plano ⇒ Plan name
+Nome do spot ⇒ Spot name
+Nome ou nº da campanha… ⇒ Campaign name or number…
+Nome, nº ou marca do cliente… ⇒ Client name, number or brand…
+Notas ⇒ Notes
+Notas para a agência ⇒ Notes for the agency
+Notas para a equipa ou para o cliente ⇒ Notes for the team or the client
+Notas técnicas ⇒ Technical notes
+Nova campanha ⇒ New campaign
+Nova tarefa ⇒ New task
+Novo acordo ⇒ New deal
+Novo comentário ⇒ New comment
+Novo item da checklist ⇒ New checklist item
+Novo pedido ⇒ New request
+Novo pedido de compra ⇒ New purchase order
+Nº ⇒ No.
+Nº campanha ⇒ Campaign no.
+Nº da OP, fornecedor… ⇒ IO number, supplier…
+Não iniciada ⇒ Not started
+O cliente exige nº de PO em cada fatura ⇒ The client requires a PO number on every invoice
+O que percebemos do briefing, a abordagem proposta (meios, fases, audiências), os KPIs que vamos medir e o que precisamos do cliente. ⇒ What we understood from the brief, the proposed approach (media, phases, audiences), the KPIs we will measure and what we need from the client.
+O que o cliente pede ⇒ What the client asks
+O que queremos que o público retenha ⇒ What we want the audience to remember
+OP ⇒ IO
+OP do fornecedor ⇒ Supplier IO
+OPs ⇒ IOs
+Objetivo ⇒ Objective
+Objetivo de comunicação ⇒ Communication objective
+Objetivo principal ⇒ Main objective
+Objetivos ⇒ Objectives
+Objetivos de comunicação * ⇒ Communication objectives *
+Obrigatórios e restrições ⇒ Mandatories and restrictions
+Observações ⇒ Remarks
+Onde inserir ⇒ Where to insert
+Ordens de publicidade ⇒ Insertion orders
+Ordens de publicidade da campanha ⇒ Campaign insertion orders
+Os fees da agência só são visíveis para accounts, team leaders, finance, direção e IT. ⇒ Agency fees are only visible to accounts, team leaders, finance, management and IT.
+Os melhores breaks estão em cima à esquerda: mais rating por menos custo. Clique num ponto para o selecionar. ⇒ The best breaks are top left: more rating for less cost. Click a point to select it.
+Os namings não se editam à mão: são sempre gerados pelas regras (Settings › Regras de naming). Para corrigir um nome, altere os campos da campanha ou da inserção. ⇒ Namings are not edited by hand: they are always generated by the rules (Settings › Naming rules). To fix a name, change the campaign or insertion fields.
+Os namings são sempre gerados pelas regras e não se editam à mão, para que sigam todos a mesma estrutura. Para mudar um nome, altere os campos da campanha ou da inserção (ou as regras em Settings › Regras de naming). ⇒ Namings are always generated by the rules and not edited by hand, so they all follow the same structure. To change a name, change the campaign or insertion fields (or the rules in Settings › Naming rules).
+Outro ⇒ Other
+Outros ⇒ Others
+Outros custos ⇒ Other costs
+Outros custos: introduzido ⇒ Other costs: entered
+PEÇA ⇒ PIECE
+PO do cliente ⇒ Client PO
+POs abertas ⇒ Open POs
+POs por receber ⇒ POs to receive
+Pago ⇒ Paid
+Para o abrir aqui dentro, a equipa de IT indica o endereço em Settings › Integrações. ⇒ To open it here, the IT team sets the address in Settings › Integrations.
+Passos da campanha ⇒ Campaign steps
+Passos do planeamento ⇒ Planning steps
+Pausado ⇒ Paused
+Pedido de materiais ⇒ Material request
+Pedidos ⇒ Requests
+Pedidos de compra ⇒ Purchase orders
+Pedidos de materiais ⇒ Material requests
+Pedidos de materiais para as agências criativas, com ou sem plano, e a biblioteca de especificações técnicas. ⇒ Material requests for the creative agencies, with or without a plan, and the technical specs library.
+Percentagem (%) ⇒ Percentage (%)
+Período ⇒ Period
+Peso máx. ⇒ Max. weight
+Peso máximo ⇒ Maximum weight
+Peso no volume da agência ⇒ Share of agency volume
+Pesquisa global ⇒ Global search
+Pesquisar em toda a agência ⇒ Search the whole agency
+Pesquisar na agência… ⇒ Search the agency…
+Peça / spot ⇒ Piece / spot
+Peças ⇒ Pieces
+Peças / criatividades ⇒ Pieces / creatives
+Pipeline de campanhas ⇒ Campaign pipeline
+Planeado ⇒ Planned
+Planeado (media líq.) ⇒ Planned (net media)
+Planeador de TV ⇒ TV planner
+Planeados ⇒ Planned
+Plano ⇒ Plan
+Plano completo (JSON) ⇒ Full plan (JSON)
+Plano construído por si: as inserções, as OPs e as exportações estão nos separadores Plano e Resumo & exportação. ⇒ Plan built by you: insertions, IOs and exports are in the Plan and Summary & export tabs.
+Plano de ⇒ Plan of
+Plano de breaks · audiências ⇒ Break plan · audiences
+Plano total ⇒ Full plan
+Plataforma ⇒ Platform
+Plataforma / Publisher ⇒ Platform / Publisher
+Por ⇒ By
+Por campanha ⇒ By campaign
+Por canal ⇒ By channel
+Por cliente ⇒ By client
+Por configurar ⇒ To set up
+Por cumprir ⇒ Outstanding
+Por faixa horária ⇒ By daypart
+Por fase do funil ⇒ By funnel stage
+Por faturar ⇒ To invoice
+Por fornecedor ⇒ By supplier
+Por marca ⇒ By brand
+Por meio ⇒ By medium
+Por mês ⇒ By month
+Por plataforma ⇒ By platform
+Por semana ⇒ By week
+Por spot ⇒ By spot
+Por validar ( ⇒ To validate (
+Poupança ⇒ Savings
+Poupança negociada ⇒ Negotiated savings
+Poupança nos acordos ⇒ Savings on deals
+Prazo ⇒ Due
+Prazo de pagamento (dias) ⇒ Payment terms (days)
+Prazo geral de entrega ⇒ Overall delivery deadline
+Preço ⇒ Price
+Preço por face ⇒ Price per face
+Preço por inserção ⇒ Price per insertion
+Preço por semana ⇒ Price per week
+Preço por spot ⇒ Price per spot
+Preço unitário ⇒ Unit price
+Principais KPIs (real / planeado) ⇒ Main KPIs (actual / planned)
+Prioridade ⇒ Priority
+Procurar OP ⇒ Search IO
+Procurar abreviatura ⇒ Search abbreviation
+Procurar acordos ⇒ Search deals
+Procurar campanha por nome ou número ⇒ Search campaign by name or number
+Procurar campanhas ⇒ Search campaigns
+Procurar cliente ⇒ Search client
+Procurar cliente, campanha, suporte, formato… ⇒ Search client, campaign, vehicle, format…
+Procurar linhas programmatic ⇒ Search programmatic lines
+Procurar naming ⇒ Search naming
+Procurar naming… ⇒ Search naming…
+Procurar no Miner ⇒ Search the Miner
+Procurar pedidos ⇒ Search requests
+Procurar por nº, nome, código ou marca… ⇒ Search by number, name, code or brand…
+Procurar tarefa ⇒ Search task
+Procurar tarefa… ⇒ Search task…
+Procurar… ⇒ Search…
+Programa / daypart ⇒ Programme / daypart
+Programa / posição / local ⇒ Programme / position / location
+Proporção ⇒ Ratio
+Proposta enviada ⇒ Proposal sent
+Em negociação ⇒ Negotiating
+Pré-jornal ⇒ Pre-news
+Próximas campanhas ⇒ Upcoming campaigns
+Próximo escalão ⇒ Next tier
+Próximo passo · ⇒ Next step ·
+Página ⇒ Page
+Põe já os spots por dia nos breaks escolhidos, nos dias selecionados ⇒ Places the spots per day in the chosen breaks on the selected days now
+Público-alvo * ⇒ Target audience *
+Qua ⇒ Wed
+Quadro ⇒ Board
+Qualquer métrica pode passar de automática a manual no editor da linha. Se os valores introduzidos forem incompatíveis entre si, a linha é assinalada. ⇒ Any metric can switch from automatic to manual in the line editor. If the entered values are incompatible, the line is flagged.
+Quem aprova o plano ⇒ Who approves the plan
+Qui ⇒ Thu
+Quota ⇒ Share
+Ranking de breaks ⇒ Break ranking
+Rat% méd. ⇒ Avg Rat%
+Rat% × CPR líquido ⇒ Rat% × net CPR
+Reach % do target ⇒ Reach % of target
+Real ⇒ Actual
+Real (cor do meio) ⇒ Actual (medium colour)
+Real (€) ⇒ Actual (€)
+Recebido ⇒ Received
+Recebido a * ⇒ Received on *
+Recebidos ⇒ Received
+Recolher ⇒ Collapse
+Recolher ads / peças ⇒ Collapse ads / pieces
+Redimensionar menu lateral ⇒ Resize side menu
+Referência ⇒ Reference
+Referência, título, agência… ⇒ Reference, title, agency…
+Regra ⇒ Rule
+Regras de UTM ⇒ UTM rules
+Regras de naming ⇒ Naming rules
+Remover benchmark ⇒ Remove benchmark
+Remover campo ⇒ Remove field
+Remover fee ⇒ Remove fee
+Remover peça ⇒ Remove piece
+Remover spot ⇒ Remove spot
+Repor dados de exemplo ⇒ Reset sample data
+Repor por faturar ⇒ Reset to "to invoice"
+Reporting por campanha ⇒ Reporting by campaign
+Reporting por meio ⇒ Reporting by medium
+Reporting por mês ⇒ Reporting by month
+Reporting · planeado vs real ⇒ Reporting · planned vs actual
+Responsáveis de compras ⇒ Buying leads
+Responsável ⇒ Owner
+Resposta da agência ⇒ Agency response

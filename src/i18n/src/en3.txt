@@ -1,0 +1,381 @@
+Resultados ⇒ Results
+Resumo & exportação ⇒ Summary & export
+Resumo do plano ⇒ Plan summary
+Resumo executivo, uma folha detalhada por meio com fórmulas, flowchart por meio e namings. Para trabalhar e validar o plano. ⇒ Executive summary, one detailed sheet per medium with formulas, flowchart by medium and namings. To work on and validate the plan.
+Retirar todos os spots deste break ⇒ Remove all spots from this break
+Ritmo ⇒ Pacing
+Salas / circuito ⇒ Screens / circuit
+Saldo ⇒ Balance
+Secção / posição ⇒ Section / position
+Seg ⇒ Mon
+Segmentação ⇒ Targeting
+Segmentação e audiências ⇒ Targeting and audiences
+Segmentações ⇒ Segments
+Seguinte ⇒ Next
+Selecionar todas ⇒ Select all
+Selecionar todos ⇒ Select all
+Selecionar todos os formatos ⇒ Select all formats
+Sem OP ⇒ No IO
+Sem acesso: peça à equipa de IT ⇒ No access: ask the IT team
+Sem campanhas ⇒ No campaigns
+Sem comentários. ⇒ No comments.
+Sem dados suficientes ⇒ Not enough data
+Sem erros ⇒ No errors
+Sem negociação (desconto de tabela) ⇒ No negotiation (rate-card discount)
+Sem plano (pedido em branco) ⇒ No plan (blank request)
+Sem plano ⇒ No plan
+Sem prazo ⇒ No due date
+sem prazo ⇒ no due date
+Sem responsável ⇒ Unassigned
+Semana ⇒ Week
+Semanas ⇒ Weeks
+Separador ⇒ Separator
+Sex ⇒ Fri
+Share invest. ⇒ Invest. share
+Share mínimo ⇒ Minimum share
+Share no meio ⇒ Share in medium
+Situação da marca, lançamento, problema a resolver… ⇒ Brand situation, launch, problem to solve…
+Sobretaxa de posição ⇒ Position surcharge
+Spot a inserir ⇒ Spot to insert
+Spot em edição ⇒ Spot being edited
+Spots / peças ⇒ Spots / pieces
+Spots da campanha ⇒ Campaign spots
+Spots por dia ⇒ Spots per day
+Spots, GRP, cobertura e investimento bruto vêm do plano de breaks. ⇒ Spots, GRP, reach and gross investment come from the break plan.
+Sugerir plano ⇒ Suggest plan
+Sumário ⇒ Summary
+Suporte ⇒ Vehicle
+Suporte (ex.: Facebook & Instagram, SIC) ⇒ Vehicle (e.g. Facebook & Instagram, SIC)
+Suporte (vazio = todos) ⇒ Vehicle (empty = all)
+Suporte / estação / publicação ⇒ Vehicle / station / publication
+Suportes ⇒ Vehicles
+Sáb ⇒ Sat
+Só as minhas ⇒ Only mine
+Só com alerta ⇒ Only with alerts
+Só com alertas ⇒ Only with alerts
+Só leitura. A biblioteca de especificações é mantida pela equipa de IT. ⇒ Read only. The specs library is maintained by the IT team.
+Só leitura. A estrutura da plataforma (clientes, regras de naming e UTM, listas, fórmulas, equipa e dados) só pode ser alterada pela equipa de IT. Pode criar e editar campanhas, inserções, negociações e audiências. ⇒ Read only. The platform structure (clients, naming and UTM rules, lists, formulas, team and data) can only be changed by the IT team. You can create and edit campaigns, insertions, negotiations and audiences.
+Só leitura. A ficha de ⇒ Read only. The file of
+Tabela ⇒ Table
+Tabela detalhada ⇒ Detailed table
+Talk-show da tarde ⇒ Afternoon talk show
+Tarde ⇒ Afternoon
+Tarefa ⇒ Task
+Tarefas ⇒ Tasks
+Tarefas atrasadas ⇒ Overdue tasks
+Tarefas da campanha ⇒ Campaign tasks
+Tarefas de todos os clientes e as áreas das equipas: Media, Programmatic e AdOps. ⇒ Tasks of every client and the team areas: Media, Programmatic and AdOps.
+Taxa de conversão ⇒ Conversion rate
+Taxa de conversão: introduzido ⇒ Conversion rate: entered
+Tecnol. ⇒ Tech.
+Telefone ⇒ Phone
+Tema ⇒ Theme
+Tema claro/escuro ⇒ Light/dark theme
+Temas ⇒ Themes
+Temas / contextos editoriais ⇒ Themes / editorial contexts
+Temas editoriais ⇒ Editorial themes
+Tempo ⇒ Time
+Ter ⇒ Tue
+Terminado ⇒ Finished
+Texto / copy ⇒ Text / copy
+Texto livre ⇒ Free text
+Tipo ⇒ Type
+Tipo de audiência ⇒ Audience type
+Tipo de campanha ⇒ Campaign type
+Tipo de compra ⇒ Buy type
+Tipo de deal ⇒ Deal type
+Tipo de valor ⇒ Value type
+Todas as campanhas ⇒ All campaigns
+Todas as datas ⇒ All dates
+Todas as prioridades ⇒ All priorities
+Todos / nenhum ⇒ All / none
+Todos os acordos ⇒ All deals
+Todos os clientes ⇒ All clients
+Todos os clientes da agência ⇒ All agency clients
+Todos os estados ⇒ All statuses
+Todos os grupos ⇒ All groups
+Todos os investimentos da agência numa tabela: agrupar, filtrar e exportar. ⇒ All agency investments in one table: group, filter and export.
+Todos os investimentos de todos os clientes, por mês (pro rata aos dias de cada inserção), com os fees da agência. ⇒ Every investment of every client, by month (pro rata to the days of each insertion), with the agency fees.
+Todos os meios ⇒ All media
+Todos os responsáveis ⇒ All owners
+Todos por faturar ⇒ All to invoice
+Total (líq. + técn. + fee) ⇒ Total (net + tech. + fee)
+Total a faturar ⇒ Total to invoice
+Total gerido ⇒ Total managed
+Total · ⇒ Total ·
+Trimestre ⇒ Quarter
+Título ⇒ Title
+Título da tarefa ⇒ Task title
+URL de destino ⇒ Landing URL
+URL de destino por defeito ⇒ Default landing URL
+UTM medium (mapa) ⇒ UTM medium (map)
+UTM source (mapa) ⇒ UTM source (map)
+Uma OP por formato ⇒ One IO per format
+Uma OP por fornecedor ⇒ One IO per supplier
+Universo do target ⇒ Target universe
+Universo target ⇒ Target universe
+Usa abreviatura do dicionário (clique para valor completo) ⇒ Uses the dictionary abbreviation (click for the full value)
+Usa valor completo (clique para abreviar) ⇒ Uses the full value (click to abbreviate)
+Usada em ⇒ Used in
+Utilizador ⇒ User
+Utilizador (telemóvel) ⇒ User (mobile)
+Utilizador ativo ⇒ Active user
+Utilizador ativo (no protótipo simula o login): só os administradores da equipa de IT alteram a estrutura ⇒ Active user (simulates sign-in in the prototype): only IT administrators change the structure
+VTR: introduzido ⇒ VTR: entered
+Validade ⇒ Validity
+Validar ⇒ Validate
+Validação ⇒ Validation
+Validação para faturação ⇒ Validation for invoicing
+Valor ⇒ Value
+Valor (ex.: Awareness) ⇒ Value (e.g. Awareness)
+Valor calculado: clique para introduzir manualmente ⇒ Calculated value: click to enter manually
+Valor de tabela ⇒ Rate-card value
+Valor gerado ⇒ Value generated
+Valor gerado pela negociação, todas as negociações e compromissos com os meios e volume por fornecedor. ⇒ Value generated by negotiation, every negotiation and commitment with the media, and volume by supplier.
+Valor introduzido: clique para passar a calculado ⇒ Entered value: click to switch to calculated
+Valor por mês (€) ⇒ Value per month (€)
+Valor s/ IVA ⇒ Value excl. VAT
+Valores reais por inserção ⇒ Actuals by insertion
+Variação ⇒ Variance
+Ver flowchart ⇒ Show flowchart
+Esconder flowchart ⇒ Hide flowchart
+Ver por ⇒ View by
+Ver todas ⇒ See all
+Ver todas as campanhas ⇒ See all campaigns
+Ver campanhas do cliente ⇒ See the client's campaigns
+Versão ⇒ Version
+Versões por criatividade ⇒ Versions per creative
+Versões por peça ⇒ Versions per piece
+Vista ⇒ View
+Vista completa ⇒ Full view
+Visão geral ⇒ Overview
+Voltar ao menu inicial ⇒ Back to home menu
+Volume por fornecedor ⇒ Volume by supplier
+Week days: segunda a sexta ⇒ Week days: Monday to Friday
+Weekend: sábado e domingo ⇒ Weekend: Saturday and Sunday
+a ⇒ to
+a entregar ⇒ delivering
+a enviar a cada fornecedor para comprar a campanha · também pode exportar a OP de cada formato na lista de inserções ⇒ to send to each supplier to buy the campaign · you can also export the IO of each format from the insertion list
+a partir da biblioteca de especificações técnicas ⇒ from the technical specs library
+a partir do plano de uma campanha (formatos, peças do naming, URLs com UTMs e prazos) ou em branco ⇒ from a campaign plan (formats, naming pieces, URLs with UTMs and deadlines) or blank
+abaixo ⇒ below
+acima ⇒ above
+acordos · ⇒ deals ·
+ad sets · ⇒ ad sets ·
+adapta campos e cálculo ⇒ adapts fields and calculation
+ainda não está ligado ⇒ is not linked yet
+Ainda não está ligado ⇒ Not linked yet
+ajusta métricas ⇒ adjusts metrics
+anúncio ⇒ ad
+anúncios ⇒ ads
+anúncios. Os ad sets (segmentações) e os temas editam-se aqui; os nomes vêm das regras de naming. ⇒ ads. Ad sets (segments) and themes are edited here; names come from the naming rules.
+aparece no resumo executivo e no Excel ⇒ shown in the executive summary and in Excel
+aplicada automaticamente na faturação de todas as campanhas do cliente ⇒ applied automatically to the invoicing of all the client's campaigns
+arranque ⇒ launch
+automático ⇒ automatic
+breaks escolhidos · ⇒ chosen breaks ·
+bónus ⇒ bonus
+c/ IVA ⇒ incl. VAT
+calendário semanal de ativação por meio ⇒ weekly activation calendar by medium
+campanhas ⇒ campaigns
+campanhas a decorrer ⇒ running campaigns
+campanhas no ar ⇒ campaigns on air
+campanhas no total. Clique numa linha para abrir o construtor da campanha. ⇒ campaigns in total. Click a row to open the campaign builder.
+campos obrigatórios para avançar ⇒ required fields to continue
+canais ⇒ channels
+canal ⇒ channel
+cliques ⇒ clicks
+cobertura por nº de contactos ⇒ reach by number of contacts
+com prazo esta semana ⇒ due this week
+começa a ⇒ starts on
+consolidado ⇒ consolidated
+custos técnicos ⇒ technical costs
+custos, audiências e cumprimento da negociação ⇒ costs, audiences and negotiation compliance
+de ⇒ of
+de fees mensais ⇒ of monthly fees
+de todos os clientes ⇒ of all clients
+deal ou line item por fazer ⇒ deal or line item to do
+desc. ⇒ disc.
+desconto médio ⇒ average discount
+dias ⇒ days
+distingue anúncios: formato, criatividade, versão e tema ⇒ distinguishes ads: format, creative, version and theme
+do compromisso ⇒ of commitment
+do media líquido ⇒ of net media
+do negociado ⇒ of negotiated
+do planeado · esperado à data ⇒ of planned · expected to date
+do previsto · ⇒ of expected ·
+e ainda não estão live ⇒ and are not live yet
+em aberto · ⇒ open ·
+em aberto · nenhuma atrasada ⇒ open · none overdue
+em curso ⇒ in progress
+em curso · ⇒ in progress ·
+em implementação ⇒ being implemented
+em media ⇒ in media
+em revisão ⇒ in review
+em todos os clientes ⇒ across all clients
+email ou nome ⇒ email or name
+entra nos namings ⇒ goes into namings
+estação ⇒ station
+estações ⇒ stations
+execução do investimento e alertas de ritmo ⇒ investment delivery and pacing alerts
+exige PO e ainda não há PO recebida para esta campanha: as faturas dos fornecedores não poderão ser refaturadas. ⇒ requires a PO and there is no PO received for this campaign yet: supplier invoices cannot be re-invoiced.
+face ao valor de tabela ⇒ against rate card
+fases concluídas ⇒ stages done
+faturado ⇒ invoiced
+faturação prevista (media pro rata aos dias de cada inserção + fees) ⇒ expected invoicing (media pro rata to the days of each insertion + fees)
+fechados ⇒ closed
+fechados) ⇒ closed)
+feitas ⇒ done
+formatos com OP emitida ⇒ formats with an issued IO
+formatos · ⇒ formats ·
+gerados a partir dos dados gerais e das inserções ⇒ generated from the general details and the insertions
+id da campanha ⇒ campaign id
+identifica a campanha ⇒ identifies the campaign
+impr. · ⇒ impr. ·
+impressões planeadas ⇒ planned impressions
+inclui ⇒ includes
+indivíduos ⇒ individuals
+inserção ⇒ insertion
+inserções ⇒ insertions
+inserções · ⇒ insertions ·
+linhas ⇒ rows
+linhas · ⇒ rows ·
+materiais recebidos ⇒ materials received
+media a preço de tabela ⇒ media at rate card
+mil ⇒ k
+minúsc. ⇒ lower
+mín. ⇒ min.
+na agência ⇒ in the agency
+negociado + técnicos + fees ⇒ negotiated + technical + fees
+nome, código, setor e marcas são geridos pela equipa de IT em Settings ⇒ name, code, sector and brands are managed by the IT team in Settings
+origem do tráfego (plataforma) ⇒ traffic source (platform)
+os UTMs são gerados para cada anúncio a partir dos campos da campanha e da inserção ⇒ UTMs are generated for every ad from the campaign and insertion fields
+os meios habituais definem o responsável por defeito em cada campanha (pode ser alterado nos Dados gerais) ⇒ usual media set the default owner in each campaign (can be changed in the general details)
+para atingir os compromissos ⇒ to reach the commitments
+pedidas ao cliente ⇒ requested from the client
+pedidos ⇒ requests
+peças ⇒ pieces
+planeado vs real ⇒ planned vs actual
+planeado vs real por ⇒ planned vs actual by
+planeado · ⇒ planned ·
+planeado, esperado à data e real ⇒ planned, expected to date and actual
+planeado, executado (acompanhamento) e faturação ⇒ planned, delivered (tracking) and invoicing
+plataforma ⇒ platform
+pode ajustar à mão ⇒ can be adjusted by hand
+por faixa horária ⇒ by daypart
+por fazer ⇒ to do
+por iniciar ⇒ not started
+prazo de pagamento ⇒ payment terms
+prazo ultrapassado ⇒ past due
+pré-preenchem CPM, CTR, VTR e CVR em novas linhas ⇒ prefill CPM, CTR, VTR and CVR in new lines
+quando existem, cada pedido de compra tem de indicar o seu centro de custo ⇒ when they exist, every purchase order must state its cost centre
+rascunho ou em aprovação ⇒ draft or in approval
+rating alto · CPR baixo ⇒ high rating · low CPR
+real / plano ⇒ actual / plan
+recebido ⇒ received
+relações, aplicadas em todas as direções possíveis ⇒ relations, applied in every possible direction
+restantes) ⇒ remaining)
+segmentações, audiências e canais escolhem-se dentro de cada meio ⇒ segments, audiences and channels are chosen within each medium
+segmento / ad group ou keyword ⇒ segment / ad group or keyword
+sem IVA ⇒ excl. VAT
+sem campanha associada ⇒ no linked campaign
+são calculadas; ao escrever num valor calculado ele passa a manual. Apague o valor para voltar a automático. ⇒ are calculated; typing in a calculated value makes it manual. Delete the value to go back to automatic.
+só leitura ⇒ read only
+só pode ser alterada por ⇒ can only be changed by
+tarefas ⇒ tasks
+tipo de meio ⇒ medium type
+transferências do browser ⇒ browser downloads
+usadas nos pedidos de materiais; valores de referência a confirmar com as fichas de cada fornecedor ⇒ used in material requests; reference values to confirm with each supplier's spec sheets
+usado nos UTMs; cada inserção digital pode ter o seu ⇒ used in UTMs; each digital insertion can have its own
+valor fixo por mês durante a validade ⇒ fixed value per month while valid
+valor gerado pela negociação ⇒ value generated by negotiation
+valores que o planeador introduz por defeito ⇒ values the planner enters by default
+vazio = URL da campanha ⇒ empty = campaign URL
+vazio = todas ⇒ empty = all
+vão para as exportações de reporting (Excel e PowerPoint) ⇒ go into the reporting exports (Excel and PowerPoint)
+· Nº ⇒ · No.
+· Plano de meios ⇒ · Media plan
+· afin. ⇒ · affin.
+· ainda sem dados reais ⇒ · no actuals yet
+· as minhas tarefas ⇒ · my tasks
+· audiências ilustrativas ⇒ · illustrative audiences
+· cobertura combinada entre ⇒ · combined reach across
+· esperado ⇒ · expected
+· exige PO ⇒ · requires PO
+· exige PO em cada fatura ⇒ · requires a PO on every invoice
+· media ⇒ · media
+· vídeo ⇒ · video
+Árvore ⇒ Tree
+Áudio ⇒ Audio
+Índice ⇒ Index
+Índice de preço ⇒ Price index
+ƒ CPA = Investimento ÷ Conversões ⇒ ƒ CPA = Investment ÷ Conversions
+ƒ CPC = Investimento ÷ Cliques ⇒ ƒ CPC = Investment ÷ Clicks
+ƒ CPP = Investimento ÷ GRP ⇒ ƒ CPP = Investment ÷ GRP
+ƒ CPV = Investimento ÷ Views ⇒ ƒ CPV = Investment ÷ Views
+ƒ Cliques = Impressões × CTR ⇒ ƒ Clicks = Impressions × CTR
+ƒ Cliques = Leads ÷ Taxa de conversão ⇒ ƒ Clicks = Leads ÷ Conversion rate
+ƒ Conversões = Cliques × Taxa de conversão ⇒ ƒ Conversions = Clicks × Conversion rate
+ƒ Frequência = GRP ÷ Reach % ⇒ ƒ Frequency = GRP ÷ Reach %
+ƒ Impressões = Cliques ÷ CTR ⇒ ƒ Impressions = Clicks ÷ CTR
+ƒ Impressões = Views ÷ VTR ⇒ ƒ Impressions = Views ÷ VTR
+ƒ Investimento = Inserções × Preço unitário ⇒ ƒ Investment = Insertions × Unit price
+ƒ Preço unitário = Investimento ÷ Inserções ⇒ ƒ Unit price = Investment ÷ Insertions
+ƒ Reach = Impressões ÷ Frequência ⇒ ƒ Reach = Impressions ÷ Frequency
+ƒ Total = Líquido + Tecnologia + Outros ⇒ ƒ Total = Net + Technology + Others
+ƒ Views = Impressões × VTR ⇒ ƒ Views = Impressions × VTR
+— faces ⇒ — faces
+Rádio ⇒ Radio
+Imprensa ⇒ Press
+Exterior ⇒ Out of home
+Settings ⇒ Settings
+Média ⇒ Medium
+Alta ⇒ High
+Urgente ⇒ Urgent
+A fazer ⇒ To do
+Em revisão ⇒ In review
+Faturar ⇒ Invoice
+Recebida ⇒ Received
+Pedida ao cliente ⇒ Requested from client
+Rascunho ⇒ Draft
+Materiais recebidos · enviar para AdOps ⇒ Materials received · send to AdOps
+Tarefas ⇒ Tasks
+Briefing recebido hoje ⇒ Brief received today
+Aplicar budget e datas à campanha ⇒ Apply budget and dates to the campaign
+Copia o budget e o período do brief para os dados da campanha ⇒ Copies the brief's budget and period to the campaign details
+Arraste para aqui ou escolha os ficheiros (PDF, Word, PowerPoint, Excel, imagens; até 25 MB cada) ⇒ Drag here or choose the files (PDF, Word, PowerPoint, Excel, images; up to 25 MB each)
+Descarregar ⇒ Download
+A carregar… ⇒ Uploading…
+Abrir numa janela nova ⇒ Open in a new window
+Ir para Settings ⇒ Go to Settings
+CSBuilder da agência ⇒ Agency CSBuilder
+Endereço (URL) ⇒ Address (URL)
+Nome no menu ⇒ Name in menu
+Próximo passo ⇒ Next step
+Registar o briefing ⇒ Record the brief
+Construir o plano ⇒ Build the plan
+Abrir o pedido de materiais ⇒ Open the material request
+Criar o pedido de materiais ⇒ Create the material request
+Exportar e enviar as OPs ⇒ Export and send the IOs
+Ver no Programmatic & AdOps ⇒ See in AdOps
+Ver as OPs ⇒ See the IOs
+Abrir o reporting ⇒ Open reporting
+Ver a faturação do cliente ⇒ See the client's invoicing
+Implementação ⇒ Implementation
+Período ⇒ Period
+Materiais ⇒ Materials
+Por pedir ⇒ Not requested
+sem pedido no CSBuilder ⇒ no request in the CSBuilder
+registado no envio para a AdOps ⇒ recorded when sent to AdOps
+Ainda sem inserções. ⇒ No insertions yet.
+Sem tarefas em aberto. ⇒ No open tasks.
+formatos com OP emitida ⇒ formats with an issued IO
+Live ⇒ Live
+Os meus ⇒ Mine
+Pesquisar ⇒ Search
+Os ficheiros vão para a pasta de transferências. Para escolher uma pasta do computador, abra a plataforma no Chrome ou no Edge. ⇒ Files go to the downloads folder. To choose a folder on your computer, open the platform in Chrome or Edge.
+Mudar pasta ⇒ Change folder
+Reativar acesso ⇒ Restore access
+Usar transferências ⇒ Use downloads
+Organizar em subpastas: Cliente › Campanha › Planos, OPs, Reporting, Materiais ⇒ Organise in subfolders: Client › Campaign › Plans, IOs, Reporting, Materials
+Idioma ⇒ Language

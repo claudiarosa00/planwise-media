@@ -1,0 +1,360 @@
+. Confirme a aprovação do cliente antes de enviar as OPs aos fornecedores. ⇒ . Confirm the client's approval before sending the IOs to the suppliers.
+% budget ⇒ % budget
+% do budget ⇒ % of budget
+% do compromisso ⇒ % of commitment
+% do investimento líquido em media dos meios escolhidos, faturado mensalmente ⇒ % of the net media investment in the chosen media, invoiced monthly
+% do plano ⇒ % of plan
+% do target ⇒ % of target
+% dos custos de tecnologia e outros custos (ad serving, verificação…) ⇒ % of technology and other costs (ad serving, verification…)
+% invest. ⇒ % invest.
+% · bónus ⇒ % · bonus
+% · cob. ⇒ % · reach
+(automático) ⇒ (automatic)
+(garantido ⇒ (guaranteed
+(nada) ⇒ (none)
+), Rat% de cada break em cada dia. O plano usa a média do mesmo dia da semana. Dados simulados. ⇒ ), Rat% of each break on each day. The plan uses the average of the same weekday. Simulated data.
+* obrigatório. Falta: ⇒ * required. Missing:
+, Finance, direção e IT. ⇒ , Finance, management and IT.
+, face ao investido ⇒ , against the amount invested
+A campanha está em " ⇒ The campaign is in "
+A decorrer hoje ⇒ Running today
+A faturação só é visível para a equipa de Finance ⇒ Invoicing is only visible to the Finance team
+A importação substitui todos os dados: só a equipa de IT a pode fazer ⇒ Importing replaces all data: only the IT team can do it
+A informação de cada cliente: visão geral, ficha de cliente com fees e contactos, faturação e negociações. ⇒ Everything about each client: overview, client file with fees and contacts, invoicing and negotiations.
+A negrito: campos já definidos. A azul: preenchidos por cada inserção (plataforma, funil, compra…). O nome final é gerado automaticamente. ⇒ In bold: fields already set. In blue: filled in by each insertion (platform, funnel, buy type…). The final name is generated automatically.
+A referência interna e o nome seguem sempre a mesma regra (PO-CLIENTE-ANO-NNN e CLIENTE_CAMPANHA_MEIOS_PERÍODO_CENTRO DE CUSTO). O nº da PO é o que o cliente envia. Ao faturar, a equipa de Finance associa cada fatura à PO e o saldo atualiza-se. ⇒ The internal reference and the name always follow the same rule (PO-CLIENT-YEAR-NNN and CLIENT_CAMPAIGN_MEDIA_PERIOD_COST CENTRE). The PO number is the one the client sends. When invoicing, the Finance team links each invoice to the PO and the balance updates.
+Abaixo do compromisso ⇒ Below commitment
+Abreviaturas ⇒ Abbreviations
+Abrir CSBuilder ⇒ Open CSBuilder
+Abrir Campanhas ⇒ Open Campaigns
+Abrir Clientes ⇒ Open Clients
+Abrir Finance ⇒ Open Finance
+Abrir Miner ⇒ Open Miner
+Abrir Workflow ⇒ Open Workflow
+Abrir Value ⇒ Open Value
+Abrir calendário ⇒ Open calendar
+Abrir detalhe ⇒ Open detail
+Abrir negociações ⇒ Open negotiations
+Abrir no Workflow ⇒ Open in Workflow
+Abrir o acordo nas negociações do cliente ⇒ Open the deal in the client's negotiations
+Acesso ⇒ Access
+Account responsável ⇒ Account lead
+Acompanhamento ⇒ Tracking
+Acordos ⇒ Deals
+Acordos com canais e estações ⇒ Deals with channels and stations
+Ad groups gerados ⇒ Generated ad groups
+Ad sets × temas de cada formato digital, num só ecrã ⇒ Ad sets × themes of every digital format, on one screen
+Adicionar ⇒ Add
+Adicionar a canais de TV ⇒ Add to TV channels
+Adicionar a formatos ⇒ Add to formats
+Adicionar a fornecedores ⇒ Add to suppliers
+Adicionar a meios ⇒ Add to media
+Adicionar a objetivos ⇒ Add to objectives
+Adicionar a segmentações ⇒ Add to segments
+Adicionar a temas ⇒ Add to themes
+Adicionar campo ⇒ Add field
+Adicionar centro de custo ⇒ Add cost centre
+Adicionar contacto ⇒ Add contact
+Adicionar formato ⇒ Add format
+Adicionar inserção ⇒ Add insertion
+Adicionar item… ⇒ Add item…
+Adicionar peça ⇒ Add piece
+Adicionar spot ⇒ Add spot
+Adicionar tema… ⇒ Add theme…
+Adicionar ad set… ⇒ Add ad set…
+Adicionar: ⇒ Add:
+Adicionar… ⇒ Add…
+Administrador (IT) ⇒ Administrator (IT)
+Afin. ⇒ Affin.
+Afinidade ⇒ Affinity
+Afinidade mín. ⇒ Min. affinity
+Agrupada ⇒ Grouped
+Agrupar por ⇒ Group by
+Agência criativa ⇒ Creative agency
+Ainda não há OPs deste cliente. Exporte-as no Resumo & exportação de cada campanha ou no botão de OP de cada formato. ⇒ This client has no IOs yet. Export them from each campaign's Plan › IOs or with the IO button of each format.
+Alertas ⇒ Alerts
+Alertas de ritmo ⇒ Pacing alerts
+Alternar tema claro/escuro ⇒ Toggle light/dark theme
+Ano ⇒ Year
+Antecedência (dias úteis) ⇒ Lead time (working days)
+Anterior ⇒ Previous
+Anulada ⇒ Cancelled
+Aplica-se a: ⇒ Applies to:
+Aplicar ao plano ( ⇒ Apply to plan (
+Apresentação (PowerPoint) ⇒ Presentation (PowerPoint)
+Apresentação para o cliente: capa, objetivos e racional, o plano em números, distribuição por meio, calendário, um diapositivo por meio e as audiências digitais explicadas. ⇒ Client presentation: cover, objectives and rationale, the plan in numbers, split by medium, calendar, one slide per medium and the digital audiences explained.
+Aprovado a ⇒ Approved on
+Aprovado pelo cliente ⇒ Approved by the client
+Aprovador do lado do cliente ⇒ Client-side approver
+Arraste para ajustar a largura · duplo clique repõe ⇒ Drag to adjust the width · double-click resets
+As audiências são de cada cliente. Para ver as de outro cliente, mude o cliente no menu lateral. ⇒ Audiences belong to each client. To see another client's, change the client in the side menu.
+As minhas ⇒ Mine
+Atrasada ⇒ Overdue
+Atrasadas ⇒ Overdue
+Audiência ⇒ Audience
+Audiências do cliente ⇒ Client audiences
+Audiências · ⇒ Audiences ·
+Ações ⇒ Actions
+Backup completo: clientes (com fichas e fees), campanhas, inserções e valores reais, negociações, audiências, faturação, tarefas, equipa, settings e regras. Pode ser reimportado aqui. ⇒ Full backup: clients (with files and fees), campaigns, insertions and actuals, negotiations, audiences, invoicing, tasks, team, settings and rules. It can be imported back here.
+Baixa ⇒ Low
+Base de audiências: ⇒ Audience base:
+Benchmarks por plataforma ⇒ Benchmarks by platform
+Biblioteca de formatos usada nos pedidos de materiais ⇒ Format library used in material requests
+Boa noite ⇒ Good evening
+Boa tarde ⇒ Good afternoon
+Bom dia ⇒ Good morning
+Break · programa ⇒ Break · programme
+Briefing & Debrief ⇒ Briefing & Debrief
+Bruto ⇒ Gross
+Bruto de tabela ⇒ Rate-card gross
+Bruto, Desc., CPA, CVR, CTR ⇒ Gross, Disc., CPA, CVR, CTR
+Bruto, Desc., CPC, CTR, CVR ⇒ Gross, Disc., CPC, CTR, CVR
+Bruto, Desc., CPL, CVR, CTR ⇒ Gross, Disc., CPL, CVR, CTR
+Bruto, Desc., CPM, CTR, Freq. ⇒ Gross, Disc., CPM, CTR, Freq.
+Bruto, Desc., CPP, Reach % ⇒ Gross, Disc., CPP, Reach %
+Bruto, Desc., CPV, VTR, Freq. ⇒ Gross, Disc., CPV, VTR, Freq.
+Bruto, Desc., Impressões, CTR, Freq. ⇒ Gross, Disc., Impressions, CTR, Freq.
+Budget aprovado ⇒ Approved budget
+Budget aprovado (€) ⇒ Approved budget (€)
+Budget indicado (€) * ⇒ Indicated budget (€) *
+Budget líquido (€) ⇒ Net budget (€)
+Bónus ⇒ Bonus
+Bónus de GRP ⇒ GRP bonus
+CPC: introduzido ⇒ CPC: entered
+CPC: sem dados suficientes ⇒ CPC: not enough data
+CPL: introduzido ⇒ CPL: entered
+CPM: introduzido ⇒ CPM: entered
+CPP (custo por ponto) ⇒ CPP (cost per point)
+CPP garantido ⇒ Guaranteed CPP
+CPP médio ⇒ Average CPP
+CPP real ⇒ Actual CPP
+CPR garantido ⇒ Guaranteed CPR
+CPR líquido → ⇒ Net CPR →
+CPV: introduzido ⇒ CPV: entered
+CSBuilder da agência ⇒ Agency CSBuilder
+CTR: introduzido ⇒ CTR: entered
+Calcula ⇒ Calculates
+Calendário ⇒ Calendar
+Campanha ⇒ Campaign
+Campanha aberta ⇒ Open campaign
+Campanha, DSP, formato, deal ID… ⇒ Campaign, DSP, format, deal ID…
+Campanhas ⇒ Campaigns
+Campanhas a decorrer ⇒ Running campaigns
+Campanhas com maior investimento ⇒ Campaigns with the highest investment
+Campanhas de cada cliente: dashboard, briefing, plano, namings, OPs, exportações e reporting. ⇒ Each client's campaigns: dashboard, briefing, plan, namings, IOs, exports and reporting.
+Campanhas · ⇒ Campaigns ·
+Canais ⇒ Channels
+Canais por meio ⇒ Channels by medium
+Canal ⇒ Channel
+Canal / estação ⇒ Channel / station
+Canal, estação, grupo, cliente… ⇒ Channel, station, group, client…
+Cancelar ⇒ Cancel
+Centro de custo ⇒ Cost centre
+Centros de custo ⇒ Cost centres
+Chave ⇒ Key
+Ciclo da campanha ⇒ Campaign life cycle
+Classe social ⇒ Social class
+Classificação ⇒ Classification
+Cliente ⇒ Client
+Cliente (sem campanha) ⇒ Client (no campaign)
+Cliente (geral) ⇒ Client (general)
+Cliente, nº ou nome da campanha, OP, PO, pedido de materiais… ⇒ Client, campaign number or name, IO, PO, material request…
+Clientes ⇒ Clients
+Clientes e as suas audiências, regras de naming e de UTM, equipa, listas de referência, abreviaturas e benchmarks. ⇒ Clients and their audiences, naming and UTM rules, team, reference lists, abbreviations and benchmarks.
+Cliques ⇒ Clicks
+Cliques · CTR ⇒ Clicks · CTR
+Cliques: sem dados suficientes ⇒ Clicks: not enough data
+Cob. acumulada ⇒ Cumulative reach
+Cobertura ⇒ Reach
+Colunas ⇒ Columns
+Com alerta ⇒ With alerts
+Comentar ⇒ Comment
+Comentários ⇒ Comments
+Comissão sobre media ⇒ Media commission
+Como agrupar ⇒ How to group
+Compacto ⇒ Compact
+Compra ⇒ Buy
+Compromisso ⇒ Commitment
+Compromissos ⇒ Commitments
+Compromissos com canais e estações ⇒ Commitments with channels and stations
+Concluídas ⇒ Done
+Concluído ⇒ Done
+Concorrência ⇒ Competitors
+Concurso (access) ⇒ Game show (access)
+Condições ⇒ Terms
+Configuração completa. Siga para o ranking para escolher os breaks. ⇒ Setup complete. Go to the ranking to choose the breaks.
+Confirmada ⇒ Confirmed
+Confirme os valores com as plataformas (spend, ad serving) antes de a equipa de Finance faturar. ⇒ Confirm the amounts with the platforms (spend, ad serving) before the Finance team invoices.
+Consumo ⇒ Consumption
+Contacto da agência ⇒ Agency contact
+Contacto do cliente ⇒ Client contact
+Contactos ⇒ Contacts
+Contactos do cliente ⇒ Client contacts
+Contexto e desafio de negócio ⇒ Context and business challenge
+Contexto, links, decisões… ⇒ Context, links, decisions…
+Contexto, objetivos, estratégia de meios, papel de cada meio, distribuição do investimento e KPIs a acompanhar. ⇒ Context, objectives, media strategy, role of each medium, investment split and KPIs to track.
+Continuar para o ranking ⇒ Continue to the ranking
+Conversões ⇒ Conversions
+Copiar ⇒ Copy
+Copiar naming ⇒ Copy naming
+Copiar o nome do ad set ⇒ Copy the ad set name
+Copiar tabela de namings (digital e offline) ⇒ Copy namings table (digital and offline)
+Criada por ⇒ Created by
+Criar audiência ⇒ Create audience
+Criar pedido em branco ⇒ Create blank request
+Criatividade ⇒ Creative
+Criatividade / peça ⇒ Creative / piece
+Criatividades × versões ⇒ Creatives × versions
+Cronograma ⇒ Timeline
+Cronograma de tarefas ⇒ Task timeline
+Custos de tecnologia ⇒ Technology costs
+Custos de tecnologia: introduzido ⇒ Technology costs: entered
+Custos e investimento ⇒ Costs and investment
+Custos e métricas ⇒ Costs and metrics
+Custos reais ⇒ Actual costs
+Custos técnicos ⇒ Technical costs
+Custos técnicos e outros ⇒ Technical and other costs
+Custos unitários ⇒ Unit costs
+Células a cinza com ⇒ Grey cells with
+Código ⇒ Code
+Código (ex.: AWR) ⇒ Code (e.g. AWR)
+Código do centro de custo ⇒ Cost centre code
+DSP · formato ⇒ DSP · format
+Dados ⇒ Data
+Dados de faturação ⇒ Billing details
+Dados de faturação, contactos e fees do cliente, e o acompanhamento do planeado, do executado e do faturado. ⇒ The client's billing details, contacts and fees, and the follow-up of planned, delivered and invoiced.
+Dados do protótipo ⇒ Prototype data
+Dados gerais completos ⇒ General details complete
+Dados reais até ⇒ Actuals up to
+Deal pedido ⇒ Deal requested
+Denominação social ⇒ Legal name
+Desc. ⇒ Disc.
+Desc., Inserções, Preço un. ⇒ Disc., Insertions, Unit price
+Desconto ⇒ Discount
+Desconto base ⇒ Base discount
+Desconto efetivo = desconto base + escalão atingido pelo investimento bruto anual. Quota = peso do canal ou estação no investimento líquido do cliente nesse meio. CPP real = investimento líquido ÷ GRP (incluindo bónus). ⇒ Effective discount = base discount + tier reached by the annual gross investment. Share = weight of the channel or station in the client's net investment in that medium. Actual CPP = net investment ÷ GRP (including bonus).
+Desconto extra do próximo escalão e investimento bruto que falta para lá chegar ⇒ Extra discount of the next tier and the gross investment still needed to reach it
+Desconto por daypart: ⇒ Discount by daypart:
+Desconto: introduzido ⇒ Discount: entered
+Descrição ⇒ Description
+Designação ⇒ Name
+Designação (aparece na fatura) ⇒ Name (shown on the invoice)
+Designação do centro de custo ⇒ Cost centre name
+Desligar plano de breaks ⇒ Turn off break plan
+Detalhe de Digital por Plataforma ⇒ Digital detail by platform
+Detalhe por meio ⇒ Detail by medium
+Dias da semana ⇒ Weekdays
+Dias úteis ⇒ Working days
+Dicionário de abreviaturas ⇒ Abbreviation dictionary
+Digital por validar (AdOps) ⇒ Digital to validate (AdOps)
+Dimensão ⇒ Dimension
+Dimensões ⇒ Dimensions
+Direção ⇒ Management
+Disponível ⇒ Available
+Distribui o budget pelos canais e pelos breaks mais eficientes ⇒ Spreads the budget across the most efficient channels and breaks
+Distribuição de frequência ⇒ Frequency distribution
+Documentos do brief ⇒ Brief documents
+Dom ⇒ Sun
+Duplicar ⇒ Duplicate
+Duplicar campanha ⇒ Duplicate campaign
+Duplicar inserção ⇒ Duplicate insertion
+Dur. ⇒ Dur.
+Duração ⇒ Duration
+Duração (s) ⇒ Duration (s)
+Duração do spot (s) ⇒ Spot length (s)
+Editado ⇒ Edited
+Editar ⇒ Edit
+Editar plano de TV ⇒ Edit TV plan
+Editar plano de Rádio ⇒ Edit radio plan
+Editar regras de naming ⇒ Edit naming rules
+Eliminar ⇒ Delete
+Eliminar campanha? ⇒ Delete campaign?
+Eliminar? ⇒ Delete?
+Em aberto ⇒ Open
+Em configuração ⇒ In setup
+Em trafficking ⇒ In trafficking
+Em planeamento ⇒ In planning
+Para trafficar ⇒ To traffic
+Terminada ⇒ Finished
+Em aprovação ⇒ In approval
+Aprovada ⇒ Approved
+Em curso ⇒ Running
+Rascunho ⇒ Draft
+Email de faturação ⇒ Billing email
+Emitida ⇒ Issued
+Entrega do plano * ⇒ Plan due *
+Entregar a ⇒ Deliver to
+Entretenimento prime ⇒ Prime-time entertainment
+Enviada ⇒ Sent
+Enviado a ⇒ Sent on
+Enviado por ⇒ Sent by
+Enviado à agência ⇒ Sent to agency
+Enviar OPs ⇒ Send IOs
+Envie o debrief ao cliente primeiro ⇒ Send the debrief to the client first
+Equipa ⇒ Team
+Equipa de planeamento ⇒ Planning team
+Erros ⇒ Errors
+Escalões: ⇒ Tiers:
+Escolha a ferramenta com que quer trabalhar. ⇒ Choose the tool you want to work with.
+Escolha os breaks na tabela ou no mapa; depois abra o calendário (ou insira já N spots por dia nos dias escolhidos). ⇒ Choose the breaks in the table or on the map; then open the calendar (or insert N spots per day on the chosen days now).
+Escolha quais os valores a introduzir (Manual) e quais calcular (Auto). ⇒ Choose which values to enter (Manual) and which to calculate (Auto).
+Escolher a pasta onde ficam as exportações ⇒ Choose the folder where exports are saved
+Escolher cliente ⇒ Choose client
+Escolher datas… ⇒ Choose dates…
+Escolher ficheiros ⇒ Choose files
+Escolher formato… ⇒ Choose format…
+Escolher pasta ⇒ Choose folder
+Escolher pasta de exportação ⇒ Choose export folder
+Esconder menu ( [ ) ⇒ Hide menu ( [ )
+Esconder menu lateral ⇒ Hide side menu
+Escreva o debrief primeiro ⇒ Write the debrief first
+Escrever e enviar o debrief ⇒ Write and send the debrief
+Escrever um comentário… ⇒ Write a comment…
+Espaços → ⇒ Spaces →
+Especificações ⇒ Specs
+Especificações técnicas ⇒ Technical specs
+Especificações técnicas, peças a produzir, nomes dos ficheiros e prazos, para enviar às agências criativas. ⇒ Technical specs, pieces to produce, file names and deadlines, to send to the creative agencies.
+Esperado à data ⇒ Expected to date
+Estado ⇒ Status
+Estado da PO ⇒ PO status
+Estado da campanha ⇒ Campaign status
+Estado do acordo ⇒ Deal status
+Estado do trafficking digital ⇒ Digital trafficking status
+Estado do trafficking digital (equipa de Programmatic & AdOps) ⇒ Digital trafficking status (Programmatic & AdOps team)
+Estação ⇒ Station
+Estrutura ⇒ Structure
+Estrutura da plataforma ⇒ Platform structure
+Estrutura de fees ⇒ Fee structure
+Ex.: Prime-time, Telejornal ⇒ E.g. prime-time, news
+Ex.: Salas Lisboa e Porto ⇒ E.g. Lisbon and Porto screens
+Ex.: Secção Economia, página ímpar ⇒ E.g. Business section, right-hand page
+Ex.: TV na semana de lançamento; social ⇒ E.g. TV in launch week; social
+Ex.: a campanha está em linha com o planeado; o digital está a gerar leads abaixo do CPL objetivo; recomendamos reforçar a TV na última semana… ⇒ E.g. the campaign is on plan; digital is generating leads below the target CPL; we recommend boosting TV in the last week…
+Ex.: enviar por WeTransfer para trafego@agencia…; materiais aprovados pelo cliente antes do envio aos meios. ⇒ E.g. send via WeTransfer to traffic@agency…; materials approved by the client before sending to the media.
+Ex.: nacional; Lisboa e Porto ⇒ E.g. national; Lisbon and Porto
+Ex.: notoriedade do lançamento; leads para test drive ⇒ E.g. launch awareness; test-drive leads
+Ex.: sem exterior ⇒ E.g. no out-of-home
+Excel do plano ⇒ Plan Excel
+Executado ⇒ Delivered
+Executado (real) ⇒ Delivered (actual)
+Execução ⇒ Delivery
+Expandir ⇒ Expand
+Expandir tudo ⇒ Expand all
+Exportar ⇒ Export
+Exportar Excel ⇒ Export Excel
+Exportar OP (ordem de publicidade) deste formato ⇒ Export the IO (insertion order) of this format
+Exportar PowerPoint ⇒ Export PowerPoint
+Exportar em falta ( ⇒ Export missing (
+Exportar selecionadas ⇒ Export selected
+Exportar todas ⇒ Export all
+Exportações ⇒ Exports
+Faces ⇒ Faces
+Faixa ⇒ Band
+Faixa horária ⇒ Daypart
+Fase do funil ⇒ Funnel stage
+Fases do funil ⇒ Funnel stages
+Fatura · PO ⇒ Invoice · PO
+Faturado ⇒ Invoiced
+Faturas com nota de encomenda (PO) ⇒ Invoices with purchase order (PO)
+Faturação ⇒ Invoicing
+Faturação de todos os clientes, pedidos de compra e centros de custo, e o resumo financeiro por cliente. ⇒ Invoicing for every client, purchase orders and cost centres, and the financial summary per client.

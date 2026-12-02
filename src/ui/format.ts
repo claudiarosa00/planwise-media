@@ -1,3 +1,4 @@
+import { loc, onLang } from '../i18n';
 import type { MetricKey } from '../domain/types';
 
 export type Kind = 'money' | 'money4' | 'int' | 'pct' | 'dec';
@@ -34,8 +35,8 @@ export const METRICS: Record<MetricKey, { label: string; short: string; kind: Ki
 /** Always group thousands (the TS lib still types useGrouping as boolean). */
 export const GROUP = { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions;
 // pt-PT only groups numbers with 5+ digits by default ("3769 €" next to "90 165 €"); always group thousands.
-const nf = (opts: Intl.NumberFormatOptions) => new Intl.NumberFormat('pt-PT', { ...GROUP, ...opts });
-const F = {
+const nf = (opts: Intl.NumberFormatOptions) => new Intl.NumberFormat(loc(), { ...GROUP, ...opts });
+const makeF = () => ({
   money: nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 2, minimumFractionDigits: 2 }),
   money0: nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }),
   money4: nf({ style: 'currency', currency: 'EUR', maximumFractionDigits: 4, minimumFractionDigits: 3 }),
@@ -43,7 +44,10 @@ const F = {
   dec: nf({ maximumFractionDigits: 2, minimumFractionDigits: 1 }),
   pct: nf({ maximumFractionDigits: 2, minimumFractionDigits: 1 }),
   compact: nf({ notation: 'compact', maximumFractionDigits: 1 }),
-};
+});
+// formatters follow the interface language (numbers and dates in pt-PT or en-US)
+let F = makeF();
+onLang(() => { F = makeF(); });
 
 export function fmt(v: number | undefined, kind: Kind): string {
   if (v === undefined || !Number.isFinite(v)) return '—';
@@ -58,9 +62,9 @@ export function fmt(v: number | undefined, kind: Kind): string {
 
 export const eur = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? '—' : F.money0.format(v));
 // pt-PT abbreviates thousands of millions as "mM", which reads badly; use "mil M" instead
-const cmp = (v: number) => (Math.abs(v) >= 1e9 ? `${F.dec.format(v / 1e9)} mil M` : F.compact.format(v));
+const cmp = (v: number) => (Math.abs(v) >= 1e9 && loc() === 'pt-PT' ? `${F.dec.format(v / 1e9)} mil M` : F.compact.format(v));
 export const compact = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? '—' : cmp(v));
-export const compactEur = (v: number) => cmp(v) + ' €';
+export const compactEur = (v: number) => (loc() === 'pt-PT' ? cmp(v) + ' €' : '€' + cmp(v));
 export const int = (v: number | undefined) => fmt(v, 'int');
 
 /** Parse user input in pt-PT or plain format: "1 234,5", "1.234,5", "1234.5", "12%". */
@@ -68,7 +72,8 @@ export function parseNum(s: string): number | undefined {
   const t = s.replace(/[€%\s ]/g, '');
   if (!t) return undefined;
   let n: string;
-  if (t.includes(',')) n = t.replace(/\./g, '').replace(',', '.');
+  if (loc() === 'en-US') n = t.replace(/,/g, '');
+  else if (t.includes(',')) n = t.replace(/\./g, '').replace(',', '.');
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) n = t.replace(/\./g, '');
   else n = t;
   const v = Number(n);
@@ -77,10 +82,10 @@ export function parseNum(s: string): number | undefined {
 
 export const shortDate = (iso: string) => {
   const d = new Date(iso + 'T00:00:00');
-  return d.toLocaleDateString('pt-PT', { day: '2-digit', month: 'short' }).replace('.', '');
+  return d.toLocaleDateString(loc(), { day: '2-digit', month: 'short' }).replace('.', '');
 };
-export const longDate = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
-export const monthLabel = (ym: string) => new Date(ym + '-01T00:00:00').toLocaleDateString('pt-PT', { month: 'short', year: '2-digit' }).replace('.', '');
+export const longDate = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' });
+export const monthLabel = (ym: string) => new Date(ym + '-01T00:00:00').toLocaleDateString(loc(), { month: 'short', year: '2-digit' }).replace('.', '');
 
 /** Decimal with comma and thousands separators, fixed number of decimals. */
 export const decN = (v: number | undefined, d = 1) => (v === undefined || !Number.isFinite(v) ? '—' : nf({ minimumFractionDigits: d, maximumFractionDigits: d }).format(v));

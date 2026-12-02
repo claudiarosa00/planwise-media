@@ -9,9 +9,19 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import './styles.css';
+import { useLang } from './i18n';
+import { installTranslator } from './i18n/dom';
+
+installTranslator();
+
+/** Re-renders the whole app when the language changes, so numbers and dates follow it. */
+function Root() {
+  const lang = useLang();
+  return <App key={lang} />;
+}
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    <Root />
   </React.StrictMode>,
 );

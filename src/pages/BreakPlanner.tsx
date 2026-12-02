@@ -1,3 +1,4 @@
+import { loc } from '../i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { Eraser, Sparkles, X } from 'lucide-react';
 import { useStore } from '../store/store';
@@ -85,7 +86,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
         </div>
         <div className="bp-controls">
           <label className="field"><span>Target</span>
-            <select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>{TARGETS.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.universe.toLocaleString('pt-PT', GROUP)} mil)</option>)}</select>
+            <select className="select" value={target} onChange={(e) => setTarget(e.target.value)}>{TARGETS.map((x) => <option key={x.id} value={x.id}>{x.label} ({x.universe.toLocaleString(loc(), GROUP)} mil)</option>)}</select>
           </label>
           <label className="field"><span>Duração (s)</span><input className="input num" type="number" min={5} max={90} value={duration} onChange={(e) => setDuration(Number(e.target.value) || 30)} style={{ width: 80 }} /></label>
           <label className="field"><span>Desconto %</span><input className="input num" type="number" min={0} max={95} value={discount} onChange={(e) => setDiscount(Number(e.target.value) || 0)} style={{ width: 80 }} /></label>
@@ -114,7 +115,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
         <div><span>GRP (pagos + bónus)</span><b>{fmt(t.grp, 'dec')}</b>{t.bonusGrp > 0 && <em className="bp-sub">{fmt(t.paidGrp, 'dec')} + {fmt(t.bonusGrp, 'dec')}</em>}</div>
         <div><span>Cobertura</span><b>{fmt(t.reach, 'pct')}</b></div>
         <div><span>OTS (freq.)</span><b>{t.frequency ? decN(t.frequency, 2) : '—'}</b></div>
-        <div><span>Contactos</span><b>{Math.round(t.impacts).toLocaleString('pt-PT', GROUP)} mil</b></div>
+        <div><span>Contactos</span><b>{Math.round(t.impacts).toLocaleString(loc(), GROUP)} mil</b></div>
         <div><span>% Prime</span><b>{t.grp ? Math.round((t.primeGrp / t.grp) * 100) : 0}%</b></div>
         <div><span>Bruto tabela</span><b>{eur(t.gross)}</b></div>
         <div><span>Líquido</span><b style={{ color: budget && net > budget * 1.02 ? 'var(--bad)' : 'var(--accent)' }}>{eur(net)}</b></div>
@@ -131,7 +132,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
               <th className="bp-s c1">Hora</th><th className="bp-s c2">Programa / break</th><th className="bp-s c3">Daypart</th>
               <th className="bp-s c4 r">Rat %</th><th className="bp-s c5 r">000</th><th className="bp-s c6 r">Preço {duration}s</th>
               {days.map((d) => { const dt = new Date(d + 'T00:00:00'); const we = dt.getDay() === 0 || dt.getDay() === 6; return (
-                <th key={d} className={'bp-day' + (we ? ' we' : '') + (dt.getDate() === 1 ? ' m1' : '')} title={dt.toLocaleDateString('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' })}>
+                <th key={d} className={'bp-day' + (we ? ' we' : '') + (dt.getDate() === 1 ? ' m1' : '')} title={dt.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' })}>
                   <span>{WD[dt.getDay()]}</span>{dt.getDate()}
                 </th>
               ); })}
@@ -156,7 +157,7 @@ export default function BreakPlanner({ line, onClose }: { line: PlanLine; onClos
                     return (
                       <td key={d} className={'bp-cell' + (n ? ' on' : '') + (dt.getDay() === 0 || dt.getDay() === 6 ? ' we' : '')}
                         onClick={(e) => bump(k, e.altKey ? -1 : 1)} onContextMenu={(e) => { e.preventDefault(); bump(k, -1); }}
-                        title={`${b.time} ${b.programme} · ${dt.toLocaleDateString('pt-PT')} · rat ${decN(ratingOf(b, target, d), 2)}%`}>
+                        title={`${b.time} ${b.programme} · ${dt.toLocaleDateString(loc())} · rat ${decN(ratingOf(b, target, d), 2)}%`}>
                         {n || ''}
                       </td>
                     );

@@ -1,3 +1,4 @@
+import { loc } from '../i18n';
 import { CampaignOrders, OrderBadge, OrderButton } from './Orders';
 import PlanStructure from './PlanStructure';
 import { orderOfLine } from '../domain/orders';
@@ -76,7 +77,7 @@ function columnsFor(media: string, nodesOf: (l: PlanLine) => number): Col[] {
 function Editor({ l, users, me }: { l: PlanLine; users: User[]; me: string }) {
   const u = users.find((x) => x.id === l.updatedBy);
   if (!u) return <span className="muted">—</span>;
-  return <span className={'avatar' + (u.id === me ? ' me' : '')} title={`Última alteração: ${u.name}${l.updatedAt ? ' · ' + new Date(l.updatedAt).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' }) : ''}`}>{u.initials}</span>;
+  return <span className={'avatar' + (u.id === me ? ' me' : '')} title={`Última alteração: ${u.name}${l.updatedAt ? ' · ' + new Date(l.updatedAt).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' }) : ''}`}>{u.initials}</span>;
 }
 
 export default function Insertions({ campaign, lines, tree, selectedId, onSelect, view, setView }: {

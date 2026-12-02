@@ -17,7 +17,7 @@ export default function CSBuilderExternal() {
       <>
       <div className="page-head"><div><h1>{name}</h1></div></div>
       <div className="empty" style={{ paddingTop: 40 }}>
-        <h3>Ainda não está ligado</h3>
+        <h2>Ainda não está ligado</h2>
         <p>Para o abrir aqui dentro, a equipa de IT indica o endereço em Settings › Integrações.</p>
         {admin && <button className="btn primary" onClick={() => go('settings')}><Cog size={14} />Ir para Settings</button>}
       </div>

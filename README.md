@@ -159,11 +159,11 @@ O Planwise é um conjunto de ferramentas no mesmo programa. Ao abrir, aparece o 
 |---|---|
 | **Clientes** | só a informação de cada cliente: visão geral, ficha de cliente (fees, dados de faturação, contactos), faturação e negociações TV & Rádio |
 | **Campanhas** | as campanhas de cada cliente (plano, inserções, namings, resumo e exportações, reporting), as ordens de publicidade e a visão da agência (equipa de Media) |
-| **Workflow** | as tarefas das campanhas de todos os clientes (quadro, lista, cronograma) e o separador Programmatic & AdOps (trafficking e validação do digital) |
+| **Workflow** | Tarefas (quadro, lista, cronograma de todos os clientes), Media (pipeline e carga da equipa), Programmatic (linhas DSP: deals, configuração e ritmo) e AdOps (trafficking e validação do digital) |
 | **Value** | valor gerado, todas as negociações e compromissos com os meios, volume por fornecedor |
 | **Finance** | faturação de todos os clientes, pedidos de compra e centros de custo, resumo por cliente |
 | **Miner** | todos os investimentos da agência numa tabela |
-| **CSBuilder** | pedidos de materiais de todos os clientes e a biblioteca de especificações técnicas |
+| **CSBuilder** | pedidos de materiais de todos os clientes, a biblioteca de especificações técnicas e o CSBuilder da agência ligado (endereço em Settings › Integrações) |
 
 - Cada pessoa vê as ferramentas da sua equipa; as outras aparecem bloqueadas.
 - Qualquer ligação, botão ou resultado da pesquisa abre a página na ferramenta certa (por exemplo, "Tarefas" no cabeçalho de uma campanha abre o Workflow já filtrado nessa campanha).
@@ -173,6 +173,20 @@ O Planwise é um conjunto de ferramentas no mesmo programa. Ao abrir, aparece o 
 ### Quem altera a ficha de cliente
 
 A ficha de cliente (fees, dados de faturação, centros de custo, contactos) só pode ser alterada pelo **account responsável por esse cliente**, por Finance, pela direção e pela equipa de IT. Para todos os outros abre em modo de consulta, sem campos editáveis. A ficha mostra quem fez a última alteração e quando.
+
+### Idioma
+
+A interface existe em **Português (PT)** e **English (US)**. O seletor está no menu inicial e no fundo do menu lateral, e a escolha fica guardada no browser.
+- **O que muda:** textos, dicas, nomes acessíveis, e o formato de números e datas (1 234,5 € / €1,234.5; 01/03 / Mar 01).
+- **O que não muda:** os dados (clientes, campanhas, namings, tarefas escritas pela equipa) ficam como foram escritos. Os documentos exportados (Excel, PowerPoint, PDF) continuam em português.
+- **Como funciona:** o dicionário está em `src/i18n/src/*.txt` (uma linha por texto, `português ⇒ English`, com `{n}` para números). `npm run i18n` gera `src/i18n/en.json`.
+
+### Briefing (fase 1)
+
+- **Documentos:** carregam-se os ficheiros do cliente (PDF, Word, PowerPoint, Excel, imagens; até 25 MB cada), arrastando ou escolhendo. Ficam guardados no browser e podem ser descarregados.
+- **Campos-padrão:** contexto e desafio, objetivos, público-alvo, KPIs, mensagem, mercados, concorrência, período e budget pretendidos, meios obrigatórios e excluídos, obrigatórios e restrições, materiais disponíveis, data de entrega do plano e aprovador do cliente.
+- **Obrigatórios (8):** data de receção, documento ou contexto, objetivos, público-alvo, KPIs, budget, período e data de entrega do plano. A fase Briefing só fica concluída com todos.
+- **Aplicar à campanha:** copia o budget e o período do brief para os dados da campanha.
 
 ### Workflow
 

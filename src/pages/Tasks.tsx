@@ -1,3 +1,4 @@
+import { loc } from '../i18n';
 import { useMemo, useState } from 'react';
 import { CheckSquare, Columns3, GanttChart, List, MessageSquare, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
 import { useStore } from '../store/store';
@@ -303,7 +304,7 @@ function TaskDrawer({ initial, onClose }: { initial: Task; onClose: () => void }
           <section className="fsec sec-cost">
             <div className="section-t">Comentários</div>
             <div className="neg-log">
-              {comments.map((c) => <div key={c.id}><span className="muted small">{new Date(c.at).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })} · {users.find((x) => x.id === c.by)?.name ?? 'Equipa'}</span><div>{c.text}</div></div>)}
+              {comments.map((c) => <div key={c.id}><span className="muted small">{new Date(c.at).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' })} · {users.find((x) => x.id === c.by)?.name ?? 'Equipa'}</span><div>{c.text}</div></div>)}
               {comments.length === 0 && <span className="small muted">Sem comentários.</span>}
             </div>
             <form className="row" style={{ marginTop: 8, flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); if (!comment.trim()) return; if (!exists) save(t); addComment(t.id, comment.trim()); setComment(''); }}>

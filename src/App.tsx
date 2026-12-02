@@ -4,6 +4,7 @@ import { hashToPage, spaceForPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import { FolderControl } from './ui/FolderControl';
 import { UserSwitcher } from './ui/UserSwitcher';
+import { LangSwitch } from './ui/LangSwitch';
 import Home from './pages/Home';
 import { TOOLS, toolOf, type Tool } from './domain/teams';
 import { CommandPalette } from './ui/CommandPalette';
@@ -316,6 +317,7 @@ export default function App() {
           <UserSwitcher />
           <div className="row" style={{ gap: 4, flexWrap: 'nowrap' }}>
             <button className={'nav-item' + (page === 'settings' ? ' active' : '')} style={{ border: 0 }} onClick={() => go('settings')}><Cog size={14} />Settings</button>
+            <LangSwitch compact />
             <button className="icon-foot" onClick={toggleTheme} aria-label="Alternar tema claro/escuro" title="Tema claro/escuro"><Moon size={13} /></button>
           </div>
         </div>
@@ -323,6 +325,7 @@ export default function App() {
       <div className="main">
         <nav className="mobile-nav" aria-label="Navegação">
           <button onClick={() => go('home')}>Menu inicial</button>
+          <LangSwitch compact />
           <select className="mobile-client" aria-label="Utilizador (telemóvel)" value={meUser?.id ?? ''} onChange={(e) => useStore.getState().setCurrentUser(e.target.value)}>{useStore.getState().users.map((u) => <option key={u.id} value={u.id}>{u.initials} · {u.name}</option>)}</select>
           {(tool === 'clients' || tool === 'campaigns') && <>
           <select className="mobile-client" aria-label="Cliente" value={activeClientId} onChange={(e) => setActiveClient(e.target.value)}>

@@ -1,3 +1,4 @@
+import { loc } from '../i18n';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Calculator, Copy, Lock, Trash2, Unlock, X } from 'lucide-react';
 import { useStore } from '../store/store';
@@ -170,7 +171,7 @@ export function InsertionForm({ lineId, showNamings = true }: { lineId: string; 
       <section className="fsec sec-notes">
         <div className="section-t">Observações</div>
         <textarea className="input" rows={3} value={line.notes} onChange={(e) => u({ notes: e.target.value })} placeholder="Notas para a equipa ou para o cliente" />
-        {editor && line.updatedAt && <div className="small muted" style={{ marginTop: 6 }}>Última alteração por {editor.name} · {new Date(line.updatedAt).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}</div>}
+        {editor && line.updatedAt && <div className="small muted" style={{ marginTop: 6 }}>Última alteração por {editor.name} · {new Date(line.updatedAt).toLocaleString(loc(), { dateStyle: 'short', timeStyle: 'short' })}</div>}
       </section>
       {showNamings && (
         <section className="fsec sec-naming">

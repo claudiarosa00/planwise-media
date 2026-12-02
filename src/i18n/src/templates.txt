@@ -1,0 +1,150 @@
+({n} dias) · data de referência ⇒ ({n} days) · reference date
+. Previsão = média do mesmo dia da semana nas {n} semanas. Dados simulados. ⇒ . Forecast = average of the same weekday over the {n} weeks. Simulated data.
+Agrupar por (até {n} níveis, pela ordem escolhida) ⇒ Group by (up to {n} levels, in the chosen order)
+Arrancam em {n} dias ⇒ Starting within {n} days
+Arraste para aqui ou escolha os ficheiros (PDF, Word, PowerPoint, Excel, imagens; até {n} MB cada) ⇒ Drag here or choose the files (PDF, Word, PowerPoint, Excel, images; up to {n} MB each)
+As minhas tarefas ({n}) ⇒ My tasks ({n})
+Audiências das últimas {n} semanas ⇒ Audiences of the last {n} weeks
+Audiências: últimas {n} semanas até ⇒ Audiences: last {n} weeks up to
+Cobertura {n}+ ⇒ Reach {n}+
+Contactados {n}+ ⇒ Reached {n}+
+Contactos ({n}) ⇒ Contacts ({n})
+Desconto: {n} ⇒ Discount: {n}
+Eficiência: GRP por {n} face ao melhor break ({n}) ⇒ Efficiency: GRP per {n} against the best break ({n})
+Em trafficking ({n}) ⇒ In trafficking ({n})
+Para trafficar ({n}) ⇒ To traffic ({n})
+Em planeamento ({n}) ⇒ In planning ({n})
+Live ({n}) ⇒ Live ({n})
+Terminada ({n}) ⇒ Finished ({n})
+A fazer ({n}) ⇒ To do ({n})
+Em curso ({n}) ⇒ In progress ({n})
+Em revisão ({n}) ⇒ In review ({n})
+Concluído ({n}) ⇒ Done ({n})
+Escreva o nº de spots em cada célula para o spot em edição (↑/↓ soma ou tira {n}). ⇒ Type the number of spots in each cell for the spot being edited (↑/↓ adds or removes {n}).
+Exportar CSV ({n}) ⇒ Export CSV ({n})
+Exportar selecionadas ({n}) ⇒ Export selected ({n})
+Exportar em falta ({n}) ⇒ Export missing ({n})
+Faltam {n} de investimento bruto para mais {n} de desconto ⇒ {n} of gross investment still needed for {n} more discount
+GRP {n} / {n} · Inserções / spots {n} / {n} ⇒ GRP {n} / {n} · Insertions / spots {n} / {n}
+Inserções / spots {n} / {n} ⇒ Insertions / spots {n} / {n}
+Inserções / spots {n} / {n} · Impressões {n} / {n} M ⇒ Insertions / spots {n} / {n} · Impressions {n} / {n} M
+Indivíduos {n}+ ⇒ Individuals {n}+
+Ir para inserções ({n}) ⇒ Go to insertions ({n})
+Mostrar mais ({n} itens) ⇒ Show more ({n} items)
+Mostrar mais ({n}) ⇒ Show more ({n})
+O ritmo compara o real com o planeado proporcional aos dias decorridos: abaixo de {n} ou acima de {n} gera alerta. ⇒ Pacing compares actual with planned pro rata to the days elapsed: below {n} or above {n} raises an alert.
+Próximos {n} dias ⇒ Next {n} days
+Próximos {n} meses ⇒ Next {n} months
+Últimos {n} meses ⇒ Last {n} months
+Real {n} do planeado · esperado à data {n} ⇒ Actual {n} of planned · expected to date {n}
+Top {n} por eficiência ⇒ Top {n} by efficiency
+a partir de {n} bruto +{n} ⇒ from {n} gross +{n}
+acordos abaixo de {n} ⇒ deals below {n}
+cobertura {n}+ ⇒ reach {n}+
+começa a {n} ⇒ starts on {n}
+começa daqui a {n} dias ⇒ starts in {n} days
+desc. {n} ⇒ disc. {n}
+desconto médio {n} ⇒ average discount {n}
+por faturar {n} ⇒ to invoice {n}
+ritmo fora de ±{n} ou atraso na configuração ⇒ pacing outside ±{n} or late setup
+{n} M impr. ⇒ {n} M impr.
+{n} M impressões ⇒ {n} M impressions
+{n} mil impr. ⇒ {n}k impr.
+{n} mil € ⇒ {n}k €
+{n} mil / {n} mil ⇒ {n}k / {n}k
+{n} mil cliques · {n} M views ⇒ {n}k clicks · {n} M views
+{n} ad e {n} UTM por tema ⇒ {n} ad and {n} UTM per theme
+{n} ad group por audiência ⇒ {n} ad group per audience
+{n} ad por criatividade × versão × tema ⇒ {n} ad per creative × version × theme
+{n} naming por peça × versão ⇒ {n} naming per piece × version
+{n} campanhas · {n} aprovadas ou em curso ⇒ {n} campaigns · {n} approved or running
+{n} campanha · {n} aprovadas ou em curso ⇒ {n} campaign · {n} approved or running
+{n} clientes ⇒ {n} clients
+{n} cliente ⇒ {n} client
+{n} campanhas ⇒ {n} campaigns
+{n} campanha ⇒ {n} campaign
+{n} de {n} campos obrigatórios ⇒ {n} of {n} required fields
+{n} de {n} formatos com OP enviada ⇒ {n} of {n} formats with an IO sent
+{n} de {n} itens faturados ⇒ {n} of {n} items invoiced
+{n} de {n} inserções com valores reais ⇒ {n} of {n} insertions with actuals
+{n} de {n} fases concluídas ⇒ {n} of {n} stages done
+{n} de {n} · {n} por alocar ⇒ {n} of {n} · {n} unallocated
+{n} do budget de {n} ⇒ {n} of the {n} budget
+{n} do media ⇒ {n} of media
+{n} do media líquido ⇒ {n} of net media
+{n} do negociado ⇒ {n} of negotiated
+{n} do compromisso ⇒ {n} of commitment
+{n} inserção ⇒ {n} insertion
+{n} inserções ⇒ {n} insertions
+{n} inserções · em aprovação ⇒ {n} insertions · in approval
+{n} inserções · aprovada ⇒ {n} insertions · approved
+{n} inserções · em curso ⇒ {n} insertions · running
+{n} inserções · rascunho ⇒ {n} insertions · draft
+{n} inserções · terminada ⇒ {n} insertions · finished
+{n} inserções · {n} campanhas ⇒ {n} insertions · {n} campaigns
+{n} leads · {n} conversões ⇒ {n} leads · {n} conversions
+{n} pedido · {n} em aberto ⇒ {n} request · {n} open
+{n} pedidos · {n} em aberto ⇒ {n} requests · {n} open
+{n} por face ⇒ {n} per face
+{n} por inserção ⇒ {n} per insertion
+{n} por semana ⇒ {n} per week
+{n} semanas ⇒ {n} weeks
+{n} tarefas em aberto atribuídas a si ⇒ {n} open tasks assigned to you
+{n} tarefa em aberto atribuída a si ⇒ {n} open task assigned to you
+{n} tarefas em aberto atribuídas a si · {n} atrasadas ⇒ {n} open tasks assigned to you · {n} overdue
+{n} acordos em {n} · {n} abaixo do compromisso ⇒ {n} deals in {n} · {n} below commitment
+{n} acordo em {n} · {n} abaixo do compromisso ⇒ {n} deal in {n} · {n} below commitment
+{n} pedidos de compra · {n} por receber do cliente ⇒ {n} purchase orders · {n} to receive from the client
+{n} inserções · {n} campanhas ⇒ {n} insertions · {n} campaigns
+{n} · Calendário ⇒ {n} · Calendar
+{n} · Configuração ⇒ {n} · Setup
+{n} · Debrief ⇒ {n} · Debrief
+{n} · Ranking ⇒ {n} · Ranking
+{n} · Sumário ⇒ {n} · Summary
+{n} · Briefing do cliente ⇒ {n} · Client brief
+{n}+ contactos: {n} ⇒ {n}+ contacts: {n}
+· técnicos {n} ⇒ · technical {n}
+· {n} centros de custo ⇒ · {n} cost centres
+ƒ Bruto = Líquido ÷ ({n} − Desconto) ⇒ ƒ Gross = Net ÷ ({n} − Discount)
+ƒ CPM = Investimento ÷ Impressões × {n} ⇒ ƒ CPM = Investment ÷ Impressions × {n}
+ƒ Impressões = Investimento ÷ CPM × {n} ⇒ ƒ Impressions = Investment ÷ CPM × {n}
+ƒ Líquido = Bruto × ({n} − Desconto) ⇒ ƒ Net = Gross × ({n} − Discount)
+Os dados ficam guardados neste browser. Os dados de exemplo usam {n} clientes fictícios. Para mover os dados entre computadores use, numa campanha, Resumo & exportação › Plano completo (JSON). ⇒ Data is stored in this browser. The sample data uses {n} fictitious clients. To move data between computers use, in a campaign, Summary & export › Full plan (JSON).
+{n} formatos · {n} ad sets · {n} anúncios. Os ad sets (segmentações) e os temas editam-se aqui; os nomes vêm das regras de naming. ⇒ {n} formats · {n} ad sets · {n} ads. Ad sets (segments) and themes are edited here; names come from the naming rules.
+{n} formatos com OP emitida ⇒ {n} formats with an issued IO
+{n} anúncios ⇒ {n} ads
+{n} anúncio ⇒ {n} ad
+{n} dias ⇒ {n} days
+em curso · faltam {n} dias ⇒ running · {n} days left
+{n} em aberto · nenhuma atrasada ⇒ {n} open · none overdue
+{n} atrasadas ⇒ {n} overdue
+{n}% do budget ⇒ {n}% of budget
+{n} de {n} ⇒ {n} of {n}
+começa a {n}/{n}/{n} ⇒ starts on {n}/{n}/{n}
+offline: {n}/{n} confirmados ⇒ offline: {n}/{n} confirmed
+Manhã {n} ⇒ Morning {n}
+Tarde {n} ⇒ Afternoon {n}
+Noite {n} ⇒ Night {n}
+Access {n} ⇒ Access {n}
+Prime-time {n} ⇒ Prime-time {n}
+índice {n} ⇒ index {n}
+Ex.: Manhãs {n}h-{n}h, Drive-time ⇒ E.g. mornings {n}am-{n}am, drive time
+Ex.: adultos {n}-{n}, classe ABC{n}, interessados em tecnologia ⇒ E.g. adults {n}-{n}, ABC{n} class, interested in technology
+Ex.: spot {n}" e {n}", key visual, cutdowns {n}" ⇒ E.g. {n}" and {n}" spots, key visual, {n}" cutdowns
+Ex.: cobertura {n}+ {n}; CPL < {n}; {n} leads ⇒ E.g. reach {n}+ {n}; CPL < {n}; {n} leads
+Ex.: prime-time na {n}.ª semana; brand safety ⇒ E.g. prime-time in week {n}; brand safety
+Ex.: Lançamento Vela {n}G+ ⇒ E.g. Vela {n}G+ launch
+Ex.: Hero {n}s ⇒ E.g. Hero {n}s
+Ex.: Circuito Lisboa centro, {n} faces ⇒ E.g. Lisbon centre circuit, {n} faces
+Ficção nacional ({n}.º break) ⇒ Local drama (break {n})
+Em aprovação ({n}) ⇒ In approval ({n})
+Rascunho ({n}) ⇒ Draft ({n})
+Aprovada ({n}) ⇒ Approved ({n})
+{n}–{n} de {n} ⇒ {n}–{n} of {n}
+Estrutura para Digital{n} (JSON) ⇒ Structure for Digital{n} (JSON)
+criadas sempre com a mesma regra: TIPO_FONTE_REGRA_JANELA (ex.: RMK_SITE_VISITANTES_{n}D) ⇒ always created with the same rule: TYPE_SOURCE_RULE_WINDOW (e.g. RMK_SITE_VISITANTES_{n}D)
+Preço {n}" ⇒ Price {n}"
+Cliente {n} ⇒ Client {n}
+Nº {n} ⇒ No. {n}
+{n} · Cliente ⇒ {n} · Client
+Contactos ({n}) ⇒ Contacts ({n})
