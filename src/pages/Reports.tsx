@@ -2,7 +2,7 @@ import { campaignFolder } from '../domain/orders';
 import { CampaignOrders } from './Orders';
 import { FolderControl } from '../ui/FolderControl';
 import { useMemo, useRef, useState } from 'react';
-import { FileJson, FileSpreadsheet, Upload, Loader2, PackageOpen, Presentation } from 'lucide-react';
+import { FileJson, FileSpreadsheet, Upload, Loader2, Presentation } from 'lucide-react';
 import { useActive, useIsAdmin, useStore } from '../store/store';
 import { aggregate, mondayOf } from '../engine/calc';
 import { compact, eur, fmt, int, longDate, shortDate } from '../ui/format';
@@ -165,11 +165,6 @@ export default function Reports() {
                   }} />
                 </div>
                 {importErr && <span className="small" style={{ color: 'var(--bad)' }}>{importErr}</span>}
-              </div>
-              <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
-                <div className="row"><PackageOpen size={18} color="var(--s3)" /><b>Pedido de materiais</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>
-                <span className="small muted">Para as agências criativas: formatos do plano com as especificações técnicas, peças a produzir com os nomes dos ficheiros, URLs com UTMs e prazos de entrega.</span>
-                <button className="btn sm" style={{ justifySelf: 'start' }} disabled={!lines.length} onClick={() => useStore.getState().createPMFromPlan(campaign.id)}><PackageOpen size={13} />Criar pedido do plano</button>
               </div>
               <div className="span-4 stack" style={{ gap: 8, padding: 14, border: '1px solid var(--line)', borderRadius: 8 }}>
                 <div className="row"><Presentation size={18} color="var(--s2)" /><b>Apresentação (PowerPoint)</b><span className="pill good" style={{ marginLeft: 'auto' }}>Disponível</span></div>

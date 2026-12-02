@@ -46,7 +46,7 @@ export default function Settings() {
   const [newVal, setNewVal] = useState('');
   const [abbrQ, setAbbrQ] = useState('');
 
-  const tabs: [Tab, string][] = [['clients', 'Clientes'], ['audiences', 'Audiências do cliente'], ['utm', 'Regras de UTM'], ['team', 'Equipa'], ['taxonomy', 'Meios, canais e formatos'], ['abbr', 'Abreviaturas'], ['templates', 'Regras de naming'], ['metrics', 'Métricas e fórmulas'], ['benchmarks', 'Benchmarks'], ['specs', 'Especificações técnicas'], ['data', 'Dados']];
+  const tabs: [Tab, string][] = [['clients', 'Clientes'], ['audiences', 'Audiências do cliente'], ['utm', 'Regras de UTM'], ['team', 'Equipa'], ['taxonomy', 'Meios, canais e formatos'], ['abbr', 'Abreviaturas'], ['templates', 'Regras de naming'], ['metrics', 'Métricas e fórmulas'], ['benchmarks', 'Benchmarks'], ['data', 'Dados']];
   const setBm = (i: number, p: Partial<Benchmark>) => setSettings({ ...settings, benchmarks: settings.benchmarks.map((b, j) => (j === i ? { ...b, ...p } : b)) });
 
   return (
@@ -295,7 +295,6 @@ export default function Settings() {
         </div>
       )}
 
-      {tab === 'specs' && <SpecsLibrary />}
 
       {tab === 'data' && (
         <div className="card" style={{ maxWidth: 640 }}>
@@ -311,8 +310,20 @@ export default function Settings() {
   );
 }
 
+/** CSBuilder › Especificações técnicas: everyone consults the library, IT edits it. */
+export function SpecsPage() {
+  const admin = useIsAdmin();
+  return (
+    <>
+      <div className="page-head"><div><h1>Especificações técnicas</h1><p>Biblioteca de formatos usada nos pedidos de materiais</p></div></div>
+      {!admin && <div className="lock-note" role="note"><Lock size={14} />Só leitura. A biblioteca de especificações é mantida pela equipa de IT.</div>}
+      <SpecsLibrary readOnly={!admin} />
+    </>
+  );
+}
+
 /** Library of technical specs per format, used by the material requests (edited by IT). */
-function SpecsLibrary() {
+function SpecsLibrary({ readOnly = false }: { readOnly?: boolean }) {
   const specs = useStore((s) => s.specs);
   const setSpecs = useStore((s) => s.setSpecs);
   const [media, setMedia] = useState('Digital');
@@ -329,14 +340,16 @@ function SpecsLibrary() {
             <thead><tr>{cols.map(([, l]) => <th key={l}>{l}</th>)}<th className="r">Dias úteis</th><th><span className="sr-only">Ações</span></th></tr></thead>
             <tbody>{list.map((s) => (
               <tr key={s.id}>
+                {readOnly ? <>{cols.map(([k, , w]) => <td key={k} className="small" style={{ minWidth: Math.min(w, 180) }}>{(s[k] as string | undefined) || '—'}</td>)}<td className="r">{s.leadDays}</td><td /></> : <>
                 {cols.map(([k, l, w]) => <td key={k}><input className="input" style={{ height: 28, minWidth: w }} aria-label={`${l} de ${s.format}`} value={(s[k] as string | undefined) ?? ''} onChange={(e) => set(s.id, { [k]: e.target.value || undefined })} /></td>)}
                 <td className="r"><input className="input num" type="number" min={0} style={{ height: 28, width: 70 }} aria-label={`Antecedência de ${s.format}`} value={s.leadDays} onChange={(e) => set(s.id, { leadDays: Number(e.target.value) || 0 })} /></td>
                 <td><button className="btn icon ghost" aria-label={`Remover ${s.format}`} onClick={() => setSpecs(specs.filter((x) => x.id !== s.id))}><Trash2 size={13} /></button></td>
+                </>}
               </tr>
             ))}</tbody>
           </table>
         </div>
-        <button className="btn sm" style={{ justifySelf: 'start' }} onClick={() => setSpecs([...specs, { id: uid('spec'), media, format: 'Novo formato', dimensions: '', fileType: '', leadDays: 5 }])}><Plus size={13} />Adicionar especificação</button>
+        {!readOnly && <button className="btn sm" style={{ justifySelf: 'start' }} onClick={() => setSpecs([...specs, { id: uid('spec'), media, format: 'Novo formato', dimensions: '', fileType: '', leadDays: 5 }])}><Plus size={13} />Adicionar especificação</button>}
       </div>
     </div>
   );

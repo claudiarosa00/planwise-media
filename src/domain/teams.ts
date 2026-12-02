@@ -2,7 +2,7 @@ import type { Campaign, Client, PlanLine, POStatus, PurchaseOrder, Team, Traffic
 
 /** Teams, spaces and what each team can do. */
 
-export type Space = 'clients' | 'media' | 'adops' | 'value' | 'finance' | 'miner' | 'it';
+export type Space = 'clients' | 'media' | 'adops' | 'value' | 'finance' | 'miner' | 'it' | 'csbuilder';
 
 export const SPACES: { id: Space; label: string; teams: Team[] }[] = [
   { id: 'clients', label: 'Clientes', teams: ['Media', 'AdOps', 'Value', 'Finance', 'IT', 'Direção'] },
@@ -12,6 +12,7 @@ export const SPACES: { id: Space; label: string; teams: Team[] }[] = [
   { id: 'finance', label: 'Finance', teams: ['Finance', 'Direção', 'IT'] },
   { id: 'miner', label: 'Miner', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
   { id: 'it', label: 'IT', teams: ['IT', 'Direção'] },
+  { id: 'csbuilder', label: 'CSBuilder', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
 ];
 
 export function teamOf(u?: User): Team {
@@ -27,6 +28,23 @@ export function teamOf(u?: User): Team {
 }
 
 export const spacesFor = (u?: User) => SPACES.filter((s) => s.teams.includes(teamOf(u)));
+
+// ---------- tools ----------
+
+/**
+ * Planwise is a set of tools in one program. The home menu opens each tool; the Clientes tool
+ * holds the client view and the team spaces (Media, Programmatic & AdOps, Finance, IT).
+ */
+export type Tool = 'clients' | 'value' | 'miner' | 'csbuilder';
+export const TOOLS: { id: Tool; label: string; space: Space; desc: string }[] = [
+  { id: 'clients', label: 'Clientes', space: 'clients', desc: 'Planeamento de campanhas, inserções e namings, OPs, reporting, faturação e os espaços das equipas.' },
+  { id: 'value', label: 'Value', space: 'value', desc: 'Valor gerado pela negociação, todas as negociações e compromissos com os meios e volume por fornecedor.' },
+  { id: 'miner', label: 'Miner', space: 'miner', desc: 'Todos os investimentos da agência numa tabela: agrupar, filtrar e exportar.' },
+  { id: 'csbuilder', label: 'CSBuilder', space: 'csbuilder', desc: 'Pedidos de materiais para as agências criativas, com ou sem plano, e a biblioteca de especificações técnicas.' },
+];
+export const CLIENT_SPACES: Space[] = ['clients', 'media', 'adops', 'finance', 'it'];
+export const toolOf = (s: Space): Tool => (s === 'value' ? 'value' : s === 'miner' ? 'miner' : s === 'csbuilder' ? 'csbuilder' : 'clients');
+export const toolsFor = (u?: User) => TOOLS.filter((t) => spacesFor(u).some((s) => s.id === t.space));
 export const canSeeBilling = (u?: User) => ['Finance', 'Direção', 'IT'].includes(teamOf(u));
 /** Media teams create purchase orders for their clients; finance and management too. */
 export const canCreatePO = (u?: User) => ['Media', 'Finance', 'Direção', 'IT'].includes(teamOf(u));

@@ -889,3 +889,41 @@ tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 /* "Mais" group of the client menu */
 .nav-item.nav-more { color: var(--side-ink-2); }
 .nav-item.nav-sub { padding-left: 22px; }
+
+/* ---------- home menu: the tools of Planwise ---------- */
+.home { min-height: 100vh; background: var(--bg); color: var(--ink); display: grid; grid-template-rows: auto 1fr; }
+.home-top { display: flex; align-items: center; gap: 16px; padding: 14px 28px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.home-brand { font-size: 17px; letter-spacing: -.01em; }
+.home-find { flex: 1; max-width: 460px; margin: 0 auto; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-3); cursor: pointer; font-size: 13px; text-align: left; }
+.home-find span { flex: 1; }
+.home-find kbd { font-size: 10.5px; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink-3); }
+.home-user .user-switch { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); }
+.home-user .user-switch select { color: var(--ink); }
+.home-user .user-switch select option { color: #121821; }
+.home-main { width: min(1080px, 100%); margin: 0 auto; padding: 48px 28px 40px; }
+.home-main h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -.02em; }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+.tool-tile { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'ico name' 'ico desc' 'ico stat'; column-gap: 16px; row-gap: 6px; align-items: start; text-align: left; padding: 24px 56px 22px 22px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: var(--shadow); transition: transform .12s, box-shadow .12s, border-color .12s; min-height: 150px; }
+.tool-tile:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: var(--tone); }
+.tool-tile:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.tool-tile .tool-ico { grid-area: ico; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; color: #fff; background: var(--tone); }
+.tool-tile .tool-name { grid-area: name; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.tool-tile .tool-desc { grid-area: desc; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.tool-tile .tool-stat { grid-area: stat; font-size: 12px; color: var(--ink-3); margin-top: 6px; display: flex; align-items: center; gap: 5px; }
+.tool-tile .tool-go { position: absolute; right: 20px; top: 24px; color: var(--ink-3); transition: color .12s, transform .12s; }
+.tool-tile:hover .tool-go { color: var(--tone); transform: translateX(2px); }
+.tool-tile.locked { cursor: not-allowed; opacity: .6; box-shadow: none; }
+.tool-tile.locked .tool-ico { background: var(--ink-3); }
+@media (max-width: 760px) {
+  .home-top { flex-wrap: wrap; padding: 12px 16px; }
+  .home-find { order: 3; max-width: none; flex-basis: 100%; }
+  .home-user { margin-left: auto; }
+  .home-main { padding: 28px 16px; }
+  .home-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* sidebar: logo goes back to the home menu */
+.brand-home { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; background: none; border: 0; padding: 2px; margin: -2px; border-radius: 8px; color: inherit; cursor: pointer; text-align: left; }
+.brand-home:hover { background: var(--side-hover); }
+.brand-home .brand-name { display: grid; line-height: 1.15; min-width: 0; }
+.brand-tool { font-size: 11.5px; font-weight: 500; color: var(--side-ink-2); }

@@ -1,3 +1,4 @@
+import { CLIENT_SPACES } from '../domain/teams';
 import { lineStamp, nextOrderRef, orderGroups, poFor, sameOrder, type InsertionOrder, type OrderGrouping, type OrderStatus } from '../domain/orders';
 import { useMemo } from 'react';
 import { create } from 'zustand';
@@ -18,11 +19,23 @@ import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'team-media' | 'team-adops' | 'team-value' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'home' | 'specs' | 'team-media' | 'team-adops' | 'team-value' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-value': 'value', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { home: 'inicio', specs: 'especificacoes', 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-value': 'value', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+/** The space (and so the tool) a page belongs to; client pages keep the current team space. */
+export function spaceForPage(page: Page, current: Space): Space {
+  if (page === 'materials' || page === 'specs') return 'csbuilder';
+  if (page === 'team-value') return 'value';
+  if (page === 'miner') return 'miner';
+  if (page === 'team-media') return 'media';
+  if (page === 'team-adops') return 'adops';
+  if (page === 'team-finance') return 'finance';
+  if (page === 'team-it') return 'it';
+  if (page === 'home' || page === 'settings') return current;
+  return CLIENT_SPACES.includes(current) ? current : 'clients';
+}
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
 interface State {
@@ -230,7 +243,7 @@ export const useStore = create<State>()(
     (set, get) => ({
       ...initialData(),
       filters: emptyFilters,
-      page: 'campaign',
+      page: 'home',
       campaignTab: 'insertions',
 
       upsertNegotiation: (n, logText) => set((s) => {
@@ -252,7 +265,7 @@ export const useStore = create<State>()(
         return ok ? { currentUserId } : { currentUserId, space: 'clients', page: 'client-dashboard' };
       }),
       upsertUser: (u) => { if (denied(get())) return; set((s) => ({ users: s.users.some((x) => x.id === u.id) ? s.users.map((x) => (x.id === u.id ? u : x)) : [...s.users, u] })); },
-      go: (page) => { set({ page }); setHash(page); },
+      go: (page) => { set((s) => ({ page, space: spaceForPage(page, s.space) })); setHash(page); },
       setActiveClient: (activeClientId) => { set({ activeClientId, activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters }); setHash('client-dashboard'); },
       openCampaign: (id, tab) => {
         const c = get().campaigns.find((x) => x.id === id);
@@ -305,7 +318,7 @@ export const useStore = create<State>()(
         return created.length;
       },
       setSpace: (space) => {
-        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'value' ? 'team-value' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'it' ? 'team-it' : 'client-dashboard';
+        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'value' ? 'team-value' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'csbuilder' ? 'materials' : space === 'it' ? 'team-it' : 'client-dashboard';
         set({ space, page }); setHash(page);
       },
       upsertPM: (pm) => set((s) => ({ pms: s.pms.some((x) => x.id === pm.id) ? s.pms.map((x) => (x.id === pm.id ? pm : x)) : [...s.pms, pm] })),
@@ -316,11 +329,11 @@ export const useStore = create<State>()(
         const client = s.clients.find((x) => x.id === c?.clientId);
         if (!c || !client) return '';
         const pm = pmFromPlan(client, c, s.lines, s.settings, s.specs, s.pms, s.currentUserId, media);
-        set({ pms: [...s.pms, pm], pmOpen: pm.id, page: 'materials', space: 'clients', activeClientId: client.id });
+        set({ pms: [...s.pms, pm], pmOpen: pm.id, page: 'materials', space: 'csbuilder' });
         setHash('materials');
         return pm.id;
       },
-      openPM: (id) => { set({ pmOpen: id, page: 'materials' }); setHash('materials'); },
+      openPM: (id) => { set({ pmOpen: id, page: 'materials', space: 'csbuilder' }); setHash('materials'); },
       setSpecs: (specs) => { if (denied(get())) return; set({ specs }); },
       upsertPO: (po) => set((s) => ({ pos: s.pos.some((x) => x.id === po.id) ? s.pos.map((x) => (x.id === po.id ? po : x)) : [...s.pos, po] })),
       deletePO: (id) => set((s) => ({ pos: s.pos.filter((x) => x.id !== id) })),

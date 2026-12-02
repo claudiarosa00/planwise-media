@@ -1,7 +1,7 @@
 import { campaignFolder } from '../domain/orders';
 import { useState } from 'react';
-import { ArrowLeft, ChevronDown, FileSpreadsheet, Loader2, Plus, Trash2 } from 'lucide-react';
-import { useClient, useStore } from '../store/store';
+import { ArrowLeft, ChevronDown, FileSpreadsheet, Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import { useStore } from '../store/store';
 import { findSpec, nextPmRef, PM_STATUSES, specOf, workingDaysBefore, type MaterialRequest, type PMItem, type PMStatus } from '../domain/specs';
 import { ALL_MEDIA, mediaColor } from '../domain/media';
 import { uid } from '../domain/sampleData';
@@ -12,61 +12,84 @@ import { ConfirmButton, Field, rowKeys } from '../ui/common';
 const STATUS_CLS: Record<PMStatus, string> = { Rascunho: '', 'Enviado à agência': 'warn', 'Materiais recebidos': 'good', Fechado: '' };
 const piecesOf = (pm: MaterialRequest) => pm.items.reduce((a, i) => a + Math.max(1, i.pieces.length), 0);
 
-/** Pedidos de materiais (CSBuilder): requests for creative agencies with the technical specs of every format. */
+/** CSBuilder: material requests for creative agencies, for every client, with or without a plan. */
 export default function Materials() {
-  const { client, campaigns } = useClient();
   const pms = useStore((s) => s.pms);
   const openId = useStore((s) => s.pmOpen);
   const open = pms.find((p) => p.id === openId);
-  if (!client) return null;
   if (open) return <Editor key={open.id} pm={open} />;
-  return <List clientId={client.id} campaigns={campaigns} pms={pms.filter((p) => p.clientId === client.id)} />;
+  return <List />;
 }
 
-function List({ clientId, campaigns, pms }: { clientId: string; campaigns: { id: string; number: number; name: string; start: string }[]; pms: MaterialRequest[] }) {
+function List() {
   const all = useStore((s) => s.pms);
   const clients = useStore((s) => s.clients);
+  const campaignsAll = useStore((s) => s.campaigns);
   const lines = useStore((s) => s.lines);
   const me = useStore((s) => s.currentUserId);
+  const activeClientId = useStore((s) => s.activeClientId);
   const upsert = useStore((s) => s.upsertPM);
   const openPM = useStore((s) => s.openPM);
   const fromPlan = useStore((s) => s.createPMFromPlan);
-  const client = clients.find((c) => c.id === clientId)!;
-  const [campaignId, setCampaignId] = useState(campaigns[0]?.id ?? '');
+  const sortedClients = [...clients].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  // list filters
+  const [fClient, setFClient] = useState('');
+  const [fStatus, setFStatus] = useState('');
+  const [q, setQ] = useState('');
+  // new request
+  const [newOpen, setNewOpen] = useState(false);
+  const [clientId, setClientId] = useState(activeClientId || clients[0]?.id || '');
+  const campaigns = campaignsAll.filter((c) => c.clientId === clientId).sort((a, b) => b.start.localeCompare(a.start));
+  const [campaignId, setCampaignId] = useState('');
+  const cid = campaigns.some((c) => c.id === campaignId) ? campaignId : '';
   const [media, setMedia] = useState<string[]>([]);
-  const planMedia = ALL_MEDIA.filter((m) => lines.some((l) => l.campaignId === campaignId && l.media === m));
-  const blank = () => {
-    const pm: MaterialRequest = { id: uid('pm'), ref: nextPmRef(client, all, new Date().getFullYear()), clientId, title: 'Novo pedido de materiais', status: 'Rascunho', items: [], createdBy: me, createdAt: new Date().toISOString() };
+  const planMedia = ALL_MEDIA.filter((m) => lines.some((l) => l.campaignId === cid && l.media === m));
+  const client = clients.find((c) => c.id === clientId);
+  const create = () => {
+    if (!client) return;
+    if (cid) { fromPlan(cid, media); return; }
+    const pm: MaterialRequest = { id: uid('pm'), ref: nextPmRef(client, all, new Date().getFullYear()), clientId: client.id, title: 'Novo pedido de materiais', status: 'Rascunho', items: [], createdBy: me, createdAt: new Date().toISOString() };
     upsert(pm); openPM(pm.id);
   };
+  const pms = all.filter((p) => (!fClient || p.clientId === fClient) && (!fStatus || p.status === fStatus)
+    && (!q || `${p.ref} ${p.title} ${p.agency ?? ''} ${clients.find((c) => c.id === p.clientId)?.name ?? ''}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <>
       <div className="page-head">
-        <div><h1>Pedidos de materiais · {client.number} {client.name}</h1><p>Especificações técnicas dos formatos, peças a produzir, nomes dos ficheiros e prazos, para enviar às agências criativas.</p></div>
-        <div className="actions"><button className="btn" onClick={blank}><Plus size={14} />Novo pedido sem plano</button></div>
+        <div><h1>Pedidos de materiais</h1><p>Especificações técnicas, peças a produzir, nomes dos ficheiros e prazos, para enviar às agências criativas.</p></div>
+        <div className="actions"><button className="btn primary" onClick={() => setNewOpen(!newOpen)} aria-expanded={newOpen}><Plus size={14} />Novo pedido</button></div>
       </div>
-      <div className="card" style={{ marginBottom: 14 }}>
-        <div className="card-h"><h2>Criar a partir de um plano</h2><span className="sub">uma linha por suporte e formato, com as peças do naming, URLs com UTMs e prazos pela data de início</span></div>
-        <div className="card-b row">
-          <select className="select" style={{ width: 'auto', maxWidth: 320 }} aria-label="Campanha" value={campaignId} onChange={(e) => { setCampaignId(e.target.value); setMedia([]); }}>
-            {campaigns.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
-          </select>
-          <div className="seg" role="group" aria-label="Meios a incluir">
-            <button className={!media.length ? 'on' : ''} onClick={() => setMedia([])}>Todos os meios</button>
-            {planMedia.map((m) => <button key={m} aria-pressed={media.includes(m)} className={media.includes(m) ? 'on' : ''} onClick={() => setMedia((x) => (x.includes(m) ? x.filter((y) => y !== m) : [...x, m]))}><i className="dot" style={{ background: mediaColor(m), marginRight: 4 }} />{m}</button>)}
+      {newOpen && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <div className="card-h"><h2>Novo pedido</h2><span className="sub">a partir do plano de uma campanha (formatos, peças do naming, URLs com UTMs e prazos) ou em branco</span></div>
+          <div className="card-b row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
+            <Field label="Cliente"><select className="select" value={clientId} onChange={(e) => { setClientId(e.target.value); setCampaignId(''); setMedia([]); }}>{sortedClients.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}</select></Field>
+            <Field label="Campanha"><select className="select" style={{ maxWidth: 320 }} value={cid} onChange={(e) => { setCampaignId(e.target.value); setMedia([]); }}><option value="">Sem plano (pedido em branco)</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}</select></Field>
+            {cid && planMedia.length > 0 && (
+              <div className="seg" role="group" aria-label="Meios a incluir">
+                <button className={!media.length ? 'on' : ''} onClick={() => setMedia([])}>Todos os meios</button>
+                {planMedia.map((m) => <button key={m} aria-pressed={media.includes(m)} className={media.includes(m) ? 'on' : ''} onClick={() => setMedia((x) => (x.includes(m) ? x.filter((y) => y !== m) : [...x, m]))}><i className="dot" style={{ background: mediaColor(m), marginRight: 4 }} />{m}</button>)}
+              </div>
+            )}
+            <button className="btn primary" disabled={!client} onClick={create}><Plus size={14} />{cid ? 'Gerar pedido do plano' : 'Criar pedido em branco'}</button>
           </div>
-          <button className="btn primary" disabled={!campaignId} onClick={() => fromPlan(campaignId, media)}><Plus size={14} />Gerar pedido do plano</button>
         </div>
+      )}
+      <div className="row" style={{ gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+        <div style={{ position: 'relative', flex: '1 1 220px', maxWidth: 320 }}><Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: 'var(--ink-3)' }} /><input className="input" style={{ paddingLeft: 30 }} placeholder="Referência, título, agência…" aria-label="Procurar pedidos" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+        <select className="select" style={{ width: 'auto' }} aria-label="Filtrar por cliente" value={fClient} onChange={(e) => setFClient(e.target.value)}><option value="">Todos os clientes</option>{sortedClients.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}</select>
+        <select className="select" style={{ width: 'auto' }} aria-label="Filtrar por estado" value={fStatus} onChange={(e) => setFStatus(e.target.value)}><option value="">Todos os estados</option>{PM_STATUSES.map((x) => <option key={x}>{x}</option>)}</select>
       </div>
       <div className="tbl-wrap" tabIndex={0} role="region" aria-label="Pedidos de materiais">
         <table className="tbl">
-          <thead><tr><th>Referência</th><th>Título</th><th>Campanha</th><th>Agência criativa</th><th className="r">Formatos</th><th className="r">Peças</th><th>Prazo</th><th>Estado</th></tr></thead>
+          <thead><tr><th>Referência</th><th>Título</th><th>Cliente</th><th>Campanha</th><th>Agência criativa</th><th className="r">Formatos</th><th className="r">Peças</th><th>Prazo</th><th>Estado</th></tr></thead>
           <tbody>
-            {[...pms].sort((a, b) => b.ref.localeCompare(a.ref)).map((p) => (
+            {[...pms].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.ref.localeCompare(a.ref)).map((p) => (
               <tr key={p.id} className="clickable" onClick={() => openPM(p.id)} {...rowKeys(() => openPM(p.id))}>
                 <td className="mono small"><b>{p.ref}</b></td>
                 <td><b style={{ fontWeight: 600 }}>{p.title}</b></td>
-                <td className="small">{campaigns.find((c) => c.id === p.campaignId)?.name ?? <span className="muted">Sem plano</span>}</td>
+                <td className="small">{clients.find((c) => c.id === p.clientId)?.name ?? '—'}</td>
+                <td className="small">{campaignsAll.find((c) => c.id === p.campaignId)?.name ?? <span className="muted">Sem plano</span>}</td>
                 <td className="small">{p.agency ?? '—'}</td>
                 <td className="r">{p.items.length}</td>
                 <td className="r">{piecesOf(p)}</td>
@@ -74,7 +97,7 @@ function List({ clientId, campaigns, pms }: { clientId: string; campaigns: { id:
                 <td><span className={'pill ' + STATUS_CLS[p.status]}>{p.status}</span></td>
               </tr>
             ))}
-            {pms.length === 0 && <tr><td colSpan={8}><div className="empty"><h3>Sem pedidos de materiais</h3>Gere um pedido a partir do plano de uma campanha ou crie um sem plano.</div></td></tr>}
+            {pms.length === 0 && <tr><td colSpan={9}><div className="empty"><h3>Sem pedidos de materiais</h3>{all.length ? 'Nenhum pedido para estes filtros.' : 'Crie o primeiro em "Novo pedido": a partir do plano de uma campanha ou em branco.'}</div></td></tr>}
           </tbody>
         </table>
       </div>
@@ -126,7 +149,7 @@ function Editor({ pm: initial }: { pm: MaterialRequest }) {
         <div>
           <button className="link small" onClick={back}><ArrowLeft size={12} style={{ verticalAlign: -1 }} /> Pedidos de materiais</button>
           <h1><span className="mono" style={{ fontSize: 15, color: 'var(--ink-3)' }}>{pm.ref}</span> {pm.title}</h1>
-          <p>{campaign ? `Campanha ${campaign.number} · ${campaign.name} (${shortDate(campaign.start)} – ${shortDate(campaign.end)})` : 'Pedido sem plano'} · {pm.items.length} formatos · {piecesOf(pm)} peças</p>
+          <p>{client.number} · {client.name} · {campaign ? `Campanha ${campaign.number} · ${campaign.name} (${shortDate(campaign.start)} – ${shortDate(campaign.end)})` : 'Pedido sem plano'} · {pm.items.length} formatos · {piecesOf(pm)} peças</p>
         </div>
         <div className="actions">
           <ConfirmButton className="btn danger" label="Eliminar pedido?" onConfirm={() => { del(pm.id); }}><Trash2 size={14} />Eliminar</ConfirmButton>

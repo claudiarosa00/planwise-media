@@ -151,9 +151,22 @@ O menu lateral tem "Gestão de campanhas", ao estilo Jira / ClickUp / Asana.
 - **Fluxo-tipo:** "Gerar fluxo-tipo" cria as tarefas habituais de uma campanha (briefing, plano, aprovação, reservas por meio, criatividades, implementação digital, arranque, otimização, reportings e faturação), com prazos relativos às datas da campanha e responsáveis atribuídos pela função de cada pessoa.
 - **Na campanha:** o cabeçalho de cada campanha tem o botão "Tarefas", que abre as tarefas dessa campanha.
 
-## Espaços por equipa
+## Ferramentas e menu inicial
 
-O menu lateral começa com um seletor de espaço. Cada pessoa vê os espaços da sua equipa (definida pela função em Settings › Equipa):
+O Planwise é um conjunto de ferramentas no mesmo programa. Ao abrir, aparece o **menu inicial** com quatro ferramentas; cada uma tem o seu próprio menu lateral, e o logótipo no topo do menu volta ao menu inicial.
+
+| Ferramenta | O que tem |
+|---|---|
+| **Clientes** | planeamento de campanhas, inserções, namings, OPs, reporting, faturação e os espaços das equipas (Media, Programmatic & AdOps, Finance, IT) |
+| **Value** | valor gerado, todas as negociações e compromissos com os meios, volume por fornecedor |
+| **Miner** | todos os investimentos da agência numa tabela |
+| **CSBuilder** | pedidos de materiais de todos os clientes e a biblioteca de especificações técnicas |
+
+Cada pessoa vê as ferramentas da sua equipa; as outras aparecem bloqueadas. A pesquisa global (Ctrl+K) funciona em qualquer ferramenta e no menu inicial.
+
+## Espaços por equipa (ferramenta Clientes)
+
+O menu lateral da ferramenta Clientes começa com um seletor de espaço. Cada pessoa vê os espaços da sua equipa (definida pela função em Settings › Equipa):
 
 | Espaço | Para quem | O que tem |
 |---|---|---|
@@ -238,8 +251,10 @@ As apresentações em PowerPoint já começam com capa. O JSON e os CSV são fic
 
 ## Pedidos de materiais (PM)
 
-Funciona como um CSBuilder dentro da plataforma: os pedidos de materiais reúnem, para as agências criativas, as especificações técnicas dos formatos propostos.
-- **A partir do plano:** no Resumo & exportação da campanha ou em "Pedidos de materiais", com todos os meios ou só os escolhidos.
+É a ferramenta **CSBuilder**, fora das campanhas: os pedidos de materiais reúnem, para as agências criativas, as especificações técnicas dos formatos propostos.
+- **Lista:** os pedidos de todos os clientes, com filtros por cliente e estado e pesquisa.
+- **Novo pedido:** escolhe-se o cliente e, opcionalmente, uma campanha.
+- **A partir do plano:** com uma campanha escolhida, com todos os meios ou só os escolhidos.
   - É criado um formato por suporte × formato, com as peças a produzir. Os nomes dos ficheiros seguem as regras de naming (ads no digital, peças/spots no offline).
   - Cada peça digital leva o URL de destino com UTMs.
   - O prazo de cada formato é a data de início menos a antecedência da especificação, em dias úteis.
@@ -251,7 +266,7 @@ Funciona como um CSBuilder dentro da plataforma: os pedidos de materiais reúnem
   - **TV e Cinema:** duração, vídeo, ficheiro e áudio.
   - **Rádio:** duração, ficheiro e áudio.
   - **Imprensa e Exterior:** dimensões, ficheiro, peso e duração (DOOH).
-- **Biblioteca de especificações:** em Settings › Especificações técnicas (equipa de IT). Os valores são de referência e devem ser confirmados com as fichas de cada fornecedor.
+- **Biblioteca de especificações:** em CSBuilder › Especificações técnicas. Todos consultam; só a equipa de IT edita. Os valores são de referência e devem ser confirmados com as fichas de cada fornecedor.
 
 ## Pedidos de compra e centros de custo
 
