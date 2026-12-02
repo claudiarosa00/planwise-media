@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Gem, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, ChevronRight, LayoutGrid, Ruler, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
-import { hashToPage, spaceForPage, useClient, useStore, type Page } from './store/store';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Gem, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, LayoutGrid, Ruler, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
+import { hashToPage, spaceForPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import { FolderControl } from './ui/FolderControl';
 import { UserSwitcher } from './ui/UserSwitcher';
@@ -89,7 +89,7 @@ function ClientSwitcher() {
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addMonths = (d: Date, n: number) => { const x = new Date(d); x.setMonth(x.getMonth() + n); return x; };
 
-function CampaignList() {
+function CampaignList({ nav }: { nav?: ReactNode }) {
   const { campaigns } = useClient();
   const activeId = useStore((s) => s.activeCampaignId);
   const page = useStore((s) => s.page);
@@ -122,6 +122,7 @@ function CampaignList() {
   return (
     <div className="camp-list">
       <div className="nav-label" style={{ display: 'flex', alignItems: 'center' }}>Campanhas<button className="side-add" onClick={create} title="Nova campanha" aria-label="Nova campanha"><Plus size={14} /></button></div>
+      {nav}
       <div className="side-search"><Search size={13} /><input placeholder="Nome ou nº da campanha…" value={q} onChange={(e) => { setQ(e.target.value); setLimit(60); }} aria-label="Procurar campanha por nome ou número" /></div>
       <div className="side-search side-select">
         <CalendarDays size={13} />
@@ -186,33 +187,6 @@ const SPACE_ICON: Record<Space, typeof BarChart3> = { clients: Users, media: Meg
 const TOOL_LABEL = Object.fromEntries(TOOLS.map((t) => [t.id, t.label])) as Record<Tool, string>;
 
 /** Team spaces: each person sees the spaces of their team (the client view is for everyone). */
-/** Less frequent client pages, grouped so the menu stays light: opened with one click (remembered). */
-const MORE_PAGES: { page: Page; label: string; icon: typeof BarChart3 }[] = [
-  { page: 'orders', label: 'Ordens de publicidade', icon: FileSignature },
-  { page: 'client-file', label: 'Ficha de cliente', icon: Contact },
-  { page: 'billing', label: 'Faturação', icon: Receipt },
-  { page: 'negotiations', label: 'Negociações TV & Rádio', icon: Handshake },
-];
-function MoreNav() {
-  const page = useStore((s) => s.page);
-  const go = useStore((s) => s.go);
-  const [open, setOpen] = useState(() => { try { return localStorage.getItem('planwise-more-open') === '1'; } catch { return false; } });
-  const toggle = () => { const v = !open; setOpen(v); try { localStorage.setItem('planwise-more-open', v ? '1' : '0'); } catch { /* per visit */ } };
-  // closed: still show the page the user is on, so it is clear where they are
-  const shown = open ? MORE_PAGES : MORE_PAGES.filter((x) => x.page === page);
-  return (
-    <>
-      <button className="nav-item nav-more" onClick={toggle} aria-expanded={open}>
-        <ChevronRight size={15} style={{ transform: open ? 'rotate(90deg)' : 'none', transition: 'transform .15s' }} />{open ? 'Menos' : 'Mais'}
-        {!open && <span className="count">{MORE_PAGES.length}</span>}
-      </button>
-      {shown.map(({ page: pg, label, icon: I }) => (
-        <button key={pg} className={'nav-item nav-sub' + (page === pg ? ' active' : '')} onClick={() => { if (pg === 'materials') useStore.setState({ pmOpen: '' }); go(pg); }}><I size={15} />{label}</button>
-      ))}
-    </>
-  );
-}
-
 function SpaceSwitcher() {
   const space = useStore((s) => s.space);
   const setSpace = useStore((s) => s.setSpace);
@@ -314,11 +288,18 @@ export default function App() {
         {tool === 'clients' && <SpaceSwitcher />}
         {space === 'clients' ? <>
         <ClientSwitcher />
-        <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Dashboard do cliente</button>
-        <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
-        <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Gestão de campanhas</button>
-        <MoreNav />
-        <CampaignList />
+        {/* Cliente: everything about the client and its characteristics */}
+        <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Visão geral</button>
+        <button className={'nav-item' + (page === 'client-file' ? ' active' : '')} onClick={() => go('client-file')}><Contact size={15} />Ficha de cliente</button>
+        <button className={'nav-item' + (page === 'billing' ? ' active' : '')} onClick={() => go('billing')}><Receipt size={15} />Faturação</button>
+        <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
+        {/* Campanhas: the work on the client's campaigns */}
+        <CampaignList nav={<>
+          <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
+          <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Gestão de campanhas</button>
+          <button className={'nav-item' + (page === 'orders' ? ' active' : '')} onClick={() => go('orders')}><FileSignature size={15} />Ordens de publicidade</button>
+          <div className="nav-sep" />
+        </>} />
         </> : <TeamNav />}
         </div>
         <div className="side-foot">

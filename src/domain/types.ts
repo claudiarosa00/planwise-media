@@ -48,6 +48,9 @@ export interface Client {
   costCenters?: CostCenter[];
   fees?: FeeRule[];
   clientNotes?: string;
+  /** Last change to the client file. */
+  fileUpdatedAt?: string;
+  fileUpdatedBy?: string;
 }
 
 export interface ClientContact { id: string; name: string; role: string; email: string; phone?: string }

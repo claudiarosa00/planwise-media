@@ -153,16 +153,27 @@ O menu lateral tem "Gestão de campanhas", ao estilo Jira / ClickUp / Asana.
 
 ## Ferramentas e menu inicial
 
-O Planwise é um conjunto de ferramentas no mesmo programa. Ao abrir, aparece o **menu inicial** com quatro ferramentas; cada uma tem o seu próprio menu lateral, e o logótipo no topo do menu volta ao menu inicial.
+O Planwise é um conjunto de ferramentas no mesmo programa. Ao abrir, aparece o **menu inicial** com cinco ferramentas; cada uma tem o seu próprio menu lateral, e o logótipo no topo do menu volta ao menu inicial.
 
 | Ferramenta | O que tem |
 |---|---|
-| **Clientes** | planeamento de campanhas, inserções, namings, OPs, reporting, faturação e os espaços das equipas (Media, Programmatic & AdOps, Finance, IT) |
+| **Clientes** | planeamento de campanhas, inserções, namings, OPs, reporting, faturação do cliente e os espaços das equipas (Media, Programmatic & AdOps, IT) |
 | **Value** | valor gerado, todas as negociações e compromissos com os meios, volume por fornecedor |
+| **Finance** | faturação de todos os clientes, pedidos de compra e centros de custo, resumo por cliente |
 | **Miner** | todos os investimentos da agência numa tabela |
 | **CSBuilder** | pedidos de materiais de todos os clientes e a biblioteca de especificações técnicas |
 
 Cada pessoa vê as ferramentas da sua equipa; as outras aparecem bloqueadas. A pesquisa global (Ctrl+K) funciona em qualquer ferramenta e no menu inicial.
+
+### Menu da ferramenta Clientes
+
+O menu lateral tem dois blocos:
+- **Cliente:** o cliente escolhido e as suas características: Visão geral, Ficha de cliente, Faturação e Negociações TV & Rádio.
+- **Campanhas:** Todas as campanhas, Gestão de campanhas e Ordens de publicidade, seguidas da pesquisa e da lista de campanhas do cliente.
+
+### Quem altera a ficha de cliente
+
+A ficha de cliente (fees, dados de faturação, centros de custo, contactos) só pode ser alterada pelo **account responsável por esse cliente**, por Finance, pela direção e pela equipa de IT. Para todos os outros abre em modo de consulta, sem campos editáveis. A ficha mostra quem fez a última alteração e quando.
 
 ## Espaços por equipa (ferramenta Clientes)
 
@@ -174,7 +185,6 @@ O menu lateral da ferramenta Clientes começa com um seletor de espaço. Cada pe
 | **Media** | media planners, accounts, team leaders, research | pipeline de todas as campanhas da agência por estado, carga de trabalho da equipa, as minhas tarefas em todos os clientes e alertas de ritmo |
 | **Programmatic & AdOps** | AdOps (e Media em consulta) | trafficking das campanhas digitais (Em planeamento → Para trafficar → Em trafficking → Live → Terminada), checklist de implementação por inserção, namings e URLs com UTMs para copiar, e validação dos valores digitais antes da faturação |
 | **Value** | equipa de Value (negociação), Finance, direção e IT | valor gerado em todos os clientes, todas as negociações e compromissos com canais e estações, e volume da agência por fornecedor |
-| **Finance** | só Finance (e direção/IT) | faturação de todos os clientes, pedidos de compra e resumo por cliente |
 | **IT** | equipa de IT | estrutura, regras, listas, fórmulas, utilizadores e acessos |
 
 - **Fluxo com a AdOps:** quando o media planner recebe os materiais, carrega em "Materiais recebidos · enviar para AdOps" no cabeçalho da campanha. A campanha passa para a fila da AdOps, que a implementa e a marca como Live quando todas as inserções digitais estão feitas. O estado aparece no cabeçalho da campanha e no pipeline de Media.

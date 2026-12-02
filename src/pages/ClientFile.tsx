@@ -17,7 +17,7 @@ export default function ClientFile() {
   const update = useStore((s) => s.updateClientFile);
   const users = useStore((s) => s.users);
   const records = useStore((s) => s.billing);
-  const canEdit = useCanManageClient();
+  const canEdit = useCanManageClient(client?.id);
   const [tab, setTab] = useState<Tab>('fees');
   const items = useMemo(() => (client ? billingItems(client, campaigns, lines, records) : []), [client, campaigns, lines, records]);
   if (!client) return null;
@@ -31,11 +31,11 @@ export default function ClientFile() {
         <div>
           <div className="small muted">Ficha de cliente · Nº {client.number} · {client.sector}{owner ? ` · account: ${owner.name}` : ''}</div>
           <h1>{client.name}</h1>
-          <p>Dados de faturação, contactos e fees do cliente, e o acompanhamento do planeado, do executado e do faturado.</p>
+          <p>Dados de faturação, contactos e fees do cliente, e o acompanhamento do planeado, do executado e do faturado.{client.fileUpdatedAt ? <span className="muted"> Última alteração a {client.fileUpdatedAt.slice(0, 10).split('-').reverse().join('/')} por {users.find((x) => x.id === client.fileUpdatedBy)?.name ?? '—'}.</span> : null}</p>
         </div>
       </div>
       <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{!canEdit && k !== 'reporting' && <Lock size={11} style={{ marginLeft: 5, verticalAlign: -1, opacity: 0.6 }} aria-label="só leitura" />}</button>)}</div>
-      {!canEdit && tab !== 'reporting' && <div className="lock-note" role="note"><Lock size={14} />Só leitura. A ficha de cliente e os fees são geridos por accounts, financeiro e direção.</div>}
+      {!canEdit && tab !== 'reporting' && <div className="lock-note" role="note"><Lock size={14} />Só leitura. A ficha de {client.name} só pode ser alterada por {owner ? owner.name + ' (account responsável)' : 'o account responsável'}, Finance, direção e IT.</div>}
 
       <fieldset className="lock-fs" disabled={!canEdit && tab !== 'reporting'}>
         {tab === 'fees' && <Fees client={client} onChange={(fees) => u({ fees })} items={items} />}
@@ -116,7 +116,7 @@ function Fees({ client, onChange, items }: { client: Client; onChange: (f: FeeRu
             );
           })}
           <div className="row">
-            <span className="small muted">Adicionar:</span>
+            <span className="small muted edit-only">Adicionar:</span>
             {FEE_KINDS.map((k) => <button type="button" key={k.kind} className="btn sm" onClick={() => add(k.kind)}><Plus size={13} />{k.label}</button>)}
           </div>
         </div>

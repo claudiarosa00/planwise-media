@@ -146,16 +146,22 @@ const denied = (s: State) => {
 const withAdmin = (users: User[]) => (users.some((u) => u.access === 'admin') ? users : [...users, ...sampleUsers.filter((u) => u.access === 'admin')]);
 
 /** Client file (billing data, contacts, fees): accounts, finance, management and IT. */
-export const canManageClient = (s: Pick<State, 'users' | 'currentUserId'>) => {
+/**
+ * Client file (ficha de cliente): only the account responsible for that client, Finance,
+ * management and IT can change it; everyone else consults it.
+ */
+export const canManageClient = (s: Pick<State, 'users' | 'currentUserId' | 'clients'>, clientId?: string) => {
   const u = s.users.find((x) => x.id === s.currentUserId);
-  return u?.access === 'admin' || ['Account', 'Team Leader', 'Financeiro', 'Direção', 'Equipa IT'].includes(u?.role ?? '');
+  if (u?.access === 'admin' || ['Financeiro', 'Direção', 'Equipa IT'].includes(u?.role ?? '')) return true;
+  const c = s.clients.find((x) => x.id === clientId);
+  return !!u && !!c && c.accountOwnerId === u.id;
 };
 /** Invoicing (mark items invoiced / paid): finance, management and IT. */
 export const canBill = (s: Pick<State, 'users' | 'currentUserId'>) => {
   const u = s.users.find((x) => x.id === s.currentUserId);
   return u?.access === 'admin' || ['Financeiro', 'Direção', 'Equipa IT'].includes(u?.role ?? '');
 };
-export const useCanManageClient = () => useStore((s) => canManageClient(s));
+export const useCanManageClient = (clientId?: string) => useStore((s) => canManageClient(s, clientId));
 export const useCanBill = () => useStore((s) => canBill(s));
 
 // Example client files and fees for the demo clients; saved clients without a file get them too.
@@ -279,8 +285,8 @@ export const useStore = create<State>()(
       notify: (text) => set({ toast: { id: Date.now(), text } }),
 
       updateClientFile: (id, patch) => {
-        if (!canManageClient(get())) { get().notify('A ficha de cliente e os fees são geridos por accounts, financeiro e direção.'); return; }
-        set((s) => ({ clients: s.clients.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
+        if (!canManageClient(get(), id)) { get().notify('A ficha deste cliente só pode ser alterada pelo account responsável, Finance, direção e IT.'); return; }
+        set((s) => ({ clients: s.clients.map((c) => (c.id === id ? { ...c, ...patch, fileUpdatedAt: new Date().toISOString(), fileUpdatedBy: s.currentUserId } : c)) }));
       },
       upsertTask: (t) => set((s) => {
         const now = new Date().toISOString();
