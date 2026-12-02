@@ -124,7 +124,7 @@ No passo Resumo & exportação há três exportações:
   - Dados de faturação (denominação social, NIF, morada, email, prazo de pagamento, PO), contactos e account responsável.
   - Estrutura de fees: comissão sobre media por meio, fee sobre custos técnicos, fee mensal fixo e fee por campanha, com validade.
   - Reporting planeado / executado / faturado, por campanha e por mês.
-  - É gerida por accounts, financeiro e direção; os outros perfis veem-na em leitura.
+  - Só o account responsável pelo cliente, Finance, direção e IT a alteram; os outros perfis veem-na em leitura.
 - **Faturação** (menu lateral):
   - Os itens são gerados a partir do plano: o media líquido e os custos técnicos de cada inserção repartem-se pelos dias de cada mês, e os fees aplicam-se por cima.
   - Cada item fica Por faturar, Faturado (com nº de fatura) ou Pago.
