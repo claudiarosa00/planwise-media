@@ -1,12 +1,12 @@
-import { ArrowRight, Gem, Landmark, Lock, PackageOpen, Pickaxe, Search, Users } from 'lucide-react';
+import { ArrowRight, FolderKanban, Gem, KanbanSquare, Landmark, Lock, PackageOpen, Pickaxe, Search, Users } from 'lucide-react';
 import { useStore } from '../store/store';
 import { TOOLS, toolsFor, type Tool } from '../domain/teams';
 import { negotiationUsage } from '../domain/negotiations';
 import { UserSwitcher } from '../ui/UserSwitcher';
 
 const pl = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-const ICON: Record<Tool, typeof Users> = { clients: Users, value: Gem, finance: Landmark, miner: Pickaxe, csbuilder: PackageOpen };
-const TONE: Record<Tool, string> = { clients: 'var(--accent)', value: 'var(--good)', finance: 'var(--warn)', miner: 'var(--s2, #7a5af8)', csbuilder: 'var(--s3, #e8590c)' };
+const ICON: Record<Tool, typeof Users> = { clients: Users, campaigns: FolderKanban, workflow: KanbanSquare, value: Gem, finance: Landmark, miner: Pickaxe, csbuilder: PackageOpen };
+const TONE: Record<Tool, string> = { clients: 'var(--accent)', campaigns: '#3b82c4', workflow: '#0e9f9a', value: 'var(--good)', finance: 'var(--warn)', miner: 'var(--s2, #7a5af8)', csbuilder: 'var(--s3, #e8590c)' };
 
 /** Home menu: the tools of Planwise. Each tile opens a tool; inside it, the logo brings you back here. */
 export default function Home() {
@@ -23,9 +23,16 @@ export default function Home() {
   const below = negotiations.filter((n) => n.year === year && n.commitment > 0 && negotiationUsage(n, campaigns, lines).consumption < 0.9).length;
   const openPms = pms.filter((p) => p.status !== 'Fechado').length;
   const pos = useStore((s) => s.pos);
+  const tasks = useStore((s) => s.tasks);
+  const meId = useStore((s) => s.currentUserId);
+  const day = new Date().toISOString().slice(0, 10);
+  const myOpen = tasks.filter((t) => t.assigneeId === meId && t.status !== 'Concluído');
+  const myLate = myOpen.filter((t) => t.due && t.due < day).length;
   const poWaiting = pos.filter((p) => p.status === 'Pedida ao cliente').length;
   const stat: Record<Tool, string> = {
-    clients: `${pl(clients.length, 'cliente', 'clientes')} · ${pl(live, 'campanha aprovada ou em curso', 'campanhas aprovadas ou em curso')}`,
+    clients: `${pl(clients.length, 'cliente', 'clientes')}`,
+    campaigns: `${pl(campaigns.length, 'campanha', 'campanhas')} · ${live} aprovadas ou em curso`,
+    workflow: `${pl(myOpen.length, 'tarefa em aberto atribuída a si', 'tarefas em aberto atribuídas a si')}${myLate ? ` · ${myLate} atrasada${myLate === 1 ? '' : 's'}` : ''}`,
     value: `${pl(negotiations.filter((n) => n.year === year).length, 'acordo', 'acordos')} em ${year} · ${below} abaixo do compromisso`,
     finance: `${pl(pos.length, 'pedido de compra', 'pedidos de compra')} · ${poWaiting} por receber do cliente`,
     miner: `${pl(lines.length, 'inserção', 'inserções')} · ${pl(campaigns.length, 'campanha', 'campanhas')}`,

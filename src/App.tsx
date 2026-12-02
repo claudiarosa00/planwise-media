@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Landmark, Gem, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, LayoutGrid, Ruler, Pickaxe, Radar, ServerCog, Users } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, LayoutGrid, Ruler, Radar } from 'lucide-react';
 import { hashToPage, spaceForPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import { FolderControl } from './ui/FolderControl';
 import { UserSwitcher } from './ui/UserSwitcher';
 import Home from './pages/Home';
 import { SpecsPage } from './pages/Settings';
-import { CLIENT_SPACES, TOOLS, toolOf, type Tool } from './domain/teams';
+import { TOOLS, toolOf, type Tool } from './domain/teams';
 import { CommandPalette } from './ui/CommandPalette';
 import OrdersPage from './pages/Orders';
 import { onSaved } from './export/download';
@@ -183,33 +183,34 @@ function useSidebarWidth() {
   return { w, onPointerDown, onKeyDown, reset: () => setW(SIDE_DEFAULT) };
 }
 
-const SPACE_ICON: Record<Space, typeof BarChart3> = { clients: Users, media: Megaphone, adops: Radar, value: Gem, finance: Landmark, miner: Pickaxe, it: ServerCog, csbuilder: PackageOpen };
 const TOOL_LABEL = Object.fromEntries(TOOLS.map((t) => [t.id, t.label])) as Record<Tool, string>;
 
 /** Team spaces: each person sees the spaces of their team (the client view is for everyone). */
-function SpaceSwitcher() {
-  const space = useStore((s) => s.space);
-  const setSpace = useStore((s) => s.setSpace);
-  const me = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
-  // inside the Clientes tool: the client view and the team spaces
-  const spaces = spacesFor(me).filter((s) => CLIENT_SPACES.includes(s.id));
-  if (spaces.length < 2) return null;
-  return (
-    <div className="space-switch" role="tablist" aria-label="Espaço de trabalho">
-      {spaces.map((s) => { const I = SPACE_ICON[s.id]; return <button key={s.id} role="tab" aria-selected={space === s.id} className={space === s.id ? 'on' : ''} onClick={() => setSpace(s.id)} title={s.label}><I size={13} /><span>{s.label}</span></button>; })}
-    </div>
-  );
-}
-
 function TeamNav() {
   const space = useStore((s) => s.space);
   const setSpace = useStore((s) => s.setSpace);
-  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', value: 'Value', finance: 'Finance', miner: 'Miner', it: 'IT · estrutura e acessos', csbuilder: 'CSBuilder' }[space];
+  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', value: 'Value', finance: 'Finance', miner: 'Miner', it: 'IT · estrutura e acessos', csbuilder: 'CSBuilder', workflow: 'Workflow', campaigns: 'Campanhas' }[space];
+  if (space === 'workflow' || space === 'adops') return <WorkflowNav />;
   if (space === 'csbuilder') return <CSBuilderNav />;
   return (
     <div className="team-nav">
       <div className="nav-label">{label}</div>
       <button className="nav-item active" onClick={() => setSpace(space)}><BarChart3 size={15} />{space === 'it' ? 'Estrutura, regras e equipa' : 'Visão geral'}</button>
+    </div>
+  );
+}
+
+/** Workflow: the agency's task board. */
+function WorkflowNav() {
+  const page = useStore((s) => s.page);
+  const go = useStore((s) => s.go);
+  const me = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
+  const adops = spacesFor(me).some((x) => x.id === 'adops');
+  return (
+    <div className="team-nav">
+      <div className="nav-label">Workflow</div>
+      <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Tarefas</button>
+      {adops && <button className={'nav-item' + (page === 'team-adops' ? ' active' : '')} onClick={() => go('team-adops')}><Radar size={15} />Programmatic & AdOps</button>}
     </div>
   );
 }
@@ -285,19 +286,20 @@ export default function App() {
         </div>
         <button className="side-find" onClick={() => window.dispatchEvent(new Event('planwise:search'))} aria-label="Pesquisar em toda a agência (Ctrl+K)"><Search size={13} /><span>Pesquisar na agência…</span><kbd>Ctrl K</kbd></button>
         <div className="side-body">
-        {tool === 'clients' && <SpaceSwitcher />}
         {space === 'clients' ? <>
         <ClientSwitcher />
-        {/* Cliente: everything about the client and its characteristics */}
+        {/* Clientes: only information about the client */}
         <button className={'nav-item' + (page === 'client-dashboard' ? ' active' : '')} onClick={() => go('client-dashboard')}><BarChart3 size={15} />Visão geral</button>
         <button className={'nav-item' + (page === 'client-file' ? ' active' : '')} onClick={() => go('client-file')}><Contact size={15} />Ficha de cliente</button>
         <button className={'nav-item' + (page === 'billing' ? ' active' : '')} onClick={() => go('billing')}><Receipt size={15} />Faturação</button>
         <button className={'nav-item' + (page === 'negotiations' ? ' active' : '')} onClick={() => go('negotiations')}><Handshake size={15} />Negociações TV & Rádio</button>
-        {/* Campanhas: the work on the client's campaigns */}
+        </> : tool === 'campaigns' ? <>
+        <ClientSwitcher />
+        {/* Campanhas: the client's campaigns */}
         <CampaignList nav={<>
           <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
-          <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Gestão de campanhas</button>
           <button className={'nav-item' + (page === 'orders' ? ' active' : '')} onClick={() => go('orders')}><FileSignature size={15} />Ordens de publicidade</button>
+          {allowed('media') && <button className={'nav-item' + (page === 'team-media' ? ' active' : '')} onClick={() => go('team-media')}><Megaphone size={15} />Visão da agência</button>}
           <div className="nav-sep" />
         </>} />
         </> : <TeamNav />}
@@ -315,20 +317,23 @@ export default function App() {
         <nav className="mobile-nav" aria-label="Navegação">
           <button onClick={() => go('home')}>Menu inicial</button>
           <select className="mobile-client" aria-label="Utilizador (telemóvel)" value={meUser?.id ?? ''} onChange={(e) => useStore.getState().setCurrentUser(e.target.value)}>{useStore.getState().users.map((u) => <option key={u.id} value={u.id}>{u.initials} · {u.name}</option>)}</select>
-          {tool === 'clients' && spacesFor(meUser).filter((x) => CLIENT_SPACES.includes(x.id)).length > 1 && <select className="mobile-client" aria-label="Espaço de trabalho" value={space} onChange={(e) => useStore.getState().setSpace(e.target.value as Space)}>{spacesFor(meUser).filter((x) => CLIENT_SPACES.includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select>}
-          {tool === 'clients' && space === 'clients' && <>
+          {(tool === 'clients' || tool === 'campaigns') && <>
           <select className="mobile-client" aria-label="Cliente" value={activeClientId} onChange={(e) => setActiveClient(e.target.value)}>
             {clients.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
           </select>
-          <button className={page === 'client-dashboard' ? 'active' : ''} onClick={() => go('client-dashboard')}>Dashboard</button>
-          <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
-          <button className={page === 'tasks' ? 'active' : ''} onClick={() => go('tasks')}>Tarefas</button>
-          <button className={page === 'orders' ? 'active' : ''} onClick={() => go('orders')}>OPs</button>
+          {tool === 'clients' ? <>
+          <button className={page === 'client-dashboard' ? 'active' : ''} onClick={() => go('client-dashboard')}>Visão geral</button>
           <button className={page === 'client-file' ? 'active' : ''} onClick={() => go('client-file')}>Ficha</button>
           <button className={page === 'billing' ? 'active' : ''} onClick={() => go('billing')}>Faturação</button>
           <button className={page === 'negotiations' ? 'active' : ''} onClick={() => go('negotiations')}>Negociações</button>
-          {activeCampaignId && <button className={page === 'campaign' ? 'active' : ''} onClick={() => go('campaign')}>Campanha aberta</button>}
+          </> : <>
+          <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
+          <button className={page === 'orders' ? 'active' : ''} onClick={() => go('orders')}>OPs</button>
+          {allowed('media') && <button className={page === 'team-media' ? 'active' : ''} onClick={() => go('team-media')}>Visão da agência</button>}
           </>}
+          {tool === 'campaigns' && activeCampaignId && <button className={page === 'campaign' ? 'active' : ''} onClick={() => go('campaign')}>Campanha aberta</button>}
+          </>}
+          {tool === 'workflow' && <><button className={page === 'tasks' ? 'active' : ''} onClick={() => go('tasks')}>Tarefas</button>{allowed('adops') && <button className={page === 'team-adops' ? 'active' : ''} onClick={() => go('team-adops')}>Programmatic & AdOps</button>}</>}
           {tool === 'csbuilder' && <><button className={page === 'materials' ? 'active' : ''} onClick={() => { useStore.setState({ pmOpen: '' }); go('materials'); }}>Pedidos</button><button className={page === 'specs' ? 'active' : ''} onClick={() => go('specs')}>Especificações</button></>}
           <button className={page === 'settings' ? 'active' : ''} onClick={() => go('settings')}>Settings</button>
         </nav>

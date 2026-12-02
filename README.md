@@ -139,9 +139,9 @@ No passo Resumo & exportação há três exportações:
 - **Cores por meio:** cada meio tem uma cor fixa (Digital azul, TV laranja, Rádio roxo, Imprensa verde, Exterior âmbar, Cinema rosa), usada nos gráficos, flowcharts, separadores, Excel e PowerPoint.
 - **Big numbers por meio:** cada separador de meio das inserções mostra os números essenciais desse meio no topo.
 
-## Gestão de campanhas (tarefas)
+## Workflow: gestão de tarefas
 
-O menu lateral tem "Gestão de campanhas", ao estilo Jira / ClickUp / Asana.
+A ferramenta Workflow é a gestão de tarefas da agência, ao estilo Jira / ClickUp / Asana.
 - **Tarefas:** cada tarefa tem chave (ex.: `GVL-12`), campanha, estado (A fazer, Em curso, Em revisão, Concluído), prioridade, tipo (Briefing, Planeamento, Aprovação, Negociação, Criatividades, Implementação, Otimização, Reporting, Faturação), meio, responsável, início, prazo, checklist e comentários.
 - **Vistas:**
   - Quadro Kanban com arrastar e largar (no teclado: Alt + setas).
@@ -153,42 +153,32 @@ O menu lateral tem "Gestão de campanhas", ao estilo Jira / ClickUp / Asana.
 
 ## Ferramentas e menu inicial
 
-O Planwise é um conjunto de ferramentas no mesmo programa. Ao abrir, aparece o **menu inicial** com cinco ferramentas; cada uma tem o seu próprio menu lateral, e o logótipo no topo do menu volta ao menu inicial.
+O Planwise é um conjunto de ferramentas no mesmo programa. Ao abrir, aparece o **menu inicial** com as ferramentas; cada uma tem o seu próprio menu lateral, e o logótipo no topo do menu volta ao menu inicial.
 
 | Ferramenta | O que tem |
 |---|---|
-| **Clientes** | planeamento de campanhas, inserções, namings, OPs, reporting, faturação do cliente e os espaços das equipas (Media, Programmatic & AdOps, IT) |
+| **Clientes** | só a informação de cada cliente: visão geral, ficha de cliente (fees, dados de faturação, contactos), faturação e negociações TV & Rádio |
+| **Campanhas** | as campanhas de cada cliente (plano, inserções, namings, resumo e exportações, reporting), as ordens de publicidade e a visão da agência (equipa de Media) |
+| **Workflow** | as tarefas das campanhas de todos os clientes (quadro, lista, cronograma) e o separador Programmatic & AdOps (trafficking e validação do digital) |
 | **Value** | valor gerado, todas as negociações e compromissos com os meios, volume por fornecedor |
 | **Finance** | faturação de todos os clientes, pedidos de compra e centros de custo, resumo por cliente |
 | **Miner** | todos os investimentos da agência numa tabela |
 | **CSBuilder** | pedidos de materiais de todos os clientes e a biblioteca de especificações técnicas |
 
-Cada pessoa vê as ferramentas da sua equipa; as outras aparecem bloqueadas. A pesquisa global (Ctrl+K) funciona em qualquer ferramenta e no menu inicial.
-
-### Menu da ferramenta Clientes
-
-O menu lateral tem dois blocos:
-- **Cliente:** o cliente escolhido e as suas características: Visão geral, Ficha de cliente, Faturação e Negociações TV & Rádio.
-- **Campanhas:** Todas as campanhas, Gestão de campanhas e Ordens de publicidade, seguidas da pesquisa e da lista de campanhas do cliente.
+- Cada pessoa vê as ferramentas da sua equipa; as outras aparecem bloqueadas.
+- Qualquer ligação, botão ou resultado da pesquisa abre a página na ferramenta certa (por exemplo, "Tarefas" no cabeçalho de uma campanha abre o Workflow já filtrado nessa campanha).
+- A pesquisa global (Ctrl+K) funciona em qualquer ferramenta e no menu inicial.
+- A estrutura da plataforma (IT) está em Settings, no fundo do menu.
 
 ### Quem altera a ficha de cliente
 
 A ficha de cliente (fees, dados de faturação, centros de custo, contactos) só pode ser alterada pelo **account responsável por esse cliente**, por Finance, pela direção e pela equipa de IT. Para todos os outros abre em modo de consulta, sem campos editáveis. A ficha mostra quem fez a última alteração e quando.
 
-## Espaços por equipa (ferramenta Clientes)
+### Workflow
 
-O menu lateral da ferramenta Clientes começa com um seletor de espaço. Cada pessoa vê os espaços da sua equipa (definida pela função em Settings › Equipa):
-
-| Espaço | Para quem | O que tem |
-|---|---|---|
-| **Clientes** | todos | a vista por cliente: dashboard, campanhas, gestão de campanhas, ficha de cliente, faturação/POs e negociações |
-| **Media** | media planners, accounts, team leaders, research | pipeline de todas as campanhas da agência por estado, carga de trabalho da equipa, as minhas tarefas em todos os clientes e alertas de ritmo |
-| **Programmatic & AdOps** | AdOps (e Media em consulta) | trafficking das campanhas digitais (Em planeamento → Para trafficar → Em trafficking → Live → Terminada), checklist de implementação por inserção, namings e URLs com UTMs para copiar, e validação dos valores digitais antes da faturação |
-| **Value** | equipa de Value (negociação), Finance, direção e IT | valor gerado em todos os clientes, todas as negociações e compromissos com canais e estações, e volume da agência por fornecedor |
-| **IT** | equipa de IT | estrutura, regras, listas, fórmulas, utilizadores e acessos |
-
-- **Fluxo com a AdOps:** quando o media planner recebe os materiais, carrega em "Materiais recebidos · enviar para AdOps" no cabeçalho da campanha. A campanha passa para a fila da AdOps, que a implementa e a marca como Live quando todas as inserções digitais estão feitas. O estado aparece no cabeçalho da campanha e no pipeline de Media.
-- **Faturação:** só é visível para Finance. Na ficha de cliente, os valores faturados e pagos ficam escondidos para as outras equipas.
+- Abre nas tarefas da própria pessoa em todos os clientes; o filtro de cliente (e depois de campanha) restringe a vista, e "Só as minhas" mostra as de todos.
+- Uma tarefa nova escolhe o cliente e a campanha; a chave (ex.: `GVL-27`) segue o cliente.
+- O separador **Programmatic & AdOps** mostra o trafficking de todas as campanhas digitais. O media planner continua a avisar a AdOps no cabeçalho da campanha ("Materiais recebidos · enviar para AdOps").
 
 ## Value, Finance e Miner (visão da agência)
 

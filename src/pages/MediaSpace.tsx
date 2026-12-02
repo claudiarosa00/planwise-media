@@ -126,7 +126,7 @@ export default function MediaSpace() {
           <table className="tbl">
             <thead><tr><th>Chave</th><th>Tarefa</th><th>Cliente</th><th>Campanha</th><th>Prioridade</th><th>Estado</th><th>Prazo</th></tr></thead>
             <tbody>{mine.map((t) => (
-              <tr key={t.id} className="clickable" onClick={() => { useStore.setState({ activeClientId: t.clientId, space: 'clients' }); openTasks(t.campaignId); }} {...rowKeys(() => { useStore.setState({ activeClientId: t.clientId, space: 'clients' }); openTasks(t.campaignId); })}>
+              <tr key={t.id} className="clickable" onClick={() => { useStore.setState({ taskClientFilter: t.clientId }); openTasks(t.campaignId); }} {...rowKeys(() => { useStore.setState({ taskClientFilter: t.clientId }); openTasks(t.campaignId); })}>
                 <td className="mono small">{t.key}</td><td><b style={{ fontWeight: 600 }}>{t.title}</b></td><td className="small">{clientName(t.clientId)}</td>
                 <td className="small">{campaigns.find((c) => c.id === t.campaignId)?.name ?? '—'}</td>
                 <td><span className={'pill ' + PRIORITY_CLS[t.priority]}>{t.priority}</span></td><td className="small">{t.status}</td>

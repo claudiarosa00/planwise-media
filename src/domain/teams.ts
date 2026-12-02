@@ -2,10 +2,11 @@ import type { Campaign, Client, PlanLine, POStatus, PurchaseOrder, Team, Traffic
 
 /** Teams, spaces and what each team can do. */
 
-export type Space = 'clients' | 'media' | 'adops' | 'value' | 'finance' | 'miner' | 'it' | 'csbuilder';
+export type Space = 'clients' | 'campaigns' | 'media' | 'adops' | 'value' | 'finance' | 'miner' | 'it' | 'csbuilder' | 'workflow';
 
 export const SPACES: { id: Space; label: string; teams: Team[] }[] = [
   { id: 'clients', label: 'Clientes', teams: ['Media', 'AdOps', 'Value', 'Finance', 'IT', 'Direção'] },
+  { id: 'campaigns', label: 'Campanhas', teams: ['Media', 'AdOps', 'Value', 'Finance', 'IT', 'Direção'] },
   { id: 'media', label: 'Media', teams: ['Media', 'Direção', 'IT'] },
   { id: 'adops', label: 'Programmatic & AdOps', teams: ['AdOps', 'Media', 'Direção', 'IT'] },
   { id: 'value', label: 'Value', teams: ['Value', 'Finance', 'Direção', 'IT'] },
@@ -13,6 +14,7 @@ export const SPACES: { id: Space; label: string; teams: Team[] }[] = [
   { id: 'miner', label: 'Miner', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
   { id: 'it', label: 'IT', teams: ['IT', 'Direção'] },
   { id: 'csbuilder', label: 'CSBuilder', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
+  { id: 'workflow', label: 'Workflow', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
 ];
 
 export function teamOf(u?: User): Team {
@@ -33,18 +35,21 @@ export const spacesFor = (u?: User) => SPACES.filter((s) => s.teams.includes(tea
 
 /**
  * Planwise is a set of tools in one program. The home menu opens each tool; the Clientes tool
- * holds the client view and the team spaces (Media, Programmatic & AdOps, IT).
+ * holds the client view and the team spaces (Media, IT); Workflow holds the tasks and the Programmatic & AdOps trafficking.
  */
-export type Tool = 'clients' | 'value' | 'finance' | 'miner' | 'csbuilder';
+export type Tool = 'clients' | 'campaigns' | 'workflow' | 'value' | 'finance' | 'miner' | 'csbuilder';
 export const TOOLS: { id: Tool; label: string; space: Space; desc: string }[] = [
-  { id: 'clients', label: 'Clientes', space: 'clients', desc: 'Planeamento de campanhas, inserções e namings, OPs, reporting, faturação do cliente e os espaços das equipas.' },
+  { id: 'clients', label: 'Clientes', space: 'clients', desc: 'A informação de cada cliente: visão geral, ficha de cliente com fees e contactos, faturação e negociações.' },
+  { id: 'campaigns', label: 'Campanhas', space: 'campaigns', desc: 'Planos de cada cliente: inserções, namings, resumo e exportações, OPs e reporting, e a visão da agência.' },
+  { id: 'workflow', label: 'Workflow', space: 'workflow', desc: 'Tarefas das campanhas de todos os clientes e o trafficking de Programmatic & AdOps, com responsáveis e prazos.' },
   { id: 'value', label: 'Value', space: 'value', desc: 'Valor gerado pela negociação, todas as negociações e compromissos com os meios e volume por fornecedor.' },
   { id: 'finance', label: 'Finance', space: 'finance', desc: 'Faturação de todos os clientes, pedidos de compra e centros de custo, e o resumo financeiro por cliente.' },
   { id: 'miner', label: 'Miner', space: 'miner', desc: 'Todos os investimentos da agência numa tabela: agrupar, filtrar e exportar.' },
   { id: 'csbuilder', label: 'CSBuilder', space: 'csbuilder', desc: 'Pedidos de materiais para as agências criativas, com ou sem plano, e a biblioteca de especificações técnicas.' },
 ];
-export const CLIENT_SPACES: Space[] = ['clients', 'media', 'adops', 'it'];
-export const toolOf = (s: Space): Tool => (s === 'value' ? 'value' : s === 'finance' ? 'finance' : s === 'miner' ? 'miner' : s === 'csbuilder' ? 'csbuilder' : 'clients');
+export const CLIENT_SPACES: Space[] = ['clients', 'it'];
+export const CAMPAIGN_SPACES: Space[] = ['campaigns', 'media'];
+export const toolOf = (s: Space): Tool => (s === 'campaigns' || s === 'media' ? 'campaigns' : s === 'workflow' || s === 'adops' ? 'workflow' : s === 'value' ? 'value' : s === 'finance' ? 'finance' : s === 'miner' ? 'miner' : s === 'csbuilder' ? 'csbuilder' : 'clients');
 export const toolsFor = (u?: User) => TOOLS.filter((t) => spacesFor(u).some((s) => s.id === t.space));
 export const canSeeBilling = (u?: User) => ['Finance', 'Direção', 'IT'].includes(teamOf(u));
 /** Media teams create purchase orders for their clients; finance and management too. */

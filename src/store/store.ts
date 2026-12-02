@@ -1,4 +1,4 @@
-import { CLIENT_SPACES } from '../domain/teams';
+import { CAMPAIGN_SPACES } from '../domain/teams';
 import { lineStamp, nextOrderRef, orderGroups, poFor, sameOrder, type InsertionOrder, type OrderGrouping, type OrderStatus } from '../domain/orders';
 import { useMemo } from 'react';
 import { create } from 'zustand';
@@ -27,6 +27,7 @@ const HASH: Record<Page, string> = { home: 'inicio', specs: 'especificacoes', 'c
 /** The space (and so the tool) a page belongs to; client pages keep the current team space. */
 export function spaceForPage(page: Page, current: Space): Space {
   if (page === 'materials' || page === 'specs') return 'csbuilder';
+  if (page === 'tasks') return 'workflow';
   if (page === 'team-value') return 'value';
   if (page === 'miner') return 'miner';
   if (page === 'team-media') return 'media';
@@ -34,7 +35,8 @@ export function spaceForPage(page: Page, current: Space): Space {
   if (page === 'team-finance') return 'finance';
   if (page === 'team-it') return 'it';
   if (page === 'home' || page === 'settings') return current;
-  return CLIENT_SPACES.includes(current) ? current : 'clients';
+  if (page === 'client-campaigns' || page === 'campaign' || page === 'orders') return 'campaigns';
+  return 'clients';
 }
 export const hashToPage = (h: string) => (Object.entries(HASH).find(([, v]) => v === h)?.[0] as Page | undefined);
 
@@ -65,6 +67,8 @@ interface State {
   space: Space;
   /** Campaign the tasks page is filtered to ('' = all the client's tasks). */
   taskCampaignFilter: string;
+  /** Workflow: client filter ('' = every client). */
+  taskClientFilter: string;
   activeClientId: string;
   activeCampaignId: string;
   filters: Filters;
@@ -206,7 +210,7 @@ function baseData() {
     negotiations: seedNegotiations(p.clients.map((c) => c.id)),
     clients: withClientFile(p.clients), campaigns: withTraffic(p.campaigns, p.lines, sampleUsers), lines: seedActuals(p.lines),
     billing: seedBillingRecords(withClientFile(p.clients), p.campaigns, seedActuals(p.lines)),
-    tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '',
+    tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '', taskClientFilter: '',
     pos: samplePOs(withClientFile(p.clients), p.campaigns, p.lines), adopsValidated: {}, space: 'clients' as Space,
     specs: DEFAULT_SPECS, pmOpen: '',
     pms: [] as MaterialRequest[],
@@ -272,7 +276,11 @@ export const useStore = create<State>()(
       }),
       upsertUser: (u) => { if (denied(get())) return; set((s) => ({ users: s.users.some((x) => x.id === u.id) ? s.users.map((x) => (x.id === u.id ? u : x)) : [...s.users, u] })); },
       go: (page) => { set((s) => ({ page, space: spaceForPage(page, s.space) })); setHash(page); },
-      setActiveClient: (activeClientId) => { set({ activeClientId, activeCampaignId: '', page: 'client-dashboard', filters: emptyFilters }); setHash('client-dashboard'); },
+      setActiveClient: (activeClientId) => {
+        // in Campanhas, changing client shows that client's campaigns; in Clientes, its overview
+        const page: Page = CAMPAIGN_SPACES.includes(get().space) ? 'client-campaigns' : 'client-dashboard';
+        set({ activeClientId, activeCampaignId: '', page, filters: emptyFilters }); setHash(page);
+      },
       openCampaign: (id, tab) => {
         const c = get().campaigns.find((x) => x.id === id);
         if (!c) return;
@@ -324,7 +332,7 @@ export const useStore = create<State>()(
         return created.length;
       },
       setSpace: (space) => {
-        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'value' ? 'team-value' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'csbuilder' ? 'materials' : space === 'it' ? 'team-it' : 'client-dashboard';
+        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'value' ? 'team-value' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'csbuilder' ? 'materials' : space === 'campaigns' ? 'client-campaigns' : space === 'workflow' ? 'tasks' : space === 'it' ? 'team-it' : 'client-dashboard';
         set({ space, page }); setHash(page);
       },
       upsertPM: (pm) => set((s) => ({ pms: s.pms.some((x) => x.id === pm.id) ? s.pms.map((x) => (x.id === pm.id ? pm : x)) : [...s.pms, pm] })),
@@ -365,7 +373,7 @@ export const useStore = create<State>()(
         for (const k of keys) { if (on) v[k] = { by: s.currentUserId, at: new Date().toISOString() }; else delete v[k]; }
         return { adopsValidated: v };
       }),
-      openTasks: (campaignId) => { set({ page: 'tasks', taskCampaignFilter: campaignId ?? '' }); setHash('tasks'); },
+      openTasks: (campaignId) => { const c = get().campaigns.find((x) => x.id === campaignId); set({ page: 'tasks', space: 'workflow', taskCampaignFilter: campaignId ?? '', taskClientFilter: c?.clientId ?? get().taskClientFilter }); setHash('tasks'); },
       setActual: (lineId, patch) => set((s) => ({
         lines: s.lines.map((l) => (l.id === lineId ? { ...l, actual: { ...(l.actual ?? {}), ...patch, updatedAt: new Date().toISOString(), updatedBy: s.currentUserId } } : l)),
       })),
@@ -601,3 +609,10 @@ export function useClient() {
   }, [campaigns, allLines]);
   return { client, campaigns, lines };
 }
+
+// Every page belongs to a tool: whatever opens a page (a link, the search, a button) also moves to its tool.
+useStore.subscribe((s, prev) => {
+  if (s.page === prev.page) return;
+  const space = spaceForPage(s.page, s.space);
+  if (space !== s.space) useStore.setState({ space });
+});

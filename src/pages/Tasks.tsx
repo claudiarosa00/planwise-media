@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { CheckSquare, Columns3, GanttChart, List, MessageSquare, Plus, Search, Sparkles, Trash2, X } from 'lucide-react';
-import { useClient, useStore } from '../store/store';
+import { useStore } from '../store/store';
 import { isDueSoon, isOverdue, nextKey, PRIORITIES, PRIORITY_CLS, STATUS_COLOR, STATUSES, TYPES } from '../domain/tasks';
 import { today } from '../domain/billing';
 import { ALL_MEDIA, mediaColor } from '../domain/media';
@@ -21,9 +21,15 @@ function DueTag({ t, day }: { t: Task; day: string }) {
   return <span className={'pill ' + cls} title={isOverdue(t, day) ? 'Atrasada' : 'Prazo'}>{shortDate(t.due)}</span>;
 }
 
-/** Gestão de campanhas: tasks of the client's campaigns, as a board, a list or a timeline. */
+/** Workflow: tasks of every client's campaigns, as a board, a list or a timeline. */
 export default function Tasks() {
-  const { client, campaigns } = useClient();
+  const clients = useStore((s) => s.clients);
+  const allCampaigns = useStore((s) => s.campaigns);
+  const clientFilter = useStore((s) => s.taskClientFilter);
+  const activeClientId = useStore((s) => s.activeClientId);
+  const client = clients.find((c) => c.id === clientFilter);
+  const campaigns = useMemo(() => allCampaigns.filter((c) => c.clientId === clientFilter).sort((a, b) => b.start.localeCompare(a.start)), [allCampaigns, clientFilter]);
+  const setClient = (id: string) => useStore.setState({ taskClientFilter: id, taskCampaignFilter: '' });
   const all = useStore((s) => s.tasks);
   const users = useStore((s) => s.users);
   const me = useStore((s) => s.currentUserId);
@@ -34,7 +40,8 @@ export default function Tasks() {
   const [view, setView] = useState<View>('board');
   const [q, setQ] = useState('');
   const [assignee, setAssignee] = useState('');
-  const [mine, setMine] = useState(false);
+  // across the agency it opens on the person's own tasks; within a client or campaign, on everyone's
+  const [mine, setMine] = useState(() => !useStore.getState().taskClientFilter && !useStore.getState().taskCampaignFilter);
   const [priority, setPriority] = useState('');
   const [editing, setEditing] = useState<Task | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -42,21 +49,21 @@ export default function Tasks() {
   const day = today();
   const campaignId = campaigns.some((c) => c.id === filterCampaign) ? filterCampaign : '';
   const setCampaign = (id: string) => useStore.setState({ taskCampaignFilter: id });
-  const campName = (id?: string) => { const c = campaigns.find((x) => x.id === id); return c ? `${c.number} · ${c.name}` : 'Cliente (geral)'; };
+  const clientName = (id: string) => clients.find((c) => c.id === id)?.name ?? '';
+  const campName = (id?: string, clientId?: string) => { const c = allCampaigns.find((x) => x.id === id); const pre = !client && clientId ? `${clientName(clientId)} · ` : ''; return c ? `${pre}${c.number} · ${c.name}` : `${pre}Cliente (geral)`; };
 
-  const tasks = useMemo(() => all.filter((t) => t.clientId === client?.id
+  const tasks = useMemo(() => all.filter((t) => (!client || t.clientId === client.id)
     && (!campaignId || t.campaignId === campaignId)
     && (!assignee || t.assigneeId === assignee) && (!mine || t.assigneeId === me)
     && (!priority || t.priority === priority)
     && (!q || `${t.key} ${t.title} ${t.description ?? ''}`.toLowerCase().includes(q.toLowerCase()))), [all, client, campaignId, assignee, mine, me, priority, q]);
-  if (!client) return null;
-
   const open = tasks.filter((t) => t.status !== 'Concluído');
   const overdue = tasks.filter((t) => isOverdue(t, day));
   const soon = tasks.filter((t) => isDueSoon(t, day));
   const done = tasks.length - open.length;
+  const newClient = client ?? clients.find((c) => c.id === activeClientId) ?? clients[0];
   const newTask = (): Task => ({
-    id: uid('tsk'), key: nextKey(client, all), clientId: client.id, campaignId: campaignId || undefined, title: '', status: 'A fazer', priority: 'Média', type: 'Outro',
+    id: uid('tsk'), key: nextKey(newClient, all), clientId: newClient.id, campaignId: campaignId || undefined, title: '', status: 'A fazer', priority: 'Média', type: 'Outro',
     assigneeId: me, start: day, due: undefined, checklist: [], comments: [], createdBy: me, createdAt: '', updatedAt: '', order: tasks.filter((t) => t.status === 'A fazer').length,
   });
 
@@ -64,7 +71,8 @@ export default function Tasks() {
     <>
       <div className="page-head">
         <div>
-          <h1>Gestão de campanhas · {client.number} {client.name}</h1>
+          <h1>Workflow</h1>
+          <p>{client ? `${client.number} · ${client.name}` : 'Todos os clientes da agência'}{mine ? ' · as minhas tarefas' : ''}</p>
         </div>
         <div className="actions">
           {campaignId && <button className="btn" onClick={() => { const n = createWorkflow(campaignId); notify(n ? `${n} tarefas do fluxo-tipo criadas` : 'O fluxo-tipo desta campanha já existe'); }}><Sparkles size={14} />Gerar fluxo-tipo</button>}
@@ -77,7 +85,7 @@ export default function Tasks() {
         <div className="kpi"><div className="k">Atrasadas</div><div className="v" style={{ color: overdue.length ? 'var(--bad)' : undefined }}>{overdue.length}</div><div className="d">prazo ultrapassado</div></div>
         <div className="kpi"><div className="k">Próximos 7 dias</div><div className="v">{soon.length}</div><div className="d">com prazo esta semana</div></div>
         <div className="kpi"><div className="k">Concluídas</div><div className="v">{tasks.length ? Math.round((done / tasks.length) * 100) : 0}%</div><div className="d">{done} de {tasks.length}</div></div>
-        <div className="kpi"><div className="k">As minhas</div><div className="v">{all.filter((t) => t.clientId === client.id && t.assigneeId === me && t.status !== 'Concluído').length}</div><div className="d">em aberto · {users.find((u) => u.id === me)?.name}</div></div>
+        <div className="kpi"><div className="k">As minhas</div><div className="v">{all.filter((t) => (!client || t.clientId === client.id) && t.assigneeId === me && t.status !== 'Concluído').length}</div><div className="d">em aberto · {users.find((u) => u.id === me)?.name}</div></div>
       </div>
 
       <div className="row task-toolbar">
@@ -86,10 +94,14 @@ export default function Tasks() {
           <button className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><List size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Lista</button>
           <button className={view === 'timeline' ? 'on' : ''} onClick={() => setView('timeline')}><GanttChart size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Cronograma</button>
         </div>
-        <select className="select" style={{ width: 'auto', maxWidth: 260 }} aria-label="Campanha" value={campaignId} onChange={(e) => setCampaign(e.target.value)}>
+        <select className="select" style={{ width: 'auto', maxWidth: 220 }} aria-label="Cliente" value={clientFilter} onChange={(e) => setClient(e.target.value)}>
+          <option value="">Todos os clientes</option>
+          {[...clients].sort((a, b) => a.name.localeCompare(b.name, 'pt')).map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
+        </select>
+        {client && <select className="select" style={{ width: 'auto', maxWidth: 260 }} aria-label="Campanha" value={campaignId} onChange={(e) => setCampaign(e.target.value)}>
           <option value="">Todas as campanhas</option>
           {campaigns.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}
-        </select>
+        </select>}
         <select className="select" style={{ width: 'auto' }} aria-label="Responsável" value={assignee} onChange={(e) => setAssignee(e.target.value)}>
           <option value="">Todos os responsáveis</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
         </select>
@@ -133,7 +145,7 @@ export default function Tasks() {
                           <span className={'pill ' + PRIORITY_CLS[t.priority]} style={{ marginLeft: 'auto' }}>{t.priority}</span>
                         </div>
                         <div className="task-title">{t.title || 'Sem título'}</div>
-                        {!campaignId && <div className="small muted task-camp">{campName(t.campaignId)}</div>}
+                        {!campaignId && <div className="small muted task-camp">{campName(t.campaignId, t.clientId)}</div>}
                         <div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}>
                           <span className="small muted">{t.type}</span>
                           {t.checklist.length > 0 && <span className="small muted" title="Checklist"><CheckSquare size={12} style={{ verticalAlign: -2 }} /> {ck}/{t.checklist.length}</span>}
@@ -160,7 +172,7 @@ export default function Tasks() {
                 <tr key={t.id} className="clickable" onClick={() => setEditing(structuredClone(t))} {...rowKeys(() => setEditing(structuredClone(t)))}>
                   <td className="mono small">{t.key}</td>
                   <td><b style={{ fontWeight: 600 }}>{t.title}</b>{t.checklist.length > 0 && <span className="small muted"> · {t.checklist.filter((c) => c.done).length}/{t.checklist.length}</span>}</td>
-                  <td className="small">{campName(t.campaignId)}</td>
+                  <td className="small">{campName(t.campaignId, t.clientId)}</td>
                   <td className="small">{t.media && <i className="dot" style={{ background: mediaColor(t.media), marginRight: 5 }} />}{t.type}</td>
                   <td><span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><Avatar u={users.find((u) => u.id === t.assigneeId)} /><span className="small">{users.find((u) => u.id === t.assigneeId)?.name ?? '—'}</span></span></td>
                   <td><span className={'pill ' + PRIORITY_CLS[t.priority]}>{t.priority}</span></td>
@@ -229,13 +241,16 @@ function TaskDrawer({ initial, onClose }: { initial: Task; onClose: () => void }
   const del = useStore((s) => s.deleteTask);
   const addComment = useStore((s) => s.addTaskComment);
   const users = useStore((s) => s.users);
-  const { campaigns } = useClient();
+  const clients = useStore((s) => s.clients);
+  const allTasks = useStore((s) => s.tasks);
+  const allCampaigns = useStore((s) => s.campaigns);
   const exists = useStore((s) => s.tasks.some((t) => t.id === initial.id));
   const live = useStore((s) => s.tasks.find((t) => t.id === initial.id));
   const [t, setT] = useState<Task>(initial);
   const [item, setItem] = useState('');
   const [comment, setComment] = useState('');
   const u = (p: Partial<Task>) => setT({ ...t, ...p });
+  const campaigns = allCampaigns.filter((c) => c.clientId === t.clientId).sort((a, b) => b.start.localeCompare(a.start));
   const comments = live?.comments ?? t.comments;
   const doneCount = t.checklist.filter((c) => c.done).length;
   return (
@@ -258,6 +273,9 @@ function TaskDrawer({ initial, onClose }: { initial: Task; onClose: () => void }
               <Field label="Responsável"><select className="select" value={t.assigneeId ?? ''} onChange={(e) => u({ assigneeId: e.target.value || undefined })}><option value="">—</option>{users.map((x) => <option key={x.id} value={x.id}>{x.name}{x.role ? ` · ${x.role}` : ''}</option>)}</select></Field>
               <Field label="Início"><input className="input" type="date" value={t.start ?? ''} onChange={(e) => u({ start: e.target.value || undefined })} /></Field>
               <Field label="Prazo"><input className="input" type="date" value={t.due ?? ''} min={t.start} onChange={(e) => u({ due: e.target.value || undefined })} /></Field>
+              <Field label="Cliente">{exists
+                ? <input className="input" value={clients.find((c) => c.id === t.clientId)?.name ?? ''} disabled />
+                : <select className="select" value={t.clientId} onChange={(e) => { const c = clients.find((x) => x.id === e.target.value)!; u({ clientId: c.id, campaignId: undefined, key: nextKey(c, allTasks) }); }}>{[...clients].sort((a, b) => a.name.localeCompare(b.name, 'pt')).map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}</select>}</Field>
               <Field label="Campanha" className="full"><select className="select" value={t.campaignId ?? ''} onChange={(e) => u({ campaignId: e.target.value || undefined })}><option value="">Cliente (sem campanha)</option>{campaigns.map((c) => <option key={c.id} value={c.id}>{c.number} · {c.name}</option>)}</select></Field>
               <Field label="Meio"><select className="select" value={t.media ?? ''} onChange={(e) => u({ media: e.target.value || undefined })}><option value="">Todos / nenhum</option>{ALL_MEDIA.map((m) => <option key={m}>{m}</option>)}</select></Field>
             </div>
