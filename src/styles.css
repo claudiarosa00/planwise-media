@@ -961,3 +961,37 @@ tr.clickable:focus-visible { outline: 2px solid var(--accent); outline-offset: -
 .stepper .step { min-width: 0; }
 .stepper .step-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .stepper .step-m { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* ---------- Plano: compact density ---------- */
+.dense .tbl th, .dense .tbl td { padding: 4px 7px; font-size: 12px; }
+.dense .tbl .pill { padding: 0 5px; font-size: 10.5px; }
+.dense .btn.icon { width: 24px; height: 24px; }
+.dense .sheet th, .dense .sheet td { height: 23px; }
+.dense table.sheet { font-size: 11.5px; }
+.dense .sheet .cell { padding: 0 5px; min-width: 56px; }
+.dense .kpis .kpi { padding: 8px 12px; }
+.dense .kpis .kpi .v { font-size: 18px; }
+.dense .card-h { padding-top: 8px; padding-bottom: 8px; }
+
+/* ---------- Plano: estrutura (ad sets × temas) ---------- */
+.struct-card { overflow: hidden; }
+.struct-h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.struct-h > span { font-size: 13px; }
+.struct-kpis { margin-left: auto; color: var(--ink-2); }
+.struct-b { padding: 10px 12px 12px; display: grid; gap: 10px; }
+.struct-edit { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.struct-edit > div { display: grid; gap: 4px; min-width: 0; }
+.struct-wrap { box-shadow: none; }
+.struct-tbl th, .struct-tbl td { padding: 4px 8px; font-size: 12px; vertical-align: top; }
+.struct-tbl thead th { white-space: nowrap; }
+.struct-tbl tbody th { text-align: left; font-weight: 600; min-width: 180px; max-width: 280px; }
+.struct-set { font-size: 12.5px; }
+.struct-name { display: block; font-size: 10.5px; font-weight: 400; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; text-align: left; padding: 0; }
+.struct-cell { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 6px; padding: 2px 7px; font-size: 12px; cursor: pointer; color: var(--ink); white-space: nowrap; }
+.struct-cell:hover { border-color: var(--accent); }
+.struct-cell svg { color: var(--ink-3); }
+@media (max-width: 900px) { .struct-edit { grid-template-columns: minmax(0, 1fr); } .struct-kpis { margin-left: 0; } }
+/* grid: empty cells of the group header row are presentational cells, styled like the headers */
+.sheet thead tr.groups td { position: sticky; top: 0; z-index: 3; height: 26px; background: var(--surface); }
+.sheet thead tr.groups td.sticky { z-index: 5; }
+.sheet thead tr.groups td.g-strat { box-shadow: inset 0 -2px 0 var(--ink-2); }

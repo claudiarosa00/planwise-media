@@ -193,12 +193,12 @@ export default function Planner({ media: tabMedia }: { embedded?: boolean; media
         <table className="sheet">
           <thead>
             <tr className="groups">
-              <th className="sticky" style={headStick[0]} />
-              <th className="sticky" style={headStick[1]} />
+              <td className="sticky" style={headStick[0]} aria-hidden="true" />
+              <td className="sticky" style={headStick[1]} aria-hidden="true" />
               <th className="sticky g-strat" style={headStick[2]}>Linha</th>
-              <th className="sticky g-strat" style={{ ...headStick[3], boxShadow: 'inset 0 -2px 0 var(--ink-2), 2px 0 0 var(--line-strong)' }} />
-              {groups.map((g) => <th key={g.g} colSpan={g.span} className={'g-' + g.g}>{g.label}</th>)}
-              <th />
+              <td className="sticky g-strat" style={{ ...headStick[3], boxShadow: 'inset 0 -2px 0 var(--ink-2), 2px 0 0 var(--line-strong)' }} aria-hidden="true" />
+              {groups.filter((g) => g.span > 0).map((g) => <th key={g.g} colSpan={g.span} className={'g-' + g.g}>{g.label}</th>)}
+              <td aria-hidden="true" />
             </tr>
             <tr className="cols">
               <th className="sticky" style={headStick[0]}><input type="checkbox" aria-label="Selecionar todas" checked={allSel} onChange={() => setSel(allSel ? [] : filtered.map((l) => l.id))} /></th>
@@ -206,7 +206,7 @@ export default function Planner({ media: tabMedia }: { embedded?: boolean; media
               <th className="sticky" style={headStick[2]}>{media === 'Digital' ? 'Plataforma' : 'Suporte'}</th>
               <th className="sticky" style={{ ...headStick[3], boxShadow: '2px 0 0 var(--line-strong)' }}>Formato</th>
               {cols.map((c) => <th key={c.key} className={c.kind === 'num' ? 'r' : ''} style={{ minWidth: c.w }} title={c.kind === 'num' ? METRICS[c.key].label : c.label}>{c.label}</th>)}
-              <th style={{ minWidth: 72 }} />
+              <th style={{ minWidth: 72 }}><span className="sr-only">Ações</span></th>
             </tr>
           </thead>
           <tbody>

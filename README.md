@@ -216,6 +216,13 @@ O estado de cada fase é calculado a partir do que já está registado na plataf
 
 **Separadores da campanha:** Dashboard · Briefing & Debrief (com os dados da campanha) · Plano (inserções, grelha de edição rápida e OPs) · Namings · Resumo & exportação · Reporting.
 
+**Vistas do Plano:**
+- **Inserções:** a lista por meio, com o resumo de cada meio.
+- **Grelha (edição rápida):** todos os campos editáveis numa tabela, como numa folha de cálculo.
+- **Estrutura** (digital): para cada formato, os ad sets em linhas e os temas em colunas, com os anúncios gerados em cada cruzamento (clique copia os nomes). Os ad sets e os temas editam-se aqui. Uma campanha de social com 5 ad sets × 7 temas cabe num ecrã.
+- **OPs:** as ordens de publicidade da campanha, por fornecedor ou por formato.
+- **Compacto:** reduz o espaçamento das tabelas e da grelha para ver mais linhas e colunas de uma vez.
+
 ## Ordens de publicidade (OP)
 
 A OP é o documento que se envia a cada fornecedor (canal, estação, publisher, exibidor) para comprar a campanha.

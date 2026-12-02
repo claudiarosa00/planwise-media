@@ -33,7 +33,7 @@ export default function CampaignWorkspace() {
   const traffic = campaign ? trafficOf(campaign) : { status: 'Em planeamento' as const, log: [] };
   const [selected, setSelected] = useState<string | null>(null);
   const insView = useStore((s) => s.insView);
-  const setInsView = (v: 'form' | 'grid' | 'orders') => useStore.setState({ insView: v });
+  const setInsView = (v: 'form' | 'grid' | 'structure' | 'orders') => useStore.setState({ insView: v });
   const client = useStore((s) => s.clients.find((c) => c.id === campaign?.clientId));
   const pms = useStore((s) => s.pms);
   const orders = useStore((s) => s.orders);

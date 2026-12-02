@@ -1,7 +1,8 @@
 import { CampaignOrders, OrderBadge, OrderButton } from './Orders';
+import PlanStructure from './PlanStructure';
 import { orderOfLine } from '../domain/orders';
 import { useState, type ReactNode } from 'react';
-import { AlertCircle, CalendarRange, FileSignature, CheckCircle2, Copy, LayoutList, Plus, Table2, Trash2, Tv } from 'lucide-react';
+import { AlertCircle, CalendarRange, FileSignature, Network, Rows4, CheckCircle2, Copy, LayoutList, Plus, Table2, Trash2, Tv } from 'lucide-react';
 import { useStore } from '../store/store';
 import { aggregate, solve } from '../engine/calc';
 import { compact, eur, fmt, shortDate, decN } from '../ui/format';
@@ -80,11 +81,12 @@ function Editor({ l, users, me }: { l: PlanLine; users: User[]; me: string }) {
 
 export default function Insertions({ campaign, lines, tree, selectedId, onSelect, view, setView }: {
   campaign: Campaign; lines: PlanLine[]; tree: NamingTree | null; selectedId: string | null; onSelect: (id: string | null) => void;
-  view: 'form' | 'grid' | 'orders'; setView: (v: 'form' | 'grid' | 'orders') => void;
+  view: 'form' | 'grid' | 'structure' | 'orders'; setView: (v: 'form' | 'grid' | 'structure' | 'orders') => void;
 }) {
   const addLine = useStore((s) => s.addLine);
   const duplicate = useStore((s) => s.duplicateLine);
   const orders = useStore((s) => s.orders);
+  const dense = useStore((s) => s.dense);
   const del = useStore((s) => s.deleteLines);
   const users = useStore((s) => s.users);
   const me = useStore((s) => s.currentUserId);
@@ -107,7 +109,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
   const count = (m: string) => lines.filter((l) => l.media === m).length;
 
   return (
-    <div className="stack" style={{ gap: 10 }}>
+    <div className={'stack' + (dense ? ' dense' : '')} style={{ gap: dense ? 6 : 10 }}>
       <div className="media-tabs" role="tablist" aria-label="Meio a planear">
         <button role="tab" aria-selected={media === 'all'} className={media === 'all' ? 'on' : ''} onClick={() => setMedia('all')}>Plano total</button>
         {ALL_MEDIA.map((m) => (
@@ -121,8 +123,10 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
         <div className="seg">
           <button className={view === 'form' ? 'on' : ''} onClick={() => setView('form')}><LayoutList size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Inserções</button>
           <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}><Table2 size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Grelha (edição rápida)</button>
+          {(media === 'all' || media === 'Digital') && <button className={view === 'structure' ? 'on' : ''} onClick={() => setView('structure')} title="Ad sets × temas de cada formato digital, num só ecrã"><Network size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Estrutura</button>}
           <button className={view === 'orders' ? 'on' : ''} onClick={() => setView('orders')}><FileSignature size={14} style={{ verticalAlign: -2, marginRight: 4 }} />OPs</button>
         </div>
+        <button className={'btn' + (dense ? ' on-btn' : '')} aria-pressed={dense} onClick={() => useStore.setState({ dense: !dense })} title="Mais linhas e colunas no ecrã"><Rows4 size={15} />Compacto</button>
         <button className={'btn' + (showFlow ? ' on-btn' : '')} onClick={() => setShowFlow(!showFlow)} aria-pressed={showFlow} disabled={!shown.length}>
           <CalendarRange size={15} />{showFlow ? 'Esconder flowchart' : 'Ver flowchart'}
         </button>
@@ -137,7 +141,8 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
       {media !== 'all' && media !== 'TV' && media !== 'Rádio' && shown.length > 0 && view === 'form' && <MediaSummary media={media} lines={shown} />}
       {showFlow && shown.length > 0 && <PlanFlowchart campaign={campaign} lines={shown} selectedId={selected?.id} onSelect={select} />}
 
-      {view === 'orders' ? <div className="card"><div className="card-h"><h2>Ordens de publicidade</h2><span className="sub">a enviar a cada fornecedor para comprar a campanha · também pode exportar a OP de cada formato na lista de inserções</span></div><div className="card-b"><CampaignOrders campaign={campaign} lines={media === 'all' ? lines : lines.filter((l) => l.media === media)} /></div></div>
+      {view === 'structure' && (media === 'all' || media === 'Digital') ? <PlanStructure lines={lines} tree={tree} />
+      : view === 'orders' ? <div className="card"><div className="card-h"><h2>Ordens de publicidade</h2><span className="sub">a enviar a cada fornecedor para comprar a campanha · também pode exportar a OP de cada formato na lista de inserções</span></div><div className="card-b"><CampaignOrders campaign={campaign} lines={media === 'all' ? lines : lines.filter((l) => l.media === media)} /></div></div>
       : view === 'grid' ? <Planner embedded media={media === 'all' ? undefined : media} /> : shown.length === 0 ? (
         <div className="card"><div className="empty">
           <h3>{media === 'all' ? 'Ainda sem inserções' : `Sem inserções de ${media}`}</h3>

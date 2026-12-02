@@ -68,7 +68,9 @@ interface State {
   /** Campaign the tasks page is filtered to ('' = all the client's tasks). */
   taskCampaignFilter: string;
   /** Plano: insertions as cards, as a quick-edit grid, or the OPs. */
-  insView: 'form' | 'grid' | 'orders';
+  insView: 'form' | 'grid' | 'structure' | 'orders';
+  /** Plano: compact density (more rows and columns on screen). */
+  dense: boolean;
   /** Workflow: client filter ('' = every client). */
   taskClientFilter: string;
   activeClientId: string;
@@ -212,7 +214,7 @@ function baseData() {
     negotiations: seedNegotiations(p.clients.map((c) => c.id)),
     clients: withClientFile(p.clients), campaigns: withTraffic(p.campaigns, p.lines, sampleUsers), lines: seedActuals(p.lines),
     billing: seedBillingRecords(withClientFile(p.clients), p.campaigns, seedActuals(p.lines)),
-    tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '', taskClientFilter: '', insView: 'form' as const,
+    tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '', taskClientFilter: '', insView: 'form' as const, dense: false,
     pos: samplePOs(withClientFile(p.clients), p.campaigns, p.lines), adopsValidated: {}, space: 'clients' as Space,
     specs: DEFAULT_SPECS, pmOpen: '',
     pms: [] as MaterialRequest[],
