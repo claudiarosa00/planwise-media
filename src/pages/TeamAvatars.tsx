@@ -14,7 +14,7 @@ export default function TeamAvatars({ campaign }: { campaign: Campaign }) {
       {[...byUser.entries()].map(([id, media]) => {
         const u = users.find((x) => x.id === id);
         if (!u) return null;
-        return <span key={id} className={'avatar' + (id === me ? ' me' : '')} title={`${u.name}${id === me ? ' (você)' : ''} editou: ${[...media].join(', ')}`}>{u.initials}</span>;
+        return <span key={id} className={'avatar' + (id === me ? ' me' : '')} title={`${u.name}${id === me ? ' (eu)' : ''} editou: ${[...media].join(', ')}`}>{u.initials}</span>;
       })}
     </div>
   );

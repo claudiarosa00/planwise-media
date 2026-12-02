@@ -1,7 +1,6 @@
 import { useStore } from '../store/store';
 import { campaignFolder, orderFileName, type OrderGrouping } from '../domain/orders';
 import { saveFile } from './download';
-import { orderPdfBytes } from './opPdf';
 
 const PDF = 'application/pdf';
 
@@ -22,6 +21,8 @@ export async function exportOrders(campaignId: string, lineIds: string[], groupi
 export async function saveOrders(orderIds: string[]): Promise<{ saved: number; total: number }> {
   const st = useStore.getState();
   let saved = 0;
+  // the PDF library is only loaded when an OP is exported
+  const { orderPdfBytes } = await import('./opPdf');
   for (const id of orderIds) {
     const o = st.orders.find((x) => x.id === id);
     if (!o) continue;

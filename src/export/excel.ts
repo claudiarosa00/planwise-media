@@ -990,7 +990,7 @@ function pmColumns(media: string): PMCol[] {
   const s = (k: keyof PMItem['spec'], h: string, w: number, wrap = true): PMCol => ({ h, w, v: (it) => (it.spec[k] as string | undefined) ?? '', wrap });
   const tail: PMCol[] = [s('notes', 'Notas técnicas', 40), s('deliverTo', 'Entregar a', 26)];
   switch (media) {
-    case 'Digital': return [...head.slice(0, 3), { h: 'Tema', w: 14, v: (_, p) => p.theme ?? '' }, ...head.slice(3), s('dimensions', 'Dimensões', 26), s('ratio', 'Proporção', 12, false), s('fileType', 'Ficheiro', 24), s('maxWeight', 'Peso máx.', 14), s('duration', 'Duração', 16), s('copy', 'Texto / copy', 34), ...tail, { h: 'URL de destino (com UTMs)', w: 46, v: (_, p) => (p.url ? { text: p.url, hyperlink: p.url } : '') }];
+    case 'Digital': return [...head.slice(0, 3), { h: 'Tema', w: 14, v: (_, p) => p.theme ?? '' }, ...head.slice(3), s('dimensions', 'Dimensões', 26), s('ratio', 'Proporção', 12, false), s('fileType', 'Ficheiro', 24), s('maxWeight', 'Peso máx.', 14), s('duration', 'Duração', 16), s('copy', 'Texto / copy', 34), ...tail, { h: 'URL de destino (com UTMs)', w: 46, v: (_, p) => (p.url ? (/^https?:\/\//i.test(p.url) ? { text: p.url, hyperlink: p.url } : p.url) : '') }];
     case 'TV': case 'Cinema': return [...head, s('duration', 'Duração', 18), s('dimensions', 'Vídeo', 24), s('fileType', 'Ficheiro', 28), s('audio', 'Áudio', 24), ...tail];
     case 'Rádio': return [...head, s('duration', 'Duração', 18), s('fileType', 'Ficheiro', 28), s('audio', 'Áudio', 24), ...tail];
     default: return [...head, s('dimensions', 'Dimensões', 30), s('fileType', 'Ficheiro', 28), s('maxWeight', 'Peso máx.', 14), s('duration', 'Duração', 14), ...tail];

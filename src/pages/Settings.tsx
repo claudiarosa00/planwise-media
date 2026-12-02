@@ -52,9 +52,10 @@ export default function Settings() {
   return (
     <>
       <div className="page-head"><div><h1>Settings</h1><p>Clientes e as suas audiências, regras de naming e de UTM, equipa, listas de referência, abreviaturas e benchmarks.</p></div></div>
-      <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{!admin && k !== 'audiences' && <Lock size={11} style={{ marginLeft: 5, verticalAlign: -1, opacity: 0.6 }} aria-label="só leitura" />}</button>)}</div>
+      <div className="tabs" role="tablist">{tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}{!admin && k !== 'audiences' && <Lock size={11} style={{ marginLeft: 5, verticalAlign: -1, opacity: 0.6 }} role="img" aria-label="só leitura" />}</button>)}</div>
       {locked && <div className="lock-note" role="note"><Lock size={14} />Só leitura. A estrutura da plataforma (clientes, regras de naming e UTM, listas, fórmulas, equipa e dados) só pode ser alterada pela equipa de IT. Pode criar e editar campanhas, inserções, negociações e audiências.</div>}
       <fieldset className="lock-fs" disabled={locked}>
+        <legend className="sr-only">Estrutura da plataforma</legend>
 
       {tab === 'utm' && (() => {
         const utm = settings.utm;

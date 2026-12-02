@@ -12,7 +12,7 @@ import type { Task, TaskPriority, TaskStatus, TaskType, User } from '../domain/t
 type View = 'board' | 'list' | 'timeline';
 
 function Avatar({ u }: { u?: User }) {
-  return u ? <span className="avatar" title={u.name} aria-label={u.name}>{u.initials}</span> : <span className="avatar empty" title="Sem responsável" aria-label="Sem responsável">—</span>;
+  return u ? <span className="avatar" title={u.name} role="img" aria-label={u.name}>{u.initials}</span> : <span className="avatar empty" title="Sem responsável" role="img" aria-label="Sem responsável">—</span>;
 }
 
 function DueTag({ t, day }: { t: Task; day: string }) {

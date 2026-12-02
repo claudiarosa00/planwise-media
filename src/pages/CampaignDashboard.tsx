@@ -54,7 +54,7 @@ export default function CampaignDashboard({ campaign, lines }: { campaign: Campa
       <section className="card">
         <div className="card-h"><h2>Ciclo da campanha</h2><span className="sub">{doneCount} de {stages.length} fases concluídas</span></div>
         <div className="card-b">
-          <ol className="lifecycle" aria-label="Fases da campanha">
+          <ol className="lifecycle">
             {stages.map((s, i) => <StageItem key={s.id} s={s} n={i + 1} current={s.id === now.id && s.state !== 'done'} onClick={act[s.id]?.run} />)}
           </ol>
           {now.state !== 'done' && next && (

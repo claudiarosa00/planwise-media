@@ -1,34 +1,36 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, LayoutGrid, Ruler, Radar } from 'lucide-react';
 import { hashToPage, spaceForPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import { FolderControl } from './ui/FolderControl';
 import { UserSwitcher } from './ui/UserSwitcher';
 import Home from './pages/Home';
-import { SpecsPage } from './pages/Settings';
 import { TOOLS, toolOf, type Tool } from './domain/teams';
 import { CommandPalette } from './ui/CommandPalette';
-import OrdersPage from './pages/Orders';
 import { onSaved } from './export/download';
 
 // tell the user where each file was written when an export folder is in use
 onSaved((text) => useStore.getState().notify(text));
-import ClientDashboard from './pages/ClientDashboard';
-import ClientCampaigns from './pages/ClientCampaigns';
-import CampaignWorkspace from './pages/CampaignWorkspace';
-import Settings from './pages/Settings';
-import Negotiations from './pages/Negotiations';
-import ClientFile from './pages/ClientFile';
-import Tasks from './pages/Tasks';
-import MediaSpace from './pages/MediaSpace';
-import AdOpsSpace from './pages/AdOpsSpace';
-import FinanceSpace from './pages/FinanceSpace';
-import ValueSpace from './pages/ValueSpace';
-import Miner from './pages/Miner';
-import Materials from './pages/Materials';
 import { spacesFor, type Space } from './domain/teams';
-import Billing from './pages/Billing';
 import type { Campaign } from './domain/types';
+
+// pages are loaded when first opened, so the first screen loads faster
+const SpecsPage = lazy(() => import('./pages/Settings').then((m) => ({ default: m.SpecsPage })));
+const OrdersPage = lazy(() => import('./pages/Orders'));
+const ClientDashboard = lazy(() => import('./pages/ClientDashboard'));
+const ClientCampaigns = lazy(() => import('./pages/ClientCampaigns'));
+const CampaignWorkspace = lazy(() => import('./pages/CampaignWorkspace'));
+const Settings = lazy(() => import('./pages/Settings'));
+const Negotiations = lazy(() => import('./pages/Negotiations'));
+const ClientFile = lazy(() => import('./pages/ClientFile'));
+const Tasks = lazy(() => import('./pages/Tasks'));
+const MediaSpace = lazy(() => import('./pages/MediaSpace'));
+const AdOpsSpace = lazy(() => import('./pages/AdOpsSpace'));
+const FinanceSpace = lazy(() => import('./pages/FinanceSpace'));
+const ValueSpace = lazy(() => import('./pages/ValueSpace'));
+const Miner = lazy(() => import('./pages/Miner'));
+const Materials = lazy(() => import('./pages/Materials'));
+const Billing = lazy(() => import('./pages/Billing'));
 
 function toggleTheme() {
   const root = document.documentElement;
@@ -54,7 +56,7 @@ function ClientSwitcher() {
   return (
     <div className="client-switch" ref={ref}>
       <div className="nav-label" style={{ paddingTop: 0 }}>Cliente</div>
-      <button className="cs-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Escolher cliente">
+      <button className="cs-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-haspopup="listbox" title="Escolher cliente">
         <span className="cs-num num">{client?.number}</span>
         <span className="cs-name" style={{ flex: 1, minWidth: 0 }}>{client?.name}</span>
         <ChevronsUpDown size={14} />
@@ -278,13 +280,13 @@ export default function App() {
         <div className="side-resize" role="separator" aria-orientation="vertical" aria-label="Redimensionar menu lateral" aria-valuenow={side.w} aria-valuemin={SIDE_MIN} aria-valuemax={SIDE_MAX} tabIndex={0}
           onPointerDown={side.onPointerDown} onKeyDown={side.onKeyDown} onDoubleClick={side.reset} title="Arraste para ajustar a largura · duplo clique repõe" />
         <div className="side-brand">
-          <button className="brand-home" onClick={() => go('home')} title="Voltar ao menu inicial" aria-label={`Menu inicial (está em ${TOOL_LABEL[tool]})`}>
-            <div className="brand-mark"><LayoutGrid size={14} /></div>
-            <div className="brand-name">Planwise<span className="brand-tool">{TOOL_LABEL[tool]}</span></div>
+          <button className="brand-home" onClick={() => go('home')} title="Voltar ao menu inicial">
+            <span className="brand-mark"><LayoutGrid size={14} /></span>
+            <span className="brand-name">Planwise<span className="brand-tool">{TOOL_LABEL[tool]}</span></span>
           </button>
           <button className="side-hide" onClick={() => toggleSide(true)} aria-label="Esconder menu lateral" title="Esconder menu ( [ )"><PanelLeftClose size={15} /></button>
         </div>
-        <button className="side-find" onClick={() => window.dispatchEvent(new Event('planwise:search'))} aria-label="Pesquisar em toda a agência (Ctrl+K)"><Search size={13} /><span>Pesquisar na agência…</span><kbd>Ctrl K</kbd></button>
+        <button className="side-find" onClick={() => window.dispatchEvent(new Event('planwise:search'))}><Search size={13} /><span>Pesquisar na agência…</span><kbd>Ctrl K</kbd></button>
         <div className="side-body">
         {space === 'clients' ? <>
         <ClientSwitcher />
@@ -338,6 +340,7 @@ export default function App() {
           <button className={page === 'settings' ? 'active' : ''} onClick={() => go('settings')}>Settings</button>
         </nav>
         <main className="content">
+          <Suspense fallback={<div className="empty" style={{ paddingTop: 80 }} role="status">A abrir…</div>}>
           {page === 'client-dashboard' && <ClientDashboard />}
           {page === 'client-campaigns' && <ClientCampaigns />}
           {page === 'campaign' && <CampaignWorkspace key={activeCampaignId} />}
@@ -355,6 +358,7 @@ export default function App() {
           {page === 'client-file' && <ClientFile />}
           {page === 'billing' && <Billing />}
           {page === 'settings' && <Settings />}
+          </Suspense>
         </main>
       </div>
       <Toast />
