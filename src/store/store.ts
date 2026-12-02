@@ -13,21 +13,23 @@ import { defaultSettings, newLine, sampleUsers, uid } from '../domain/sampleData
 import { generatePortfolio } from '../domain/generate';
 import { changeBuyType, editValue, recalc, toggleManual } from '../engine/calc';
 import { idbStorage } from './idbStorage';
+import { deleteFile } from './files';
 import { withBreakPlan } from '../domain/breakPlan';
 import { starterAudiences } from '../domain/segmentation';
 import { migrateNegotiations, seedNegotiations } from '../domain/negotiations';
 import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
-export type Page = 'home' | 'specs' | 'team-media' | 'team-adops' | 'team-value' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
+export type Page = 'home' | 'specs' | 'csbuilder-ext' | 'team-programmatic' | 'team-media' | 'team-adops' | 'team-value' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
 export type CampaignTab = 'dashboard' | 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
-const HASH: Record<Page, string> = { home: 'inicio', specs: 'especificacoes', 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-value': 'value', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
+const HASH: Record<Page, string> = { home: 'inicio', specs: 'especificacoes', 'csbuilder-ext': 'csbuilder', 'team-programmatic': 'programmatic', 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-value': 'value', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
 /** The space (and so the tool) a page belongs to; client pages keep the current team space. */
 export function spaceForPage(page: Page, current: Space): Space {
-  if (page === 'materials' || page === 'specs') return 'csbuilder';
+  if (page === 'materials' || page === 'specs' || page === 'csbuilder-ext') return 'csbuilder';
   if (page === 'tasks') return 'workflow';
+  if (page === 'team-programmatic') return 'programmatic';
   if (page === 'team-value') return 'value';
   if (page === 'miner') return 'miner';
   if (page === 'team-media') return 'media';
@@ -336,7 +338,7 @@ export const useStore = create<State>()(
         return created.length;
       },
       setSpace: (space) => {
-        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'value' ? 'team-value' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'csbuilder' ? 'materials' : space === 'campaigns' ? 'client-campaigns' : space === 'workflow' ? 'tasks' : space === 'it' ? 'team-it' : 'client-dashboard';
+        const page: Page = space === 'media' ? 'team-media' : space === 'adops' ? 'team-adops' : space === 'value' ? 'team-value' : space === 'finance' ? 'team-finance' : space === 'miner' ? 'miner' : space === 'csbuilder' ? 'materials' : space === 'programmatic' ? 'team-programmatic' : space === 'campaigns' ? 'client-campaigns' : space === 'workflow' ? 'tasks' : space === 'it' ? 'team-it' : 'client-dashboard';
         set({ space, page }); setHash(page);
       },
       upsertPM: (pm) => set((s) => ({ pms: s.pms.some((x) => x.id === pm.id) ? s.pms.map((x) => (x.id === pm.id ? pm : x)) : [...s.pms, pm] })),
@@ -415,19 +417,24 @@ export const useStore = create<State>()(
         return c.id;
       },
       updateCampaign: (id, patch) => set((s) => ({ campaigns: s.campaigns.map((c) => (c.id === id ? { ...c, ...patch } : c)) })),
-      deleteCampaign: (id) => set((s) => ({
+      deleteCampaign: (id) => set((s) => {
+        // the briefing documents of the campaign go too
+        for (const f of s.campaigns.find((c) => c.id === id)?.brief?.files ?? []) void deleteFile(f.id);
+        return {
         campaigns: s.campaigns.filter((c) => c.id !== id),
         lines: s.lines.filter((l) => l.campaignId !== id),
         activeCampaignId: s.activeCampaignId === id ? '' : s.activeCampaignId,
         page: s.activeCampaignId === id ? 'client-campaigns' : s.page,
-      })),
+      };
+      }),
       duplicateCampaign: (id) => {
         const s = get();
         const src = s.campaigns.find((c) => c.id === id);
         if (!src) return '';
         const nid = uid('cmp');
-        const copy: Campaign = { ...structuredClone(src), id: nid, number: nextNumber(s.campaigns, CAMPAIGN_NUMBER_START), name: src.name + ' (cópia)', code: src.code + '-C', status: 'Rascunho' };
-        const lines = s.lines.filter((l) => l.campaignId === id).map((l) => ({ ...structuredClone(l), id: uid('ln'), campaignId: nid }));
+        const copy: Campaign = { ...structuredClone(src), id: nid, number: nextNumber(s.campaigns, CAMPAIGN_NUMBER_START), name: src.name + ' (cópia)', code: src.code + '-C', status: 'Rascunho', brief: undefined, debrief: undefined, traffic: undefined, insights: undefined };
+        // a copy is a new campaign: it gets its own briefing, debrief, trafficking and reporting
+        const lines = s.lines.filter((l) => l.campaignId === id).map((l) => ({ ...structuredClone(l), id: uid('ln'), campaignId: nid, actual: undefined, prog: undefined }));
         set({ campaigns: [...s.campaigns, copy], lines: [...s.lines, ...lines] });
         return nid;
       },

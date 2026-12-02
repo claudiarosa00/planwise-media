@@ -8,7 +8,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com", "img-src 'self' data: blob:", "connect-src 'self'",
-  "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+  "frame-src https:", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
 ].join('; ');
 const csp: Plugin = { name: 'csp', apply: 'build', transformIndexHtml: (html) => html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`) };
 

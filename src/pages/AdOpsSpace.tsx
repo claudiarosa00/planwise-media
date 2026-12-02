@@ -19,7 +19,7 @@ export default function AdOpsSpace() {
   const [tab, setTab] = useState<'traffic' | 'billing'>('traffic');
   return (
     <>
-      <div className="page-head"><div><h1>Programmatic & AdOps</h1></div></div>
+      <div className="page-head"><div><h1>AdOps</h1></div></div>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'traffic'} className={tab === 'traffic' ? 'on' : ''} onClick={() => setTab('traffic')}>Trafficking</button>
         <button role="tab" aria-selected={tab === 'billing'} className={tab === 'billing' ? 'on' : ''} onClick={() => setTab('billing')}>Validação para faturação</button>

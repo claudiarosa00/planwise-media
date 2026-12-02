@@ -4,7 +4,7 @@ import { useIsAdmin, useStore } from '../store/store';
 import { RELATIONS, DEFAULT_INPUTS } from '../engine/calc';
 import { LEVEL_LABELS } from '../engine/naming';
 import { METRICS } from '../ui/format';
-import { ConfirmButton, TagInput } from '../ui/common';
+import { ConfirmButton, Field, TagInput } from '../ui/common';
 import { TemplateEditor, TokenTemplateEditor } from '../ui/TemplateEditor';
 import { UTM_PARAMS } from '../engine/utm';
 import type { AccessLevel, NamingField, UserRole, UtmParam } from '../domain/types';
@@ -14,7 +14,7 @@ import type { Benchmark, Client, NamingLevel, Taxonomy } from '../domain/types';
 import type { FormatSpec } from '../domain/specs';
 import { ALL_MEDIA } from '../domain/media';
 
-type Tab = 'audiences' | 'utm' | 'team' | 'clients' | 'taxonomy' | 'abbr' | 'templates' | 'metrics' | 'benchmarks' | 'specs' | 'data';
+type Tab = 'audiences' | 'utm' | 'team' | 'clients' | 'taxonomy' | 'abbr' | 'templates' | 'metrics' | 'benchmarks' | 'integrations' | 'data';
 
 export default function Settings() {
   const settings = useStore((s) => s.settings);
@@ -46,7 +46,7 @@ export default function Settings() {
   const [newVal, setNewVal] = useState('');
   const [abbrQ, setAbbrQ] = useState('');
 
-  const tabs: [Tab, string][] = [['clients', 'Clientes'], ['audiences', 'Audiências do cliente'], ['utm', 'Regras de UTM'], ['team', 'Equipa'], ['taxonomy', 'Meios, canais e formatos'], ['abbr', 'Abreviaturas'], ['templates', 'Regras de naming'], ['metrics', 'Métricas e fórmulas'], ['benchmarks', 'Benchmarks'], ['data', 'Dados']];
+  const tabs: [Tab, string][] = [['clients', 'Clientes'], ['audiences', 'Audiências do cliente'], ['utm', 'Regras de UTM'], ['team', 'Equipa'], ['taxonomy', 'Meios, canais e formatos'], ['abbr', 'Abreviaturas'], ['templates', 'Regras de naming'], ['metrics', 'Métricas e fórmulas'], ['benchmarks', 'Benchmarks'], ['integrations', 'Integrações'], ['data', 'Dados']];
   const setBm = (i: number, p: Partial<Benchmark>) => setSettings({ ...settings, benchmarks: settings.benchmarks.map((b, j) => (j === i ? { ...b, ...p } : b)) });
 
   return (
@@ -296,6 +296,19 @@ export default function Settings() {
         </div>
       )}
 
+
+      {tab === 'integrations' && (
+        <div className="card" style={{ maxWidth: 760 }}>
+          <div className="card-h"><h2>CSBuilder da agência</h2><span className="sub">abre dentro da ferramenta CSBuilder do Planwise</span></div>
+          <div className="card-b form-grid">
+            <Field label="Endereço (URL)" hint={settings.integrations?.csbuilderUrl && !/^https:\/\//i.test(settings.integrations.csbuilderUrl) ? 'tem de começar por https://' : undefined} className="full">
+              <input className="input mono" type="url" placeholder="https://csbuilder.agencia.pt/…" value={settings.integrations?.csbuilderUrl ?? ''} onChange={(e) => setSettings({ ...settings, integrations: { ...settings.integrations, csbuilderUrl: e.target.value.trim() || undefined } })} />
+            </Field>
+            <Field label="Nome no menu"><input className="input" placeholder="CSBuilder da agência" value={settings.integrations?.csbuilderName ?? ''} onChange={(e) => setSettings({ ...settings, integrations: { ...settings.integrations, csbuilderName: e.target.value || undefined } })} /></Field>
+            <p className="small muted full" style={{ margin: 0 }}>Se o CSBuilder não permitir ser aberto dentro de outra página, aparece um botão para o abrir numa janela nova. O login é o do próprio CSBuilder.</p>
+          </div>
+        </div>
+      )}
 
       {tab === 'data' && (
         <div className="card" style={{ maxWidth: 640 }}>

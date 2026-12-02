@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Megaphone, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, LayoutGrid, Ruler, Radar } from 'lucide-react';
+import { BarChart3, CalendarDays, Handshake, Check, ChevronsUpDown, Contact, FolderKanban, KanbanSquare, Moon, Plus, Receipt, Search, Settings as Cog, Megaphone, Cpu, ExternalLink, PackageOpen, FileSignature, PanelLeftClose, PanelLeftOpen, LayoutGrid, Ruler, Radar } from 'lucide-react';
 import { hashToPage, spaceForPage, useClient, useStore } from './store/store';
 import { Toast, useOutside } from './ui/common';
 import { FolderControl } from './ui/FolderControl';
@@ -26,6 +26,8 @@ const ClientFile = lazy(() => import('./pages/ClientFile'));
 const Tasks = lazy(() => import('./pages/Tasks'));
 const MediaSpace = lazy(() => import('./pages/MediaSpace'));
 const AdOpsSpace = lazy(() => import('./pages/AdOpsSpace'));
+const ProgrammaticSpace = lazy(() => import('./pages/ProgrammaticSpace'));
+const CSBuilderExternal = lazy(() => import('./pages/CSBuilderExternal'));
 const FinanceSpace = lazy(() => import('./pages/FinanceSpace'));
 const ValueSpace = lazy(() => import('./pages/ValueSpace'));
 const Miner = lazy(() => import('./pages/Miner'));
@@ -191,8 +193,8 @@ const TOOL_LABEL = Object.fromEntries(TOOLS.map((t) => [t.id, t.label])) as Reco
 function TeamNav() {
   const space = useStore((s) => s.space);
   const setSpace = useStore((s) => s.setSpace);
-  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', value: 'Value', finance: 'Finance', miner: 'Miner', it: 'IT · estrutura e acessos', csbuilder: 'CSBuilder', workflow: 'Workflow', campaigns: 'Campanhas' }[space];
-  if (space === 'workflow' || space === 'adops') return <WorkflowNav />;
+  const label = { clients: '', media: 'Media · visão da agência', adops: 'Programmatic & AdOps', value: 'Value', finance: 'Finance', miner: 'Miner', it: 'IT · estrutura e acessos', csbuilder: 'CSBuilder', workflow: 'Workflow', campaigns: 'Campanhas', programmatic: 'Programmatic' }[space];
+  if (space === 'workflow' || space === 'adops' || space === 'media' || space === 'programmatic') return <WorkflowNav />;
   if (space === 'csbuilder') return <CSBuilderNav />;
   return (
     <div className="team-nav">
@@ -207,12 +209,14 @@ function WorkflowNav() {
   const page = useStore((s) => s.page);
   const go = useStore((s) => s.go);
   const me = useStore((s) => s.users.find((u) => u.id === s.currentUserId));
-  const adops = spacesFor(me).some((x) => x.id === 'adops');
+  const can = (id: string) => spacesFor(me).some((x) => x.id === id);
   return (
     <div className="team-nav">
       <div className="nav-label">Workflow</div>
       <button className={'nav-item' + (page === 'tasks' ? ' active' : '')} onClick={() => go('tasks')}><KanbanSquare size={15} />Tarefas</button>
-      {adops && <button className={'nav-item' + (page === 'team-adops' ? ' active' : '')} onClick={() => go('team-adops')}><Radar size={15} />Programmatic & AdOps</button>}
+      {can('media') && <button className={'nav-item' + (page === 'team-media' ? ' active' : '')} onClick={() => go('team-media')}><Megaphone size={15} />Media</button>}
+      {can('programmatic') && <button className={'nav-item' + (page === 'team-programmatic' ? ' active' : '')} onClick={() => go('team-programmatic')}><Cpu size={15} />Programmatic</button>}
+      {can('adops') && <button className={'nav-item' + (page === 'team-adops' ? ' active' : '')} onClick={() => go('team-adops')}><Radar size={15} />AdOps</button>}
     </div>
   );
 }
@@ -220,12 +224,14 @@ function WorkflowNav() {
 /** CSBuilder: material requests of every client, and the technical specifications library. */
 function CSBuilderNav() {
   const page = useStore((s) => s.page);
+  const extName = useStore((s) => s.settings.integrations?.csbuilderName) || 'CSBuilder da agência';
   const go = useStore((s) => s.go);
   return (
     <div className="team-nav">
       <div className="nav-label">CSBuilder</div>
       <button className={'nav-item' + (page === 'materials' ? ' active' : '')} onClick={() => { useStore.setState({ pmOpen: '' }); go('materials'); }}><PackageOpen size={15} />Pedidos de materiais</button>
       <button className={'nav-item' + (page === 'specs' ? ' active' : '')} onClick={() => go('specs')}><Ruler size={15} />Especificações técnicas</button>
+      <button className={'nav-item' + (page === 'csbuilder-ext' ? ' active' : '')} onClick={() => go('csbuilder-ext')}><ExternalLink size={15} />{extName}</button>
     </div>
   );
 }
@@ -301,7 +307,6 @@ export default function App() {
         <CampaignList nav={<>
           <button className={'nav-item' + (page === 'client-campaigns' ? ' active' : '')} onClick={() => go('client-campaigns')}><FolderKanban size={15} />Todas as campanhas<span className="count">{campaigns.length}</span></button>
           <button className={'nav-item' + (page === 'orders' ? ' active' : '')} onClick={() => go('orders')}><FileSignature size={15} />Ordens de publicidade</button>
-          {allowed('media') && <button className={'nav-item' + (page === 'team-media' ? ' active' : '')} onClick={() => go('team-media')}><Megaphone size={15} />Visão da agência</button>}
           <div className="nav-sep" />
         </>} />
         </> : <TeamNav />}
@@ -331,11 +336,10 @@ export default function App() {
           </> : <>
           <button className={page === 'client-campaigns' ? 'active' : ''} onClick={() => go('client-campaigns')}>Campanhas</button>
           <button className={page === 'orders' ? 'active' : ''} onClick={() => go('orders')}>OPs</button>
-          {allowed('media') && <button className={page === 'team-media' ? 'active' : ''} onClick={() => go('team-media')}>Visão da agência</button>}
           </>}
           {tool === 'campaigns' && activeCampaignId && <button className={page === 'campaign' ? 'active' : ''} onClick={() => go('campaign')}>Campanha aberta</button>}
           </>}
-          {tool === 'workflow' && <><button className={page === 'tasks' ? 'active' : ''} onClick={() => go('tasks')}>Tarefas</button>{allowed('adops') && <button className={page === 'team-adops' ? 'active' : ''} onClick={() => go('team-adops')}>Programmatic & AdOps</button>}</>}
+          {tool === 'workflow' && <><button className={page === 'tasks' ? 'active' : ''} onClick={() => go('tasks')}>Tarefas</button>{allowed('media') && <button className={page === 'team-media' ? 'active' : ''} onClick={() => go('team-media')}>Media</button>}{allowed('programmatic') && <button className={page === 'team-programmatic' ? 'active' : ''} onClick={() => go('team-programmatic')}>Programmatic</button>}{allowed('adops') && <button className={page === 'team-adops' ? 'active' : ''} onClick={() => go('team-adops')}>AdOps</button>}</>}
           {tool === 'csbuilder' && <><button className={page === 'materials' ? 'active' : ''} onClick={() => { useStore.setState({ pmOpen: '' }); go('materials'); }}>Pedidos</button><button className={page === 'specs' ? 'active' : ''} onClick={() => go('specs')}>Especificações</button></>}
           <button className={page === 'settings' ? 'active' : ''} onClick={() => go('settings')}>Settings</button>
         </nav>
@@ -347,9 +351,11 @@ export default function App() {
           {page === 'negotiations' && <Negotiations />}
           {page === 'tasks' && <Tasks />}
           {page === 'materials' && (allowed('csbuilder') ? <Materials /> : <NoAccess />)}
+          {page === 'csbuilder-ext' && (allowed('csbuilder') ? <CSBuilderExternal /> : <NoAccess />)}
           {page === 'specs' && (allowed('csbuilder') ? <SpecsPage /> : <NoAccess />)}
           {page === 'orders' && <OrdersPage />}
           {page === 'team-media' && (allowed('media') ? <MediaSpace /> : <NoAccess />)}
+          {page === 'team-programmatic' && (allowed('programmatic') ? <ProgrammaticSpace /> : <NoAccess />)}
           {page === 'team-adops' && (allowed('adops') ? <AdOpsSpace /> : <NoAccess />)}
           {page === 'team-value' && (allowed('value') ? <ValueSpace /> : <NoAccess />)}
           {page === 'team-finance' && (allowed('finance') ? <FinanceSpace /> : <NoAccess />)}

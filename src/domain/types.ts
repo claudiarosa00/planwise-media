@@ -76,6 +76,9 @@ export interface FeeRule {
 }
 
 /** Delivered (real) figures of an insertion, entered while the campaign runs. */
+export type ProgStatus = 'Por configurar' | 'Deal pedido' | 'Em configuração' | 'Live' | 'Pausado' | 'Terminado';
+export interface ProgrammaticInfo { dealType?: 'Open auction' | 'PMP' | 'PG'; dealId?: string; seat?: string; status?: ProgStatus; note?: string }
+
 export interface LineActuals {
   spend?: number;
   impressions?: number;
@@ -177,7 +180,19 @@ export interface Campaign {
   debrief?: CampaignDebrief;
 }
 
-export interface CampaignBrief { receivedAt?: string; from?: string; text?: string; kpis?: string; mandatories?: string }
+export interface BriefFile { id: string; name: string; size: number; type: string; at: string; by?: string }
+/** The client's briefing: the documents received and the standard fields every brief must answer. */
+export interface CampaignBrief {
+  receivedAt?: string; from?: string;
+  /** Context and business challenge. */
+  text?: string;
+  objectives?: string; kpis?: string; target?: string; message?: string; geography?: string;
+  periodStart?: string; periodEnd?: string; budget?: number;
+  mediaIn?: string; mediaOut?: string; mandatories?: string; competitors?: string; assets?: string;
+  /** Date the client expects the plan. */
+  deadline?: string; approver?: string;
+  files?: BriefFile[];
+}
 export interface CampaignDebrief { text?: string; sentAt?: string; approvedAt?: string; by?: string }
 
 export interface ReportInsights { general?: string; media?: Record<string, string>; updatedAt?: string; updatedBy?: string }
@@ -301,6 +316,8 @@ export interface PlanLine {
   breakPlan?: BreakPlan;
   /** Delivered figures (acompanhamento). */
   actual?: LineActuals;
+  /** Programmatic buying (DSP): deal and setup. */
+  prog?: ProgrammaticInfo;
   /** Collaboration: who changed this insertion last. */
   updatedBy?: string;
   updatedAt?: string;
@@ -409,6 +426,8 @@ export interface Settings {
   abbreviations: Record<string, string>;
   templates: Record<NamingLevel, NamingTemplate>;
   benchmarks: Benchmark[];
+  /** External tools linked inside the platform (set by IT). */
+  integrations?: { csbuilderUrl?: string; csbuilderName?: string };
 }
 
 export interface Filters {

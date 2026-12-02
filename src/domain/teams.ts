@@ -2,7 +2,7 @@ import type { Campaign, Client, PlanLine, POStatus, PurchaseOrder, Team, Traffic
 
 /** Teams, spaces and what each team can do. */
 
-export type Space = 'clients' | 'campaigns' | 'media' | 'adops' | 'value' | 'finance' | 'miner' | 'it' | 'csbuilder' | 'workflow';
+export type Space = 'clients' | 'campaigns' | 'media' | 'adops' | 'value' | 'finance' | 'miner' | 'it' | 'csbuilder' | 'workflow' | 'programmatic';
 
 export const SPACES: { id: Space; label: string; teams: Team[] }[] = [
   { id: 'clients', label: 'Clientes', teams: ['Media', 'AdOps', 'Value', 'Finance', 'IT', 'Direção'] },
@@ -14,6 +14,7 @@ export const SPACES: { id: Space; label: string; teams: Team[] }[] = [
   { id: 'miner', label: 'Miner', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
   { id: 'it', label: 'IT', teams: ['IT', 'Direção'] },
   { id: 'csbuilder', label: 'CSBuilder', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
+  { id: 'programmatic', label: 'Programmatic', teams: ['AdOps', 'Media', 'Direção', 'IT'] },
   { id: 'workflow', label: 'Workflow', teams: ['Media', 'AdOps', 'Value', 'Finance', 'Direção', 'IT'] },
 ];
 
@@ -40,16 +41,16 @@ export const spacesFor = (u?: User) => SPACES.filter((s) => s.teams.includes(tea
 export type Tool = 'clients' | 'campaigns' | 'workflow' | 'value' | 'finance' | 'miner' | 'csbuilder';
 export const TOOLS: { id: Tool; label: string; space: Space; desc: string }[] = [
   { id: 'clients', label: 'Clientes', space: 'clients', desc: 'A informação de cada cliente: visão geral, ficha de cliente com fees e contactos, faturação e negociações.' },
-  { id: 'campaigns', label: 'Campanhas', space: 'campaigns', desc: 'Planos de cada cliente: inserções, namings, resumo e exportações, OPs e reporting, e a visão da agência.' },
-  { id: 'workflow', label: 'Workflow', space: 'workflow', desc: 'Tarefas das campanhas de todos os clientes e o trafficking de Programmatic & AdOps, com responsáveis e prazos.' },
+  { id: 'campaigns', label: 'Campanhas', space: 'campaigns', desc: 'Campanhas de cada cliente: dashboard, briefing, plano, namings, OPs, exportações e reporting.' },
+  { id: 'workflow', label: 'Workflow', space: 'workflow', desc: 'Tarefas de todos os clientes e as áreas das equipas: Media, Programmatic e AdOps.' },
   { id: 'value', label: 'Value', space: 'value', desc: 'Valor gerado pela negociação, todas as negociações e compromissos com os meios e volume por fornecedor.' },
   { id: 'finance', label: 'Finance', space: 'finance', desc: 'Faturação de todos os clientes, pedidos de compra e centros de custo, e o resumo financeiro por cliente.' },
   { id: 'miner', label: 'Miner', space: 'miner', desc: 'Todos os investimentos da agência numa tabela: agrupar, filtrar e exportar.' },
   { id: 'csbuilder', label: 'CSBuilder', space: 'csbuilder', desc: 'Pedidos de materiais para as agências criativas, com ou sem plano, e a biblioteca de especificações técnicas.' },
 ];
 export const CLIENT_SPACES: Space[] = ['clients', 'it'];
-export const CAMPAIGN_SPACES: Space[] = ['campaigns', 'media'];
-export const toolOf = (s: Space): Tool => (s === 'campaigns' || s === 'media' ? 'campaigns' : s === 'workflow' || s === 'adops' ? 'workflow' : s === 'value' ? 'value' : s === 'finance' ? 'finance' : s === 'miner' ? 'miner' : s === 'csbuilder' ? 'csbuilder' : 'clients');
+export const CAMPAIGN_SPACES: Space[] = ['campaigns'];
+export const toolOf = (s: Space): Tool => (s === 'campaigns' ? 'campaigns' : s === 'workflow' || s === 'adops' || s === 'media' || s === 'programmatic' ? 'workflow' : s === 'value' ? 'value' : s === 'finance' ? 'finance' : s === 'miner' ? 'miner' : s === 'csbuilder' ? 'csbuilder' : 'clients');
 export const toolsFor = (u?: User) => TOOLS.filter((t) => spacesFor(u).some((s) => s.id === t.space));
 export const canSeeBilling = (u?: User) => ['Finance', 'Direção', 'IT'].includes(teamOf(u));
 /** Media teams create purchase orders for their clients; finance and management too. */
