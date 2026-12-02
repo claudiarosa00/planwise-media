@@ -20,7 +20,7 @@ import { RADIO_STATIONS, TV_STATIONS } from '../domain/audiences';
 import { ensureNumbers, nextNumber, CAMPAIGN_NUMBER_START, CLIENT_NUMBER_START } from '../domain/numbering';
 
 export type Page = 'home' | 'specs' | 'team-media' | 'team-adops' | 'team-value' | 'team-finance' | 'team-it' | 'miner' | 'materials' | 'orders' | 'client-dashboard' | 'client-campaigns' | 'tasks' | 'client-file' | 'billing' | 'negotiations' | 'campaign' | 'settings';
-export type CampaignTab = 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
+export type CampaignTab = 'dashboard' | 'general' | 'insertions' | 'namings' | 'summary' | 'tracking';
 
 // Only plain #names are used in the URL; "settings" is reserved by some hosts, so it routes as #config.
 const HASH: Record<Page, string> = { home: 'inicio', specs: 'especificacoes', 'client-dashboard': 'dashboard', 'client-campaigns': 'campanhas', 'client-file': 'ficha', billing: 'faturacao', tasks: 'tarefas', 'team-media': 'equipa-media', 'team-adops': 'adops', 'team-value': 'value', 'team-finance': 'finance', 'team-it': 'it', miner: 'miner', materials: 'materiais', orders: 'ops', negotiations: 'negociacoes', campaign: 'campanha', settings: 'config' };
@@ -67,6 +67,8 @@ interface State {
   space: Space;
   /** Campaign the tasks page is filtered to ('' = all the client's tasks). */
   taskCampaignFilter: string;
+  /** Plano: insertions as cards, as a quick-edit grid, or the OPs. */
+  insView: 'form' | 'grid' | 'orders';
   /** Workflow: client filter ('' = every client). */
   taskClientFilter: string;
   activeClientId: string;
@@ -210,7 +212,7 @@ function baseData() {
     negotiations: seedNegotiations(p.clients.map((c) => c.id)),
     clients: withClientFile(p.clients), campaigns: withTraffic(p.campaigns, p.lines, sampleUsers), lines: seedActuals(p.lines),
     billing: seedBillingRecords(withClientFile(p.clients), p.campaigns, seedActuals(p.lines)),
-    tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '', taskClientFilter: '',
+    tasks: seedTasks(p.clients, p.campaigns, p.lines, sampleUsers, todayIso()), taskCampaignFilter: '', taskClientFilter: '', insView: 'form' as const,
     pos: samplePOs(withClientFile(p.clients), p.campaigns, p.lines), adopsValidated: {}, space: 'clients' as Space,
     specs: DEFAULT_SPECS, pmOpen: '',
     pms: [] as MaterialRequest[],
@@ -254,7 +256,7 @@ export const useStore = create<State>()(
       ...initialData(),
       filters: emptyFilters,
       page: 'home',
-      campaignTab: 'insertions',
+      campaignTab: 'dashboard',
 
       upsertNegotiation: (n, logText) => set((s) => {
         const entry = logText ? [{ at: new Date().toISOString(), by: s.currentUserId, text: logText }] : [];

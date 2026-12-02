@@ -1,7 +1,7 @@
-import { OrderBadge, OrderButton } from './Orders';
+import { CampaignOrders, OrderBadge, OrderButton } from './Orders';
 import { orderOfLine } from '../domain/orders';
 import { useState, type ReactNode } from 'react';
-import { AlertCircle, CalendarRange, CheckCircle2, Copy, LayoutList, Plus, Table2, Trash2, Tv } from 'lucide-react';
+import { AlertCircle, CalendarRange, FileSignature, CheckCircle2, Copy, LayoutList, Plus, Table2, Trash2, Tv } from 'lucide-react';
 import { useStore } from '../store/store';
 import { aggregate, solve } from '../engine/calc';
 import { compact, eur, fmt, shortDate, decN } from '../ui/format';
@@ -80,7 +80,7 @@ function Editor({ l, users, me }: { l: PlanLine; users: User[]; me: string }) {
 
 export default function Insertions({ campaign, lines, tree, selectedId, onSelect, view, setView }: {
   campaign: Campaign; lines: PlanLine[]; tree: NamingTree | null; selectedId: string | null; onSelect: (id: string | null) => void;
-  view: 'form' | 'grid'; setView: (v: 'form' | 'grid') => void;
+  view: 'form' | 'grid' | 'orders'; setView: (v: 'form' | 'grid' | 'orders') => void;
 }) {
   const addLine = useStore((s) => s.addLine);
   const duplicate = useStore((s) => s.duplicateLine);
@@ -121,6 +121,7 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
         <div className="seg">
           <button className={view === 'form' ? 'on' : ''} onClick={() => setView('form')}><LayoutList size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Inserções</button>
           <button className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}><Table2 size={14} style={{ verticalAlign: -2, marginRight: 4 }} />Grelha (edição rápida)</button>
+          <button className={view === 'orders' ? 'on' : ''} onClick={() => setView('orders')}><FileSignature size={14} style={{ verticalAlign: -2, marginRight: 4 }} />OPs</button>
         </div>
         <button className={'btn' + (showFlow ? ' on-btn' : '')} onClick={() => setShowFlow(!showFlow)} aria-pressed={showFlow} disabled={!shown.length}>
           <CalendarRange size={15} />{showFlow ? 'Esconder flowchart' : 'Ver flowchart'}
@@ -136,7 +137,8 @@ export default function Insertions({ campaign, lines, tree, selectedId, onSelect
       {media !== 'all' && media !== 'TV' && media !== 'Rádio' && shown.length > 0 && view === 'form' && <MediaSummary media={media} lines={shown} />}
       {showFlow && shown.length > 0 && <PlanFlowchart campaign={campaign} lines={shown} selectedId={selected?.id} onSelect={select} />}
 
-      {view === 'grid' ? <Planner embedded media={media === 'all' ? undefined : media} /> : shown.length === 0 ? (
+      {view === 'orders' ? <div className="card"><div className="card-h"><h2>Ordens de publicidade</h2><span className="sub">a enviar a cada fornecedor para comprar a campanha · também pode exportar a OP de cada formato na lista de inserções</span></div><div className="card-b"><CampaignOrders campaign={campaign} lines={media === 'all' ? lines : lines.filter((l) => l.media === media)} /></div></div>
+      : view === 'grid' ? <Planner embedded media={media === 'all' ? undefined : media} /> : shown.length === 0 ? (
         <div className="card"><div className="empty">
           <h3>{media === 'all' ? 'Ainda sem inserções' : `Sem inserções de ${media}`}</h3>
           <p>{media === 'all' ? 'Escolha um meio acima ou adicione a primeira inserção.' : isBreakMedia(media) ? `Adicione uma inserção de ${media} e planeie-a por breaks, com as audiências do target.` : `Adicione a primeira inserção de ${media}.`}</p>

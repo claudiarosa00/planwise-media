@@ -1,5 +1,4 @@
 import { campaignFolder } from '../domain/orders';
-import { CampaignOrders } from './Orders';
 import { FolderControl } from '../ui/FolderControl';
 import { useMemo, useRef, useState } from 'react';
 import { FileJson, FileSpreadsheet, Upload, Loader2, Presentation } from 'lucide-react';
@@ -134,11 +133,6 @@ export default function Reports() {
             <div className="card-h"><h2>Flowchart</h2><span className="sub">calendário semanal de ativação por meio</span></div>
             <div className="card-b"><Flowchart lines={lines} start={campaign.start} end={campaign.end} /></div>
           </div>
-        </div>
-
-        <div className="card">
-          <div className="card-h"><h2>Ordens de publicidade</h2><span className="sub">a enviar a cada fornecedor para comprar a campanha</span></div>
-          <div className="card-b"><CampaignOrders campaign={campaign} lines={lines} /></div>
         </div>
 
         <div className="card">

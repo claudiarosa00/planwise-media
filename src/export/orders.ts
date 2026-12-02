@@ -1,12 +1,12 @@
 import { useStore } from '../store/store';
 import { campaignFolder, orderFileName, type OrderGrouping } from '../domain/orders';
 import { saveFile } from './download';
-import { orderWorkbookBytes } from './excel';
+import { orderPdfBytes } from './opPdf';
 
-const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const PDF = 'application/pdf';
 
 /**
- * Issues the OPs for the chosen lines and saves one Excel per OP (in Cliente / Campanha / OPs when
+ * Issues the OPs for the chosen lines and saves one PDF per OP (in Cliente / Campanha / OPs when
  * an export folder is chosen). Returns how many files were saved.
  */
 export async function exportOrders(campaignId: string, lineIds: string[], grouping: OrderGrouping = 'supplier'): Promise<{ saved: number; total: number }> {
@@ -30,8 +30,8 @@ export async function saveOrders(orderIds: string[]): Promise<{ saved: number; t
     if (!campaign || !client) continue;
     const lines = o.lineIds.map((lid) => st.lines.find((l) => l.id === lid)).filter((l): l is NonNullable<typeof l> => !!l);
     const po = st.pos.find((p) => p.id === o.poId);
-    const bytes = await orderWorkbookBytes({ order: o, lines, client, campaign, agency: st.settings.agency, po, costCenter: ((cc) => (cc ? `${cc.code} · ${cc.name}` : undefined))(client.costCenters?.find((c) => c.id === po?.costCenterId)), issuer: st.users.find((u) => u.id === o.issuedBy)?.name });
-    const r = await saveFile(orderFileName(o, campaign), bytes, XLSX, campaignFolder(client, campaign, 'OPs'));
+    const bytes = orderPdfBytes({ order: o, lines, client, campaign, agency: st.settings.agency, po, costCenter: ((cc) => (cc ? `${cc.code} · ${cc.name}` : undefined))(client.costCenters?.find((c) => c.id === po?.costCenterId)), issuer: st.users.find((u) => u.id === o.issuedBy)?.name });
+    const r = await saveFile(orderFileName(o, campaign), bytes, PDF, campaignFolder(client, campaign, 'OPs'));
     if (r === 'saved') saved++;
   }
   return { saved, total: orderIds.length };

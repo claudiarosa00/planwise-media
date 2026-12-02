@@ -199,22 +199,40 @@ A ficha de cliente (fees, dados de faturação, centros de custo, contactos) só
   - **Acesso aos fees:** os fees só aparecem para accounts, team leaders, finance, direção e IT.
   - **Confirmação:** os totais do Miner batem com a faturação (media e fees) ao cêntimo.
 
+## Ciclo de uma campanha
+
+Cada campanha segue as fases da agência, e o Dashboard da campanha mostra em que fase está e qual é o próximo passo (com um botão que leva ao sítio onde se faz):
+
+1. **Briefing:** registado em Briefing & Debrief (data, quem enviou, o que o cliente pede, KPIs e obrigatórios).
+2. **Debrief:** a resposta da agência, marcada como enviada e depois aprovada pelo cliente.
+3. **Plano:** as inserções, construídas pelo media planner; fica concluído quando o plano está aprovado.
+4. **Pedido de materiais:** no CSBuilder; concluído quando os materiais são recebidos.
+5. **Enviar OPs:** concluído quando todos os formatos têm uma OP enviada ou confirmada.
+6. **Implementação:** digital live na AdOps e OPs offline confirmadas pelos meios.
+7. **Acompanhamento:** valores reais por inserção e insights no Reporting.
+8. **Faturação:** todos os itens da campanha faturados.
+
+O estado de cada fase é calculado a partir do que já está registado na plataforma. Nas campanhas criadas antes desta versão, o briefing e o debrief contam como feitos assim que a campanha sai de rascunho.
+
+**Separadores da campanha:** Dashboard · Briefing & Debrief (com os dados da campanha) · Plano (inserções, grelha de edição rápida e OPs) · Namings · Resumo & exportação · Reporting.
+
 ## Ordens de publicidade (OP)
 
 A OP é o documento que se envia a cada fornecedor (canal, estação, publisher, exibidor) para comprar a campanha.
 - **Por formato:** cada inserção tem o botão de OP na tabela de inserções, com o estado da OP ao lado.
-- **Em bulk:** em Resumo & exportação › Ordens de publicidade escolhem-se os formatos e exporta-se:
+- **Em bulk:** em Plano › OPs escolhem-se os formatos e exporta-se:
   - uma OP por fornecedor (junta os formatos desse fornecedor) ou uma OP por formato;
   - "Exportar em falta": só os formatos sem OP ou alterados desde a última emissão;
   - "Exportar todas".
 - **Numeração:** `OP-{CLIENTE}-{ANO}-{NNNN}`. Se o plano muda, a OP volta a ser emitida com o mesmo número e nova versão (v2, v3…).
 - **Sem compras em duplicado:** um formato só está numa OP ativa. Uma OP nova anula a anterior (se a substitui por completo) ou reemite-a sem esses formatos.
-- **O documento (Excel):**
-  - capa;
-  - ordem com fornecedor, anunciante (razão social e NIF), campanha e PO do cliente;
-  - por formato: suporte, formato, colocação, datas, duração, modelo de compra, quantidade e unidade, preço de tabela, bruto, desconto e líquido;
-  - condições de faturação (referência da OP, PO e centro de custo), entrega, materiais e confirmação, e assinaturas;
-  - TV e Rádio: folha "Mapa de spots" com cada break e o calendário de spots por dia.
+- **O documento (PDF, com o aspeto de uma fatura):**
+  - cabeçalho com a agência, o número da OP, a data, a campanha e a PO do cliente;
+  - três caixas: fornecedor, anunciante (razão social, NIF, morada, marca) e faturar a (com a referência a indicar na fatura e o centro de custo);
+  - as linhas compradas: suporte e formato, período, quantidade, preço de tabela, bruto, desconto e líquido;
+  - totais: bruto, desconto, líquido, IVA e total com IVA;
+  - condições, assinaturas e rodapé com o número da OP e a página;
+  - TV e Rádio: página "Mapa de spots" com cada spot por dia, hora e programa.
 - **Alertas antes de enviar:** campanha ainda não aprovada pelo cliente, e cliente que exige PO sem PO recebida.
 - **Página "Ordens de publicidade"** (menu lateral): todas as OPs do cliente, com filtros por campanha e estado.
   - Estados: Emitida, Enviada, Confirmada, Anulada.
@@ -242,12 +260,12 @@ Se o browser pedir de novo autorização (por segurança, em cada sessão), bast
 
 ## Capa dos documentos exportados
 
-Todos os Excel exportados (plano, reporting, Miner, pedido de materiais e OP) abrem numa folha "Capa":
+Todos os Excel exportados (plano, reporting, Miner, pedido de materiais e negociações) abrem numa folha "Capa":
 - tipo de documento, título, cliente e marca, agência e data;
 - os dados principais (campanha, período, meios, investimento…);
 - o índice das folhas, com ligação para cada uma.
 
-As apresentações em PowerPoint já começam com capa. O JSON e os CSV são ficheiros de dados para importação, por isso não têm capa.
+As apresentações em PowerPoint já começam com capa. A OP é um PDF ao estilo de uma fatura: o cabeçalho faz de capa. O JSON e os CSV são ficheiros de dados para importação, por isso não têm capa.
 
 ## Pedidos de materiais (PM)
 

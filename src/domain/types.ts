@@ -171,7 +171,14 @@ export interface Campaign {
   insights?: ReportInsights;
   /** Digital trafficking by Programmatic & AdOps. */
   traffic?: TrafficInfo;
+  /** 1 · Briefing received from the client. */
+  brief?: CampaignBrief;
+  /** 2 · Debrief: the agency's answer to the briefing, approved by the client. */
+  debrief?: CampaignDebrief;
 }
+
+export interface CampaignBrief { receivedAt?: string; from?: string; text?: string; kpis?: string; mandatories?: string }
+export interface CampaignDebrief { text?: string; sentAt?: string; approvedAt?: string; by?: string }
 
 export interface ReportInsights { general?: string; media?: Record<string, string>; updatedAt?: string; updatedBy?: string }
 

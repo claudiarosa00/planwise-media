@@ -1,9 +1,8 @@
 import { GROUP } from '../ui/format';
 import { mediaFlow } from '../domain/media';
 import ExcelJS from 'exceljs';
-import type { Audience, Campaign, Client, Negotiation, PlanLine, PurchaseOrder, Settings } from '../domain/types';
+import type { Audience, Campaign, Client, Negotiation, PlanLine, Settings } from '../domain/types';
 import type { NegotiationUsage } from '../domain/negotiations';
-import type { InsertionOrder } from '../domain/orders';
 import type { MaterialRequest, PMItem } from '../domain/specs';
 import { segmentDescription } from '../domain/segmentation';
 import { breakdown, campaignReport, dimensionsFor, MEDIA_KPIS, ratios, RKEYS, type RKey } from '../domain/reporting';
@@ -1059,142 +1058,6 @@ export async function pmWorkbookBytes(pm: MaterialRequest, client: Client, campa
   finish();
   wb.eachSheet((s) => { s.views = (s.views?.length ? s.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; if (s.name !== 'Capa') s.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 }; });
   wb.eachSheet((s) => s.eachRow({ includeEmpty: false }, (row) => row.eachCell({ includeEmpty: true }, (cell) => { if (cell.font?.name !== 'Consolas') cell.font = { ...(cell.font ?? {}), name: FONT }; })));
-  const buf = await wb.xlsx.writeBuffer();
-  return new Uint8Array(buf as ArrayBuffer);
-}
-
-// =====================================================================================
-// Ordem de publicidade (OP): the order sent to the publisher to buy the campaign
-// =====================================================================================
-
-interface OrderCtx { order: InsertionOrder; lines: PlanLine[]; client: Client; campaign: Campaign; agency: string; po?: PurchaseOrder; costCenter?: string; issuer?: string }
-
-/** Quantity bought and unit price, in the publisher's own terms. */
-function boughtUnits(l: PlanLine): { q: number | null; unit: string; qFmt: string; price: number | null; priceLabel: string } {
-  const v = l.values;
-  const per = (n?: number, k = 1) => (n ? (v.gross ?? 0) / n * k : null);
-  switch (l.buyType) {
-    case 'CPM': case 'vCPM': return { q: v.impressions ?? null, unit: 'impressões', qFmt: INT, price: per(v.impressions, 1000), priceLabel: `${l.buyType} tabela` };
-    case 'CPC': return { q: v.clicks ?? null, unit: 'cliques', qFmt: INT, price: per(v.clicks), priceLabel: 'CPC tabela' };
-    case 'CPV': case 'CPCV': return { q: v.views ?? null, unit: 'visualizações', qFmt: INT, price: per(v.views), priceLabel: `${l.buyType} tabela` };
-    case 'CPL': return { q: v.leads ?? null, unit: 'leads', qFmt: INT, price: per(v.leads), priceLabel: 'CPL tabela' };
-    case 'CPA': return { q: v.conversions ?? null, unit: 'conversões', qFmt: INT, price: per(v.conversions), priceLabel: 'CPA tabela' };
-    case 'CPP': return { q: v.grp ?? null, unit: 'GRP', qFmt: DEC, price: per(v.grp), priceLabel: 'CPP tabela' };
-    case 'Flat Fee': return { q: 1, unit: 'valor fixo', qFmt: INT, price: v.gross ?? null, priceLabel: 'Valor fixo' };
-    default: return { q: v.insertions ?? null, unit: l.media === 'TV' || l.media === 'Rádio' || l.media === 'Cinema' ? 'spots' : 'inserções', qFmt: INT, price: v.unitPrice ?? per(v.insertions), priceLabel: 'Preço unitário' };
-  }
-}
-
-export async function orderWorkbookBytes(x: OrderCtx) {
-  const { order: o, lines, client, campaign, agency, po } = x;
-  const wb = new ExcelJS.Workbook();
-  wb.creator = agency; wb.created = new Date();
-  wb.calcProperties = { fullCalcOnLoad: true };
-  const col = MEDIA_TAB[o.media] ?? C.accent;
-  const gross = lines.reduce((a, l) => a + (l.values.gross ?? 0), 0);
-  const net = lines.reduce((a, l) => a + (l.values.net ?? 0), 0);
-  const start = lines.map((l) => l.start).sort()[0] ?? campaign.start;
-  const end = lines.map((l) => l.end).sort().slice(-1)[0] ?? campaign.end;
-  const finish = addCover(wb, {
-    kicker: 'Ordem de publicidade', title: `${o.ref}${o.version > 1 ? ` · versão ${o.version}` : ''}`, subtitle: `${o.supplier} · ${o.media}`, media: [o.media], agency,
-    facts: [['Fornecedor', o.supplier], ['Anunciante', client.legalName || client.name], ['Campanha', `Nº ${campaign.number} · ${campaign.name}`], ['Marca', campaign.brand || '—'],
-      ['Período', `${fmtDate(start)} – ${fmtDate(end)}`], ['Formatos', String(lines.length)], ['Valor líquido', eurTxt(net)], ['Emitida a', fmtDate(o.issuedAt.slice(0, 10))]],
-    note: 'Esta ordem só é válida com a confirmação do fornecedor. Qualquer alteração dá origem a uma nova versão com o mesmo número.',
-  });
-
-  const ws = wb.addWorksheet('Ordem de publicidade', { views: [{ showGridLines: false }], properties: { tabColor: { argb: col } } });
-  const heads = ['Suporte', 'Formato', 'Colocação / programa', 'Início', 'Fim', 'Duração', 'Modelo', 'Quantidade', 'Unidade', 'Preço tabela', 'Valor bruto', 'Desconto', 'Valor líquido'];
-  ws.columns = [{ width: 22 }, { width: 24 }, { width: 26 }, { width: 11 }, { width: 11 }, { width: 9 }, { width: 11 }, { width: 13 }, { width: 13 }, { width: 13 }, { width: 14 }, { width: 10 }, { width: 15 }];
-  const span = heads.length;
-  // heading
-  for (let c = 1; c <= span; c++) { ws.getCell(1, c).fill = fill(col); ws.getCell(2, c).fill = fill(C.banner); ws.getCell(3, c).fill = fill(C.banner); }
-  ws.getRow(1).height = 6;
-  ws.mergeCells(2, 1, 2, 7); ws.getCell(2, 1).value = 'ORDEM DE PUBLICIDADE'; ws.getCell(2, 1).font = { name: FONT, size: 18, bold: true, color: { argb: C.strat } };
-  ws.mergeCells(2, 8, 2, span); ws.getCell(2, 8).value = `${o.ref}${o.version > 1 ? `  ·  v${o.version}` : ''}`; ws.getCell(2, 8).font = { name: FONT, size: 16, bold: true, color: { argb: col } }; ws.getCell(2, 8).alignment = { horizontal: 'right' };
-  ws.mergeCells(3, 1, 3, span); ws.getCell(3, 1).value = `Emitida a ${fmtDate(o.issuedAt.slice(0, 10))}${x.issuer ? ' por ' + x.issuer : ''}  ·  ${agency}`; ws.getCell(3, 1).font = { name: FONT, size: 10, color: { argb: C.inkSoft } };
-  ws.getRow(2).height = 30;
-  // parties
-  const box = (r: number, c1: number, c2: number, head: string, rows: [string, string][]) => {
-    ws.mergeCells(r, c1, r, c2); const h = ws.getCell(r, c1); h.value = head; h.font = { name: FONT, size: 9.5, bold: true, color: { argb: col } };
-    for (let c = c1; c <= c2; c++) ws.getCell(r, c).border = { bottom: { style: 'medium', color: { argb: col } } };
-    rows.forEach(([k, v], i) => {
-      const rr = r + 1 + i;
-      ws.getCell(rr, c1).value = k; ws.getCell(rr, c1).font = { name: FONT, size: 9.5, color: { argb: C.inkSoft } };
-      ws.mergeCells(rr, c1 + 1, rr, c2); ws.getCell(rr, c1 + 1).value = v; ws.getCell(rr, c1 + 1).font = { name: FONT, size: 10, bold: true, color: { argb: C.ink } };
-      for (let c = c1; c <= c2; c++) ws.getCell(rr, c).border = { bottom: thin };
-    });
-    return r + 1 + rows.length;
-  };
-  const a = box(5, 1, 4, 'FORNECEDOR', [['Fornecedor', o.supplier], ['Meio', o.media], ['Suportes', [...new Set(lines.map((l) => l.platform))].join(', ')]]);
-  const b = box(5, 6, 9, 'ANUNCIANTE', [['Cliente', client.legalName || client.name], ['NIF', client.nif ?? '—'], ['Marca', campaign.brand || '—']]);
-  const c = box(5, 10, 13, 'CAMPANHA', [['Campanha', `${campaign.number} · ${campaign.name}`], ['Período', `${fmtDate(start)} – ${fmtDate(end)}`], ['PO do cliente', po ? `${po.clientPoNumber ?? 'por receber'} (${po.ref})` : '—']]);
-  let r = Math.max(a, b, c) + 2;
-  // lines
-  heads.forEach((h, i) => { const cell = ws.getCell(r, i + 1); cell.value = h; cell.font = { name: FONT, bold: true, size: 9.5, color: { argb: C.ink } }; cell.fill = fill(tint(col)); cell.border = { bottom: { style: 'medium', color: { argb: col } } }; cell.alignment = { wrapText: true, vertical: 'middle', horizontal: i < 3 ? 'left' : i < 7 ? 'center' : 'right' }; });
-  ws.getRow(r).height = 28;
-  const first = r + 1;
-  for (const l of lines) {
-    r++;
-    const u = boughtUnits(l);
-    const vals: [ExcelJS.CellValue, string?][] = [[l.platform], [l.format], [l.placement || (l.media === 'Digital' ? `${l.objective}${l.segments?.length ? ' · ' + l.segments.join(', ') : ''}` : '')], [toDate(l.start), 'dd/mm/yyyy'], [toDate(l.end), 'dd/mm/yyyy'], [l.duration ? `${l.duration}"` : ''], [l.buyType], [u.q, u.qFmt], [u.unit], [u.price, EUR2], [l.values.gross ?? 0, EUR], [{ formula: `IFERROR(1-M${r}/K${r},0)` } as ExcelJS.CellFormulaValue, '0.0%'], [l.values.net ?? 0, EUR]];
-    vals.forEach(([v, f], i) => { const cell = ws.getCell(r, i + 1); cell.value = v; if (f) cell.numFmt = f; cell.font = { name: FONT, size: 10, bold: i === 0 || i === 12 }; cell.border = { bottom: thin }; cell.alignment = { vertical: 'top', wrapText: i < 3, horizontal: i >= 3 && i < 7 ? 'center' : undefined }; });
-  }
-  r++;
-  ws.mergeCells(r, 1, r, 10); ws.getCell(r, 1).value = 'Total da ordem (sem IVA)';
-  ws.getCell(r, 11).value = { formula: `SUM(K${first}:K${r - 1})` } as ExcelJS.CellFormulaValue; ws.getCell(r, 12).value = { formula: `IFERROR(1-M${r}/K${r},0)` } as ExcelJS.CellFormulaValue; ws.getCell(r, 13).value = { formula: `SUM(M${first}:M${r - 1})` } as ExcelJS.CellFormulaValue;
-  [11, 13].forEach((k) => (ws.getCell(r, k).numFmt = EUR)); ws.getCell(r, 12).numFmt = '0.0%';
-  for (let k = 1; k <= span; k++) { const cell = ws.getCell(r, k); cell.font = { name: FONT, size: 10.5, bold: true }; cell.fill = fill(C.total); cell.border = { top: { style: 'medium', color: { argb: C.ink } } }; }
-  void gross;
-  // conditions
-  r += 2;
-  const conditions = [
-    `Faturação: à ${agency}, com a referência ${o.ref}${po?.clientPoNumber ? ` e a PO do cliente ${po.clientPoNumber}` : ''}${x.costCenter ? ` (centro de custo ${x.costCenter})` : ''}. Faturas sem a referência da OP não são aceites.`,
-    'Valores sem IVA, já com os descontos negociados. Bónus e posições preferenciais conforme acordo em vigor.',
-    o.media === 'Digital' ? 'Entrega: relatório de entrega por formato no fim da campanha (impressões, cliques, visualizações) e tags de terceiros quando aplicável.' : 'Entrega: certificado de emissão/publicação com datas, horários e posições, a enviar com a fatura.',
-    'Materiais: enviados pela agência ou agência criativa dentro do prazo técnico do fornecedor. Alterações ou cancelamentos são comunicados por escrito.',
-    'Confirmação: pedimos a devolução desta ordem assinada ou a confirmação por email no prazo de 2 dias úteis.',
-  ];
-  ws.mergeCells(r, 1, r, span); ws.getCell(r, 1).value = 'CONDIÇÕES'; ws.getCell(r, 1).font = { name: FONT, size: 9.5, bold: true, color: { argb: col } };
-  for (const t of conditions) { r++; ws.mergeCells(r, 1, r, span); const cell = ws.getCell(r, 1); cell.value = `•  ${t}`; cell.font = { name: FONT, size: 9.5, color: { argb: C.ink } }; cell.alignment = { wrapText: true, vertical: 'top' }; ws.getRow(r).height = 26; }
-  // signatures
-  r += 3;
-  ws.mergeCells(r, 1, r, 5); ws.mergeCells(r, 9, r, span);
-  ws.getCell(r, 1).value = `Pela agência · ${agency}`; ws.getCell(r, 9).value = `Pelo fornecedor · ${o.supplier}`;
-  for (const k of [1, 9]) { ws.getCell(r, k).font = { name: FONT, size: 9.5, color: { argb: C.inkSoft } }; }
-  for (let k = 1; k <= span; k++) if (k <= 5 || k >= 9) ws.getCell(r, k).border = { top: { style: 'thin', color: { argb: C.ink } } };
-  ws.getRow(r - 1).height = 30;
-  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9, margins: { left: 0.4, right: 0.4, top: 0.5, bottom: 0.5, header: 0.2, footer: 0.2 } };
-  ws.headerFooter = { oddFooter: `&L${o.ref}${o.version > 1 ? ' v' + o.version : ''}&RPágina &P de &N` };
-
-  // TV / Radio: the break-by-break schedule the station needs to book the spots
-  const br = breakRows(lines);
-  if (br.rows.length) {
-    const ms = wb.addWorksheet('Mapa de spots', { views: [{ state: 'frozen', ySplit: 6, xSplit: 5, showGridLines: false }], properties: { tabColor: { argb: col } } });
-    const fixed = 8;
-    ms.columns = [{ width: 14 }, { width: 10 }, { width: 8 }, { width: 26 }, { width: 22 }, { width: 8 }, { width: 8 }, { width: 13 }, ...br.days.map(() => ({ width: 4.4 }))];
-    title(ms, campaign, `Mapa de spots · ${o.supplier} · ${o.ref}`, fixed + br.days.length, 'ORDEM DE PUBLICIDADE');
-    const hs = ['Canal / estação', 'Break', 'Hora', 'Programa', 'Spot', 'Duração', 'Spots', 'Valor líquido'];
-    hs.forEach((h, i) => { const cell = ms.getCell(6, i + 1); cell.value = h; cell.font = { name: FONT, bold: true, size: 9.5 }; cell.fill = fill(C.band); cell.border = { bottom: { style: 'medium', color: { argb: C.ink } } }; cell.alignment = { wrapText: true, vertical: 'middle' }; });
-    br.days.forEach((d, i) => {
-      const dt = toDate(d);
-      const m = ms.getCell(5, fixed + 1 + i); m.value = dt; m.numFmt = 'mmm'; m.font = { name: FONT, size: 8, color: { argb: C.inkSoft } };
-      const cell = ms.getCell(6, fixed + 1 + i); cell.value = dt; cell.numFmt = 'dd'; cell.font = { name: FONT, bold: true, size: 9 }; cell.fill = fill(C.band); cell.alignment = { horizontal: 'center' }; cell.border = { bottom: { style: 'medium', color: { argb: C.ink } } };
-    });
-    let rr = 6;
-    for (const row of br.rows) {
-      rr++;
-      [row.station, row.b.code, row.b.time, row.b.programme, row.copy, `${row.duration}"`, row.spots, row.net].forEach((v, i) => { const cell = ms.getCell(rr, i + 1); cell.value = v as ExcelJS.CellValue; cell.font = { name: FONT, size: 9.5, bold: i === 0 }; cell.border = { bottom: thin }; if (i === 7) cell.numFmt = EUR; });
-      br.days.forEach((d, i) => { const n = row.perDay[d]; const cell = ms.getCell(rr, fixed + 1 + i); cell.value = n || null; cell.alignment = { horizontal: 'center' }; cell.border = { bottom: thin, left: thin }; if (n) { cell.fill = fill(tint(col)); cell.font = { name: FONT, size: 9.5, bold: true }; } });
-    }
-    rr++;
-    ms.mergeCells(rr, 1, rr, 6); ms.getCell(rr, 1).value = 'Total';
-    ms.getCell(rr, 7).value = { formula: `SUM(G7:G${rr - 1})` } as ExcelJS.CellFormulaValue; ms.getCell(rr, 8).value = { formula: `SUM(H7:H${rr - 1})` } as ExcelJS.CellFormulaValue; ms.getCell(rr, 8).numFmt = EUR;
-    br.days.forEach((_, i) => { const L = colLetter(fixed + 1 + i); ms.getCell(rr, fixed + 1 + i).value = { formula: `IF(SUM(${L}7:${L}${rr - 1})=0,"",SUM(${L}7:${L}${rr - 1}))` } as ExcelJS.CellFormulaValue; ms.getCell(rr, fixed + 1 + i).alignment = { horizontal: 'center' }; });
-    for (let k = 1; k <= fixed + br.days.length; k++) { const cell = ms.getCell(rr, k); cell.font = { name: FONT, size: 10, bold: true }; cell.fill = fill(C.total); }
-    ms.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 };
-  }
-  finish();
-  wb.eachSheet((s) => { s.views = (s.views?.length ? s.views : [{}]).map((v) => ({ ...v, zoomScale: ZOOM, zoomScaleNormal: ZOOM })) as ExcelJS.WorksheetView[]; });
   const buf = await wb.xlsx.writeBuffer();
   return new Uint8Array(buf as ArrayBuffer);
 }

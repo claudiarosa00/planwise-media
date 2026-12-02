@@ -75,7 +75,7 @@ export function poFor(pos: PurchaseOrder[], campaign: Campaign, media: string) {
 const ascii = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
 
 export const orderFileName = (o: InsertionOrder, campaign: Campaign) =>
-  `${o.ref}${o.version > 1 ? `_v${o.version}` : ''}_${ascii(campaign.code)}_${ascii(o.supplier)}.xlsx`;
+  `${o.ref}${o.version > 1 ? `_v${o.version}` : ''}_${ascii(campaign.code)}_${ascii(o.supplier)}.pdf`;
 
 /** Sub-folders for every document of a campaign. */
 export const campaignFolder = (client: { name: string } | undefined, campaign: Campaign, kind: string) =>
